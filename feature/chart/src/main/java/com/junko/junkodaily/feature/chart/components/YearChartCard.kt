@@ -5,11 +5,14 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +22,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
@@ -61,18 +67,27 @@ fun YearChartCard(
     completedMonthDays: List<Float> = listOf(1f),
     currentYear: Int = 2026,
 ) {
+    val adaptiveInfo = currentWindowAdaptiveInfo()
     val cardColor = cardAndLog.card.cardColor.toComposeColor()
     val cardShape = PresetShape.fromName(cardAndLog.card.cardShape).polygon
     val cardText = cardAndLog.card.cardText
     val cardImage = cardAndLog.card.cardImage
-    Column(Modifier.fillMaxSize()) {
+    FlowColumn(Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        itemHorizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Spacer(Modifier.weight(0.1f))
-        Card(Modifier
-            .fillMaxWidth(0.3f)
-            .aspectRatio(1f / 1.5f)
-            .align(Alignment.CenterHorizontally),
+        Card(
+            Modifier
+                .then(
+                    if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.7f)
+                    else Modifier.fillMaxWidth(0.3f)
+                )
+                .aspectRatio(1f / 1.5f)
+                .align(Alignment.CenterHorizontally),
             colors = CardDefaults.cardColors(
-                containerColor = cardColor.toCompositeOverSurface()),
+                containerColor = cardColor.toCompositeOverSurface()
+            ),
             shape = MaterialTheme.shapes.large
         ) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -83,7 +98,7 @@ fun YearChartCard(
                             .fillMaxWidth(0.9f)
                             .aspectRatio(1f),
                         targetShape = cardShape,
-                        imageColor =  cardColor,
+                        imageColor = cardColor,
                         selectImage = cardImage,
                         onImageClick = null,
                     )
@@ -101,10 +116,19 @@ fun YearChartCard(
             }
         }
         Spacer(Modifier.weight(0.1f))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.then(
+                if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight()
+                else Modifier.fillMaxWidth()
+            ),
+            contentAlignment = Alignment.Center
+        ) {
             Card(
                 modifier = chartModifier
-                    .fillMaxWidth(0.9f)
+                    .then(
+                        if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f)
+                        else Modifier.fillMaxWidth(0.9f)
+                    )
                     .aspectRatio(1f / 0.6f),
                 colors = CardDefaults.cardColors(
                     containerColor = ContainerLowest
@@ -126,10 +150,11 @@ fun YearChartCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.weight(4f))
-                        Box(Modifier
-                            .size(15.dp)
-                            .clip(cardShape.toShape())
-                            .background(cardColor)
+                        Box(
+                            Modifier
+                                .size(15.dp)
+                                .clip(cardShape.toShape())
+                                .background(cardColor)
                         )
                         Spacer(Modifier.weight(0.1f))
                         Box {
@@ -148,7 +173,10 @@ fun YearChartCard(
                             .weight(4f)
                             .padding(horizontal = 10.dp),
                     ) {
-                        AnimatedBarChart(data = completedMonthDays, color = cardAndLog.card.composeColor)
+                        AnimatedBarChart(
+                            data = completedMonthDays,
+                            color = cardAndLog.card.composeColor
+                        )
                     }
                     Spacer(Modifier.weight(0.1f))
                 }

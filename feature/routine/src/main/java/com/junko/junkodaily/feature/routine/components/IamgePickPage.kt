@@ -49,7 +49,7 @@ fun ImagePickPage(
 
     val customDecayFlingBehavior = PagerDefaults.flingBehavior(
         state = pagerState,
-        pagerSnapDistance = PagerSnapDistance.atMost(23), // 允许连滑多页
+        pagerSnapDistance = PagerSnapDistance.atMost(pagerState.pageCount), // 允许连滑多页
         decayAnimationSpec = splineDecay,
         snapAnimationSpec = tween(durationMillis = 200) // 使用线性/缓动时间控制对齐时长
     )

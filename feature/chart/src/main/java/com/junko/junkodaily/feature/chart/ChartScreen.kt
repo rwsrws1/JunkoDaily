@@ -79,13 +79,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.window.core.layout.WindowSizeClass
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
+import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.feature.chart.components.MonthChartCard
@@ -424,15 +424,7 @@ private fun MonthChartPage(
     boundsTransform: BoundsTransform,
 ) {
 
-    val scaleFactor =
-        if (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-            || (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-                    && adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND))
-        ) {
-            1.2f
-        } else {
-            1.0f
-        }
+    val scaleFactor = if (adaptiveInfo.isPhoneLandscape()) 1.1f else 1f
 
     val currentDensity = LocalDensity.current
     // 创建调整过 density 的 LocalDensity 作用域
@@ -443,15 +435,7 @@ private fun MonthChartPage(
         )
     }
 
-    val minSize =
-        if (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-            || (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-                    && adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND))
-        ) {
-            200.dp
-        } else {
-            150.dp
-        }
+    val minSize = if (adaptiveInfo.isPhoneLandscape()) 180.dp else 150.dp
     val daysInMonths = YearMonth.of(currentYear, currentMonth).lengthOfMonth()
 
     CompositionLocalProvider(LocalDensity provides scaledDensity) {

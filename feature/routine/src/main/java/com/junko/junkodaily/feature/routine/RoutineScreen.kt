@@ -75,7 +75,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.window.core.layout.WindowSizeClass
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.ContainerLowest
@@ -83,6 +82,7 @@ import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.PresetColorList
 import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
@@ -124,7 +124,6 @@ fun RoutineScreen(
     uiState: RoutineContract.UiState = RoutineContract.UiState(),
     naviToChartScreen: () -> Unit = {}
 ) {
-    val adaptiveInfo = currentWindowAdaptiveInfo()
     val handler = LocalHandler.current
     val scope = rememberCoroutineScope()
     var isShowCardPicker by remember { mutableStateOf(false) }
@@ -462,7 +461,6 @@ fun RoutineScreen(
                                     deleteCardId = id
                                     isShowDialog = true
                                 },
-                                adaptiveInfo = adaptiveInfo,
                                 state = lazyGridState
                             )
                         }
@@ -485,25 +483,16 @@ fun CardGrid(
     cardWithLogs: List<RoutineCardWithLog>,
     currentDate: LocalDate,
     onLongClick: (Long) -> Unit,
-    adaptiveInfo: WindowAdaptiveInfo,
     state: LazyGridState
 ) {
-    val count =
-        if (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-            || (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-                    && adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND))
-        ) {
-            4
-        } else {
-            3
-        }
     val handler = LocalHandler.current
     val soundManager = rememberSoundManager()
     val currentInstant by rememberUpdatedState(Instant.now())
     val currentDate by rememberUpdatedState(currentDate)
+    val adaptiveInfo = currentWindowAdaptiveInfo()
     LazyVerticalGrid(
         modifier = Modifier.fillMaxSize(),
-        columns = GridCells.Fixed(count),
+        columns = GridCells.Fixed(if (adaptiveInfo.isPhoneLandscape()) 5 else 3),
         state = state,
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),

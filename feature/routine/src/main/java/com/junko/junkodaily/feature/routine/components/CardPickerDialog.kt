@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonSize
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -71,6 +73,7 @@ import com.junko.junkodaily.core.designsystem.PresetFiveRandomColor
 import com.junko.junkodaily.core.designsystem.adjustSaturationAndLightness
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
+import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toArgbLong
@@ -148,10 +151,7 @@ fun FullscreenCustomOverlay(
 fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) {
     var selectedShapeIndex by remember { mutableIntStateOf(0) }
     var selectedColorIndex by remember { mutableIntStateOf(0) }
-    var selectedCategoryIndex by remember { mutableIntStateOf(0) }
 
-    val categories = listOf("颜色", "形状", "图案")
-    val categoriesIcons = listOf(AppIcons.routineFilled, AppIcons.chartFilled, AppIcons.spendFilled)
     var colorList by remember { mutableStateOf(PresetFiveRandomColor) }
     var shapeList by remember { mutableStateOf(PresetShape.presetFiveRandomShape) }
 
@@ -175,27 +175,35 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
 
     val pagerState = rememberPagerState(pageCount = { PresetImage.allImages.size })
 
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+
     Surface(
         modifier = Modifier
-            .fillMaxWidth(0.9f)
-            .aspectRatio(1f / 1.5f),
+            .then(
+                if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f).aspectRatio(1.8f / 1f)
+                else Modifier.fillMaxWidth(0.9f).aspectRatio(1f / 1.5f)
+            ),
         shape = MaterialTheme.shapes.extraLarge,
         shadowElevation = 12.dp
     ) {
-        Column(
+        FlowColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     animColor.toCompositeOverSurface()
                 )
                 .padding(horizontal = 10.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Center,
+            itemHorizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (isSelectImage) {
                 Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f / 0.7f), contentAlignment = Alignment.Center
+                    Modifier.then(
+                        if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f).aspectRatio(1f / 1f)
+                        else Modifier.fillMaxWidth().aspectRatio(1f / 0.7f)
+                    ),
+                    contentAlignment = Alignment.Center
                 ) {
                     ImagePickPage(
                         modifier = Modifier
@@ -211,7 +219,10 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
             } else {
                 ImageAreaCard(
                     Modifier
-                        .fillMaxWidth(0.7f)
+                        .then(
+                            if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f)
+                            else Modifier.fillMaxWidth(0.7f)
+                        )
                         .aspectRatio(1 / 1f),
                     targetShape = shapeList[selectedShapeIndex].polygon,
                     imageColor = animColor,
@@ -220,296 +231,271 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                 )
             }
 
-            Spacer(Modifier.weight(0.2f))
-
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .weight(4f),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.inverseSurface
-                )
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(7f),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
+                Spacer(Modifier.weight(if (adaptiveInfo.isPhoneLandscape()) 1f else 0.2f))
+                Card(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .fillMaxWidth(0.9f)
+                        .weight(4f),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.inverseSurface
+                    )
                 ) {
-                    Spacer(Modifier.weight(0.1f))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Spacer(Modifier.weight(0.1f))
 
-                    Box(Modifier.fillMaxWidth(1f)) {
-                        ButtonGroup(
-                            modifier = Modifier.fillMaxWidth(),
-                            overflowIndicator = { menuState ->
+                        Box(Modifier.fillMaxWidth(1f)) {
+                            ButtonGroup(
+                                modifier = Modifier.fillMaxWidth(),
+                                overflowIndicator = { menuState ->
 //                            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-                            },
-                            expandedRatio = ButtonGroupDefaults.ExpandedRatio,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            shapeList.forEachIndexed { index, label ->
-                                customItem(
-                                    buttonGroupContent = {
-                                        val contentPadding =
-                                            PaddingValues(horizontal = 10.dp, vertical = 12.dp)
-                                        val layoutDirection = LocalLayoutDirection.current
+                                },
+                                expandedRatio = ButtonGroupDefaults.ExpandedRatio,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                shapeList.forEachIndexed { index, label ->
+                                    customItem(
+                                        buttonGroupContent = {
+                                            val contentPadding =
+                                                PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+                                            val layoutDirection = LocalLayoutDirection.current
 
-                                        ToggleButton(
-                                            modifier =
-                                                Modifier.animateWidth(
-                                                    interactionSource = interactionSources[index],
-                                                    compressionLimit =
-                                                        contentPadding.calculateEndPadding(
-                                                            layoutDirection
-                                                        ),
+                                            ToggleButton(
+                                                modifier =
+                                                    Modifier.animateWidth(
+                                                        interactionSource = interactionSources[index],
+                                                        compressionLimit =
+                                                            contentPadding.calculateEndPadding(
+                                                                layoutDirection
+                                                            ),
+                                                    ),
+                                                checked = selectedShapeIndex == index,
+                                                onCheckedChange = {
+                                                    if (isSelectImage) {
+                                                        selectImage =
+                                                            PresetImage.allImages[pagerState.currentPage].resName
+                                                        isSelectImage = false
+                                                    }
+                                                    selectedShapeIndex = index
+                                                },
+                                                interactionSource = interactionSources[index],
+                                                shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(
+                                                    shape = CircleShape,
+                                                    pressedShape = connectedMiddleButtonPressShape,
+                                                    checkedShape = connectedButtonCheckedShape,
                                                 ),
-                                            checked = selectedShapeIndex == index,
-                                            onCheckedChange = {
-                                                if (isSelectImage) {
-                                                    selectImage =
-                                                        PresetImage.allImages[pagerState.currentPage].resName
-                                                    isSelectImage = false
-                                                }
-                                                selectedShapeIndex = index
-                                            },
-                                            interactionSource = interactionSources[index],
-                                            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(
-                                                shape = CircleShape,
-                                                pressedShape = connectedMiddleButtonPressShape,
-                                                checkedShape = connectedButtonCheckedShape,
-                                            ),
-                                            colors = ToggleButtonDefaults.colors(
-                                                containerColor = MaterialTheme.colorScheme.scrim.copy(
-                                                    0.2f
+                                                colors = ToggleButtonDefaults.colors(
+                                                    containerColor = MaterialTheme.colorScheme.scrim.copy(
+                                                        0.2f
+                                                    ),
+                                                    contentColor = MaterialTheme.colorScheme.surface.copy(
+                                                        0.2f
+                                                    ),
+                                                    checkedContainerColor = MaterialTheme.colorScheme.surface.copy(
+                                                        0.2f
+                                                    ),
+                                                    checkedContentColor = MaterialTheme.colorScheme.inverseSurface
                                                 ),
-                                                contentColor = MaterialTheme.colorScheme.surface.copy(
-                                                    0.2f
-                                                ),
-                                                checkedContainerColor = MaterialTheme.colorScheme.surface.copy(
-                                                    0.2f
-                                                ),
-                                                checkedContentColor = MaterialTheme.colorScheme.inverseSurface
-                                            ),
-                                            contentPadding = contentPadding,
-                                        ) {
-                                            Box(
-                                                Modifier
-                                                    .size(25.dp)
-                                                    .clip(shapeList[index].polygon.toShape())
-                                                    .background(MaterialTheme.colorScheme.surface)
-                                            )
-                                        }
-                                    },
-                                    menuContent = {
+                                                contentPadding = contentPadding,
+                                            ) {
+                                                Box(
+                                                    Modifier
+                                                        .size(25.dp)
+                                                        .clip(shapeList[index].polygon.toShape())
+                                                        .background(MaterialTheme.colorScheme.surface)
+                                                )
+                                            }
+                                        },
+                                        menuContent = {
 //                                    DropdownMenuItem(
 //                                        leadingIcon = { checkedIcons[index] },
 //                                        text = { Text(label) },
 //                                        onClick = {},
 //                                        interactionSource = interactionSources[index],
 //                                    )
-                                    },
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.weight(0.1f))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        colorList.forEachIndexed { index, color ->
-                            ToggleButton(
-                                modifier = Modifier
-                                    .then(
-                                        if (selectedColorIndex == index) {
-                                            Modifier.border(
-                                                2.dp,
-                                                Color.White,
-                                                MaterialTheme.shapes.medium
-                                            )
-                                        } else Modifier
-                                    ),
-                                checked = selectedColorIndex == index,
-                                onCheckedChange = {
-                                    if (isSelectImage) {
-                                        selectImage =
-                                            PresetImage.allImages[pagerState.currentPage].resName
-                                        isSelectImage = false
-                                    }
-                                    selectedColorIndex = index
-                                },
-                                buttonSize = ToggleButtonSize.ExtraSmall,
-                                shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(
-                                    shape = CircleShape,
-                                    pressedShape = connectedMiddleButtonPressShape,
-                                    checkedShape = MaterialTheme.shapes.small,
-                                ),
-                                colors = ToggleButtonDefaults.colors(
-                                    containerColor = color.toComposeColor(),
-                                    contentColor = MaterialTheme.colorScheme.inverseSurface,
-                                    checkedContainerColor = color.toComposeColor(),
-                                    checkedContentColor = MaterialTheme.colorScheme.inverseSurface
-                                ),
-                                contentPadding = PaddingValues(
-                                    horizontal = 10.dp,
-                                    vertical = 10.dp
-                                ),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.weight(0.1f))
-
-                    Slider(
-                        state = slideState,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = true,
-                        onValueChange = {
-                            if (isSelectImage) {
-                                selectImage =
-                                    PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
-                            }
-                            slideState.value = it
                                         },
-                        onValueChangeFinished = null,
-                        colors = SliderDefaults.colors(),
-                        interactionSource = remember { MutableInteractionSource() })
-
-                    Spacer(Modifier.weight(0.1f))
-                }
-            }
-
-            Spacer(Modifier.weight(0.2f))
-
-            Box(
-                Modifier
-                    .fillMaxWidth(0.75f)
-                    .weight(1f)
-                    .clip(MaterialTheme.shapes.extraLarge)
-                    .background(MaterialTheme.colorScheme.inverseSurface)
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(Modifier.fillMaxWidth()) {
-
-                    IconButton(
-                        onClick = {
-                            if (isSelectImage) {
-                                selectImage = PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
-                            }
-                            colorList = PresetFiveRandomColor
-                            shapeList = PresetShape.presetFiveRandomShape
-                        },
-                        Modifier.align(Alignment.CenterVertically),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.surface.copy(0.2f)
-                        )
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.refresh_24px), null,
-                            tint = MaterialTheme.colorScheme.surface
-                        )
-                    }
-
-                    BasicTextField(
-                        value = textState,
-                        onValueChange = { textState = it },
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .weight(1f)
-                            .clip(MaterialTheme.shapes.medium)
-                            .padding(horizontal = 5.dp),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.surface
-                        ),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        decorationBox = { innerTextField ->
-                            // 使用 Box 配合 Alignment.CenterStart 实现绝对垂直居中
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                if (textState.isEmpty()) {
-                                    // 如果需要占位符（Placeholder），可以在这里写
-                                    Text(
-                                        text = "起个名字吧！",
-                                        color = Color.Gray,
                                     )
                                 }
-                                innerTextField() // 渲染实际的输入文本和光标
                             }
-                        },
-                    )
+                        }
 
-                    IconButton(
-                        onClick = {
-                            if (isSelectImage) {
-                                selectImage = PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
+                        Spacer(Modifier.weight(0.1f))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            colorList.forEachIndexed { index, color ->
+                                ToggleButton(
+                                    modifier = Modifier
+                                        .then(
+                                            if (selectedColorIndex == index) {
+                                                Modifier.border(
+                                                    2.dp,
+                                                    Color.White,
+                                                    MaterialTheme.shapes.medium
+                                                )
+                                            } else Modifier
+                                        ),
+                                    checked = selectedColorIndex == index,
+                                    onCheckedChange = {
+                                        if (isSelectImage) {
+                                            selectImage =
+                                                PresetImage.allImages[pagerState.currentPage].resName
+                                            isSelectImage = false
+                                        }
+                                        selectedColorIndex = index
+                                    },
+                                    buttonSize = ToggleButtonSize.ExtraSmall,
+                                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(
+                                        shape = CircleShape,
+                                        pressedShape = connectedMiddleButtonPressShape,
+                                        checkedShape = MaterialTheme.shapes.small,
+                                    ),
+                                    colors = ToggleButtonDefaults.colors(
+                                        containerColor = color.toComposeColor(),
+                                        contentColor = MaterialTheme.colorScheme.inverseSurface,
+                                        checkedContainerColor = color.toComposeColor(),
+                                        checkedContentColor = MaterialTheme.colorScheme.inverseSurface
+                                    ),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 10.dp,
+                                        vertical = 10.dp
+                                    ),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                    )
+                                }
                             }
-                            handler(
-                                RoutineContract.Intent.InsertCard(
-                                    cardText = textState,
-                                    cardColor = targetColor.toArgbLong(),
-                                    cardImage = selectImage,
-                                    cardShape = shapeList[selectedShapeIndex].shapeName
-                                )
-                            )
-                            onDismiss()
-                        },
-                        Modifier.align(Alignment.CenterVertically),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.surface.copy(0.2f)
-                        )
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.check_24px), null,
-                            tint = MaterialTheme.colorScheme.surface
-                        )
+                        }
+
+                        Spacer(Modifier.weight(0.1f))
+
+                        Slider(
+                            state = slideState,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = true,
+                            onValueChange = {
+                                if (isSelectImage) {
+                                    selectImage =
+                                        PresetImage.allImages[pagerState.currentPage].resName
+                                    isSelectImage = false
+                                }
+                                slideState.value = it
+                            },
+                            onValueChangeFinished = null,
+                            colors = SliderDefaults.colors(),
+                            interactionSource = remember { MutableInteractionSource() })
+
+                        Spacer(Modifier.weight(0.1f))
                     }
-
-//                    categories.forEachIndexed { index, label ->
-//                        ToggleButton(
-//                            modifier = Modifier.weight(1f),
-//                            checked = selectedCategoryIndex == index,
-//                            onCheckedChange = { selectedCategoryIndex = index },
-//                            buttonSize = ToggleButtonSize.ExtraSmall,
-//                            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-//                            colors = ToggleButtonDefaults.colors(
-//                                containerColor = MaterialTheme.colorScheme.inverseSurface,
-//                                contentColor = MaterialTheme.colorScheme.primaryContainer
-//                            ),
-//                            contentPadding = PaddingValues(0.dp),
-//                        ) {
-//                            if (selectedCategoryIndex == index) {
-//                                Icon(
-//                                    painterResource(categoriesIcons[index]),
-//                                    null,
-//                                    Modifier.size(ButtonDefaults.iconSizeFor(ToggleButtonSize.ExtraSmall.height)),
-//                                )
-//                                Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
-//                            }
-//                            Text(label)
-//                            Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
-//                        }
-//                    }
                 }
-            }
+                Spacer(Modifier.weight(0.2f))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.75f)
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .background(MaterialTheme.colorScheme.inverseSurface)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(Modifier.fillMaxWidth()) {
 
-            Spacer(Modifier.weight(0.1f))
+                        IconButton(
+                            onClick = {
+                                if (isSelectImage) {
+                                    selectImage = PresetImage.allImages[pagerState.currentPage].resName
+                                    isSelectImage = false
+                                }
+                                colorList = PresetFiveRandomColor
+                                shapeList = PresetShape.presetFiveRandomShape
+                            },
+                            Modifier.align(Alignment.CenterVertically),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.surface.copy(0.2f)
+                            )
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.refresh_24px), null,
+                                tint = MaterialTheme.colorScheme.surface
+                            )
+                        }
+
+                        BasicTextField(
+                            value = textState,
+                            onValueChange = { textState = it },
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(1f)
+                                .clip(MaterialTheme.shapes.medium)
+                                .padding(horizontal = 5.dp),
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.surface
+                            ),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            decorationBox = { innerTextField ->
+                                // 使用 Box 配合 Alignment.CenterStart 实现绝对垂直居中
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (textState.isEmpty()) {
+                                        // 如果需要占位符（Placeholder），可以在这里写
+                                        Text(
+                                            text = "起个名字吧！",
+                                            color = Color.Gray,
+                                        )
+                                    }
+                                    innerTextField() // 渲染实际的输入文本和光标
+                                }
+                            },
+                        )
+
+                        IconButton(
+                            onClick = {
+                                if (isSelectImage) {
+                                    selectImage = PresetImage.allImages[pagerState.currentPage].resName
+                                    isSelectImage = false
+                                }
+                                handler(
+                                    RoutineContract.Intent.InsertCard(
+                                        cardText = textState,
+                                        cardColor = targetColor.toArgbLong(),
+                                        cardImage = selectImage,
+                                        cardShape = shapeList[selectedShapeIndex].shapeName
+                                    )
+                                )
+                                onDismiss()
+                            },
+                            Modifier.align(Alignment.CenterVertically),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.surface.copy(0.2f)
+                            )
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.check_24px), null,
+                                tint = MaterialTheme.colorScheme.surface
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(if (adaptiveInfo.isPhoneLandscape()) 1f else 0.1f))
+            }
         }
     }
 
