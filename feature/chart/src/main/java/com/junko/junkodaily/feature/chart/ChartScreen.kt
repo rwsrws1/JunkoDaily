@@ -424,7 +424,7 @@ private fun MonthChartPage(
     boundsTransform: BoundsTransform,
 ) {
 
-    val scaleFactor = if (adaptiveInfo.isPhoneLandscape()) 1.1f else 1f
+    val scaleFactor = if (adaptiveInfo.isPhoneLandscape()) 1f else 1f
 
     val currentDensity = LocalDensity.current
     // 创建调整过 density 的 LocalDensity 作用域
@@ -435,7 +435,7 @@ private fun MonthChartPage(
         )
     }
 
-    val minSize = if (adaptiveInfo.isPhoneLandscape()) 180.dp else 150.dp
+    val minSize = if (adaptiveInfo.isPhoneLandscape()) 150.dp else 150.dp
     val daysInMonths = YearMonth.of(currentYear, currentMonth).lengthOfMonth()
 
     CompositionLocalProvider(LocalDensity provides scaledDensity) {

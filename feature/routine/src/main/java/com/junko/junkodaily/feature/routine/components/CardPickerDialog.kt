@@ -180,8 +180,12 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
     Surface(
         modifier = Modifier
             .then(
-                if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f).aspectRatio(1.8f / 1f)
-                else Modifier.fillMaxWidth(0.9f).aspectRatio(1f / 1.5f)
+                if (adaptiveInfo.isPhoneLandscape()) Modifier
+                    .fillMaxHeight(0.8f)
+                    .aspectRatio(2f / 1f)
+                else Modifier
+                    .fillMaxWidth(0.9f)
+                    .aspectRatio(1f / 1.5f)
             ),
         shape = MaterialTheme.shapes.extraLarge,
         shadowElevation = 12.dp
@@ -200,14 +204,23 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
             if (isSelectImage) {
                 Box(
                     Modifier.then(
-                        if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f).aspectRatio(1f / 1f)
-                        else Modifier.fillMaxWidth().aspectRatio(1f / 0.7f)
+                        if (adaptiveInfo.isPhoneLandscape()) Modifier
+                            .fillMaxHeight(0.9f)
+                            .aspectRatio(1f)
+                        else Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f / 0.7f)
                     ),
                     contentAlignment = Alignment.Center
                 ) {
                     ImagePickPage(
                         modifier = Modifier
-                            .fillMaxHeight(0.7f)
+                            .then(
+                                if (adaptiveInfo.isPhoneLandscape()) Modifier
+                                    .fillMaxHeight()
+                                else Modifier
+                                    .fillMaxHeight(0.7f)
+                            )
                             .fillMaxWidth(),
                         onImageSelect = {
                             selectImage = it
@@ -232,14 +245,16 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
             }
 
             Column(
-                modifier = Modifier.fillMaxWidth().weight(7f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(Modifier.weight(if (adaptiveInfo.isPhoneLandscape()) 1f else 0.2f))
+                Spacer(Modifier.weight(0.2f))
                 Card(
                     modifier = Modifier
                         .fillMaxWidth(0.9f)
-                        .weight(4f),
+                        .weight(3.5f),
                     shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.inverseSurface
@@ -418,7 +433,8 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                         IconButton(
                             onClick = {
                                 if (isSelectImage) {
-                                    selectImage = PresetImage.allImages[pagerState.currentPage].resName
+                                    selectImage =
+                                        PresetImage.allImages[pagerState.currentPage].resName
                                     isSelectImage = false
                                 }
                                 colorList = PresetFiveRandomColor
@@ -469,7 +485,8 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                         IconButton(
                             onClick = {
                                 if (isSelectImage) {
-                                    selectImage = PresetImage.allImages[pagerState.currentPage].resName
+                                    selectImage =
+                                        PresetImage.allImages[pagerState.currentPage].resName
                                     isSelectImage = false
                                 }
                                 handler(
@@ -494,7 +511,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                         }
                     }
                 }
-                Spacer(Modifier.weight(if (adaptiveInfo.isPhoneLandscape()) 1f else 0.1f))
+                Spacer(Modifier.weight(0.1f))
             }
         }
     }
