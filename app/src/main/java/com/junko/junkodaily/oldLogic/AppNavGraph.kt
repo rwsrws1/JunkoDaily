@@ -15,13 +15,13 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.junko.junkodaily.feature.experiment.data.repo.AuthState
-import com.junko.junkodaily.feature.experiment.features.login.LoginScreen
-import com.junko.junkodaily.feature.experiment.features.login.LoginViewModel
-import com.junko.junkodaily.feature.experiment.main.ExperimentScreen
-import com.junko.junkodaily.feature.experiment.main.ExperimentModel
-import com.junko.junkodaily.feature.experiment.features.welcome.WelcomeScreen
-import com.junko.junkodaily.feature.experiment.features.welcome.WelcomeViewModel
+//import com.junko.junkodaily.feature.experiment.data.repo.AuthState
+//import com.junko.junkodaily.feature.experiment.features.login.LoginScreen
+//import com.junko.junkodaily.feature.experiment.features.login.LoginViewModel
+//import com.junko.junkodaily.feature.experiment.main.ExperimentScreen
+//import com.junko.junkodaily.feature.experiment.main.ExperimentModel
+//import com.junko.junkodaily.feature.experiment.features.welcome.WelcomeScreen
+//import com.junko.junkodaily.feature.experiment.features.welcome.WelcomeViewModel
 import com.junko.junkodaily.app.MainIconScreen
 import com.junko.junkodaily.oldLogic.AppViewModel
 
@@ -35,22 +35,22 @@ fun AppNavGraph(startDestination: OldAppNavKey = OldAppNavKey.Welcome) {
 
     val viewModel = hiltViewModel<AppViewModel>()
     // 全局登录状态拦截
-    if (rememberNavBackStack.last() != OldAppNavKey.Welcome && viewModel.authState == AuthState.LoggedOut) {
-        rememberNavBackStack.clear()
-        rememberNavBackStack.add(OldAppNavKey.Login(""))
-    }
+//    if (rememberNavBackStack.last() != OldAppNavKey.Welcome && viewModel.authState == AuthState.LoggedOut) {
+//        rememberNavBackStack.clear()
+//        rememberNavBackStack.add(OldAppNavKey.Login(""))
+//    }
 
     val entryProvider: (NavKey) -> NavEntry<NavKey> = { key: NavKey ->
         when (key) {
             is OldAppNavKey.Welcome -> NavEntry(key) {
-                val viewModel = hiltViewModel<WelcomeViewModel>()
-                WelcomeScreen(
-                    viewModel = viewModel,
-                    onNavigateToMain = { id ->
-                        rememberNavBackStack.clear()
-                        rememberNavBackStack.add(OldAppNavKey.Main)
-                    }
-                )
+//                val viewModel = hiltViewModel<WelcomeViewModel>()
+//                WelcomeScreen(
+//                    viewModel = viewModel,
+//                    onNavigateToMain = { id ->
+//                        rememberNavBackStack.clear()
+//                        rememberNavBackStack.add(OldAppNavKey.Main)
+//                    }
+//                )
             }
 
             is OldAppNavKey.Login -> NavEntry(
@@ -59,14 +59,14 @@ fun AppNavGraph(startDestination: OldAppNavKey = OldAppNavKey.Welcome) {
                     fadeIn(tween(500)) togetherWith fadeOut(animationSpec = tween(500))
                 }
             ) {
-                val viewModel = hiltViewModel<LoginViewModel>()
-                LoginScreen(
-                    viewModel = viewModel,
-                    onNavigateToMain = {
-                        rememberNavBackStack.clear()
-                        rememberNavBackStack.add(OldAppNavKey.Main)
-                    }
-                )
+//                val viewModel = hiltViewModel<LoginViewModel>()
+//                LoginScreen(
+//                    viewModel = viewModel,
+//                    onNavigateToMain = {
+//                        rememberNavBackStack.clear()
+//                        rememberNavBackStack.add(OldAppNavKey.Main)
+//                    }
+//                )
             }
 
             is OldAppNavKey.Main -> NavEntry(
@@ -75,13 +75,13 @@ fun AppNavGraph(startDestination: OldAppNavKey = OldAppNavKey.Welcome) {
                     scaleIn(animationSpec = tween(500)) togetherWith fadeOut(tween(500))
                 }
             ) {
-                val viewModel = hiltViewModel<ExperimentModel>()
-                ExperimentScreen(
-                    viewModel = viewModel,
-                    onNavigateToLoading = {
-                        rememberNavBackStack.add(OldAppNavKey.Loading)
-                    }
-                )
+//                val viewModel = hiltViewModel<ExperimentModel>()
+//                ExperimentScreen(
+//                    viewModel = viewModel,
+//                    onNavigateToLoading = {
+//                        rememberNavBackStack.add(OldAppNavKey.Loading)
+//                    }
+//                )
             }
 
             is OldAppNavKey.Loading -> NavEntry(key) {

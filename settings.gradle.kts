@@ -27,11 +27,11 @@ rootProject.name = "JunkoDaily"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
-include(":arithmetic_lib")
+//include(":arithmetic_lib")
 include(":core:designsystem")
 include(":feature")
 include(":feature:chart")
-include(":feature:experiment")
+//include(":feature:experiment")
 include(":core:network")
 include(":core:data")
 include(":core:database")

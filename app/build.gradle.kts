@@ -36,7 +36,7 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.feature.introduction)
     implementation(projects.feature.auth)
-    implementation(projects.feature.experiment)
+//    implementation(projects.feature.experiment)
     implementation(projects.feature.chart)
     implementation(projects.feature.routine)
     implementation(projects.feature.spend)

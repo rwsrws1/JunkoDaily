@@ -50,7 +50,7 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
-        <service
+<!--        <service
             android:name=".feature.experiment.data.service.LocationService"
             android:foregroundServiceType="location"
             android:exported="false" />
@@ -59,7 +59,7 @@
             android:name=".feature.experiment.data.room.UserContentProvider"
             android:authorities="com.junko.myapp.userprovider"
             android:exported="true"
-            tools:ignore="ExportedContentProvider" />
+            tools:ignore="ExportedContentProvider" />-->
 
         <activity
             android:name=".MainActivity"

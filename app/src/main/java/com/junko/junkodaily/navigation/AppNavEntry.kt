@@ -11,7 +11,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.junko.junkodaily.core.navigation.Navigator
-import com.junko.junkodaily.feature.experiment.main.ExperimentScreen
+//import com.junko.junkodaily.feature.experiment.main.ExperimentScreen
 import com.junko.junkodaily.feature.routine.RoutineViewModelScreen
 import com.junko.junkodaily.feature.chart.ChartViewModelScreen
 import com.junko.junkodaily.feature.spend.SpendDetailScreen
@@ -45,9 +45,9 @@ fun EntryProviderScope<NavKey>.spendEntry(navigator: Navigator) {
             onClick = {
                 navigator.navigate(SpendDetailKey)
             },
-            toExperiment = {
-                navigator.navigate(ExperimentKey)
-            }
+//            toExperiment = {
+//                navigator.navigate(ExperimentKey)
+//            }
         )
     }
 }
@@ -65,10 +65,10 @@ fun EntryProviderScope<NavKey>.spendDetailEntry(navigator: Navigator) {
     }
 }
 
-fun EntryProviderScope<NavKey>.experimentEntry(navigator: Navigator) {
-    entry<ExperimentKey>(
-    ) {
-        ExperimentScreen(
-        )
-    }
-}
+//fun EntryProviderScope<NavKey>.experimentEntry(navigator: Navigator) {
+//    entry<ExperimentKey>(
+//    ) {
+//        ExperimentScreen(
+//        )
+//    }
+//}

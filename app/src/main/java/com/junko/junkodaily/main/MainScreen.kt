@@ -25,7 +25,7 @@ import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
-import com.junko.junkodaily.navigation.experimentEntry
+//import com.junko.junkodaily.navigation.experimentEntry
 import com.junko.junkodaily.navigation.spendDetailEntry
 import com.junko.junkodaily.navigation.chartEntry
 import com.junko.junkodaily.navigation.routineEntry
@@ -88,7 +88,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
             routineEntry(navigator)
             spendEntry(navigator)
             spendDetailEntry(navigator)
-            experimentEntry(navigator)
+//            experimentEntry(navigator)
         }
         val entries = navigationState.toEntries(entryProvider)
         println("Current entries$entries, size: ${entries.size}")
