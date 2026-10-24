@@ -126,13 +126,13 @@ fun RoutineScreen(
 ) {
     val handler = LocalHandler.current
     val scope = rememberCoroutineScope()
-    var isShowCardPicker by remember { mutableStateOf(false) }
-    var isShowDialog by remember { mutableStateOf(false) }
-    var deleteCardId by remember { mutableLongStateOf(0) }
+    var isShowCardPicker by rememberSaveable { mutableStateOf(false) }
+    var isShowDialog by rememberSaveable { mutableStateOf(false) }
+    var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
 
     val pageSize = remember { 30 }
     val tabList = List(pageSize) { it }
-    var selectPage by remember { mutableIntStateOf(tabList.lastIndex) }
+    var selectPage by rememberSaveable { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }

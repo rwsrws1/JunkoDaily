@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,18 +150,18 @@ fun FullscreenCustomOverlay(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) {
-    var selectedShapeIndex by remember { mutableIntStateOf(0) }
-    var selectedColorIndex by remember { mutableIntStateOf(0) }
+    var selectedShapeIndex by rememberSaveable { mutableIntStateOf(0) }
+    var selectedColorIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    var colorList by remember { mutableStateOf(PresetFiveRandomColor) }
-    var shapeList by remember { mutableStateOf(PresetShape.presetFiveRandomShape) }
+    var colorList by rememberSaveable { mutableStateOf(PresetFiveRandomColor) }
+    var shapeList by rememberSaveable { mutableStateOf(PresetShape.presetFiveRandomShape) }
 
     val slideState = rememberSliderState(
         value = 1f,
         steps = 0, trackRange = 0f..2f
     )
 
-    val interactionSources = remember { List(shapeList.size) { MutableInteractionSource() } }
+    val interactionSources = rememberSaveable { List(shapeList.size) { MutableInteractionSource() } }
     val targetColor = colorList[selectedColorIndex].toComposeColor()
         .adjustSaturationAndLightness(saturationFactor = slideState.value)
     val animColor by animateColorAsState(
@@ -168,9 +169,9 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec()
     )
 
-    var isSelectImage by remember { mutableStateOf(false) }
-    var selectImage by remember { mutableStateOf(PresetImage.defaultImage.resName) }
-    var textState by remember { mutableStateOf("") }
+    var isSelectImage by rememberSaveable { mutableStateOf(false) }
+    var selectImage by rememberSaveable { mutableStateOf(PresetImage.defaultImage.resName) }
+    var textState by rememberSaveable { mutableStateOf("") }
     val handler = LocalHandler.current
 
     val pagerState = rememberPagerState(pageCount = { PresetImage.allImages.size })
@@ -272,7 +273,6 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                             ButtonGroup(
                                 modifier = Modifier.fillMaxWidth(),
                                 overflowIndicator = { menuState ->
-//                            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
                                 },
                                 expandedRatio = ButtonGroupDefaults.ExpandedRatio,
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -332,12 +332,6 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                                             }
                                         },
                                         menuContent = {
-//                                    DropdownMenuItem(
-//                                        leadingIcon = { checkedIcons[index] },
-//                                        text = { Text(label) },
-//                                        onClick = {},
-//                                        interactionSource = interactionSources[index],
-//                                    )
                                         },
                                     )
                                 }
