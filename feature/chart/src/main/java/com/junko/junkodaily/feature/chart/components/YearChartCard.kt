@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -72,26 +73,26 @@ fun YearChartCard(
     val cardShape = PresetShape.fromName(cardAndLog.card.cardShape).polygon
     val cardText = cardAndLog.card.cardText
     val cardImage = cardAndLog.card.cardImage
-    FlowColumn(Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        itemHorizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.weight(0.1f))
+
+    @Composable
+    fun ImageArea() {
         Card(
             Modifier
                 .then(
                     if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.7f)
                     else Modifier.fillMaxWidth(0.3f)
                 )
-                .aspectRatio(1f / 1.5f)
-                .align(Alignment.CenterHorizontally),
+                .aspectRatio(1f / 1.5f),
             colors = CardDefaults.cardColors(
                 containerColor = cardColor.toCompositeOverSurface()
             ),
             shape = MaterialTheme.shapes.large
         ) {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.weight(1f))
+            Column(
+                Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
                 Box(Modifier.fillMaxWidth(0.9f), contentAlignment = Alignment.Center) {
                     ImageAreaCard(
                         modifier = cardModifier
@@ -103,7 +104,6 @@ fun YearChartCard(
                         onImageClick = null,
                     )
                 }
-                Spacer(Modifier.weight(1f))
                 Text(
                     text = cardText,
                     modifier = Modifier.fillMaxWidth(0.9f),
@@ -112,79 +112,91 @@ fun YearChartCard(
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 2,
                 )
-                Spacer(Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.weight(0.1f))
-        Box(
-            Modifier.then(
-                if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight()
-                else Modifier.fillMaxWidth()
-            ),
-            contentAlignment = Alignment.Center
-        ) {
-            Card(
-                modifier = chartModifier
-                    .then(
-                        if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f)
-                        else Modifier.fillMaxWidth(0.9f)
-                    )
-                    .aspectRatio(1f / 0.6f),
-                colors = CardDefaults.cardColors(
-                    containerColor = ContainerLowest
-                ),
-                shape = MaterialTheme.shapes.large
-            ) {
-                Column(
-                    Modifier.fillMaxSize()
-                ) {
-                    Spacer(Modifier.weight(0.3f))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Spacer(Modifier.weight(0.3f))
-                        Text(
-                            text = "$currentYear",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(Modifier.weight(4f))
-                        Box(
-                            Modifier
-                                .size(15.dp)
-                                .clip(cardShape.toShape())
-                                .background(cardColor)
-                        )
-                        Spacer(Modifier.weight(0.1f))
-                        Box {
-                            Text(text = "mmm", modifier = Modifier.alpha(0f))
-                            Text(
-                                text = "${completedMonthDays.sum().toInt()}",
-                                maxLines = 1,
-                                textAlign = TextAlign.End
-                            )
-                        }
-                        Spacer(Modifier.weight(0.1f))
-                    }
-                    Spacer(Modifier.weight(0.1f))
-                    Box(
-                        Modifier
-                            .weight(4f)
-                            .padding(horizontal = 10.dp),
-                    ) {
-                        AnimatedBarChart(
-                            data = completedMonthDays,
-                            color = cardAndLog.card.composeColor
-                        )
-                    }
-                    Spacer(Modifier.weight(0.1f))
-                }
-            }
-        }
-        Spacer(Modifier.weight(1f))
     }
 
+    @Composable
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    fun ChartArea() {
+        Card(
+            modifier = chartModifier
+                .then(
+                    if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f)
+                    else Modifier.fillMaxWidth(0.9f)
+                )
+                .aspectRatio(1f / 0.6f),
+            colors = CardDefaults.cardColors(
+                containerColor = ContainerLowest
+            ),
+            shape = MaterialTheme.shapes.large
+        ) {
+            Column(
+                Modifier.fillMaxSize()
+            ) {
+                Spacer(Modifier.size(8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        text = "$currentYear",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        Modifier
+                            .size(15.dp)
+                            .clip(cardShape.toShape())
+                            .background(cardColor)
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Box {
+                        Text(text = "mmm", modifier = Modifier.alpha(0f))
+                        Text(
+                            text = "${completedMonthDays.sum().toInt()}",
+                            maxLines = 1,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                    Spacer(Modifier.size(8.dp))
+                }
+                Spacer(Modifier.size(8.dp))
+                Box(
+                    Modifier
+                        .weight(4f)
+                        .padding(horizontal = 10.dp),
+                ) {
+                    AnimatedBarChart(
+                        data = completedMonthDays,
+                        color = cardAndLog.card.composeColor
+                    )
+                }
+                Spacer(Modifier.size(8.dp))
+            }
+        }
+    }
+
+    if (adaptiveInfo.isPhoneLandscape()) {
+        Row(Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ImageArea()
+            ChartArea()
+        }
+    } else {
+        Column(Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            ImageArea()
+            ChartArea()
+            Spacer(Modifier.size(100.dp))
+        }
+    }
 }
 
 @Composable

@@ -157,8 +157,8 @@ fun ChartScreen(
         isFabShow = true
     }
 
-    var isShowWithYear by remember { mutableStateOf(false) }
-    var clickCardId by remember { mutableLongStateOf(0) }
+    var isShowWithYear by rememberSaveable { mutableStateOf(false) }
+    var clickCardId by rememberSaveable { mutableLongStateOf(0) }
     val spatialSpecRect = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val effectSpecFloat = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     val customBoundsTransform = BoundsTransform { initialBounds, targetBounds ->

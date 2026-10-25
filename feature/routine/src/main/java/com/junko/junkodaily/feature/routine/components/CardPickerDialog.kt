@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowColumn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,8 +27,11 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -163,7 +167,8 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
         steps = 0, trackRange = 0f..2f
     )
 
-    val interactionSources = rememberSaveable { List(shapeList.size) { MutableInteractionSource() } }
+    val interactionSources =
+        rememberSaveable { List(shapeList.size) { MutableInteractionSource() } }
     val targetColor = colorList[selectedColorIndex].toComposeColor()
         .adjustSaturationAndLightness(saturationFactor = slideState.value)
     val animColor by animateColorAsState(
@@ -187,11 +192,9 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
             modifier = modifier,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.weight(0.2f))
+            Spacer(Modifier.size(4.dp))
             Card(
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .weight(3.5f),
+                modifier = Modifier.width(IntrinsicSize.Min),
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.inverseSurface
@@ -199,15 +202,13 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp),
+                        .padding(horizontal = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(Modifier.weight(0.1f))
-
-                    Box(Modifier.fillMaxWidth(1f)) {
+                    Spacer(Modifier.size(8.dp))
+                    Box() {
                         ButtonGroup(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                             overflowIndicator = { menuState ->
                             },
                             expandedRatio = ButtonGroupDefaults.ExpandedRatio,
@@ -261,7 +262,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                                         ) {
                                             Box(
                                                 Modifier
-                                                    .size(25.dp)
+                                                    .size(24.dp)
                                                     .clip(shapeList[index].polygon.toShape())
                                                     .background(MaterialTheme.colorScheme.surface)
                                             )
@@ -273,11 +274,9 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                             }
                         }
                     }
-
-                    Spacer(Modifier.weight(0.1f))
-
+                    Spacer(Modifier.size(4.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         colorList.forEachIndexed { index, color ->
@@ -320,18 +319,16 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(15.dp)
+                                        .size(16.dp)
                                         .clip(CircleShape)
                                 )
                             }
                         }
                     }
-
-                    Spacer(Modifier.weight(0.1f))
-
+                    Spacer(Modifier.size(8.dp))
                     Slider(
                         state = slideState,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier,
                         enabled = true,
                         onValueChange = {
                             if (isSelectImage) {
@@ -344,22 +341,24 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                         onValueChangeFinished = null,
                         colors = SliderDefaults.colors(),
                         interactionSource = remember { MutableInteractionSource() })
-
-                    Spacer(Modifier.weight(0.1f))
+                    Spacer(Modifier.size(8.dp))
                 }
             }
-            Spacer(Modifier.weight(0.2f))
+
+            Spacer(Modifier.size(8.dp))
+
             Box(
                 Modifier
                     .fillMaxWidth(0.75f)
-                    .weight(1f)
                     .clip(MaterialTheme.shapes.extraLarge)
                     .background(MaterialTheme.colorScheme.inverseSurface)
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Row(Modifier.fillMaxWidth()) {
-
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     IconButton(
                         onClick = {
                             if (isSelectImage) {
@@ -385,7 +384,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                         value = textState,
                         onValueChange = { textState = it },
                         modifier = Modifier
-                            .fillMaxHeight()
+                            .height(30.dp)
                             .weight(1f)
                             .clip(MaterialTheme.shapes.medium)
                             .padding(horizontal = 5.dp),
@@ -403,8 +402,9 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                                 if (textState.isEmpty()) {
                                     // 如果需要占位符（Placeholder），可以在这里写
                                     Text(
-                                        text = "起个名字吧！",
+                                        text = "名字",
                                         color = Color.Gray,
+                                        maxLines = 1
                                     )
                                 }
                                 innerTextField() // 渲染实际的输入文本和光标
@@ -441,7 +441,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                     }
                 }
             }
-            Spacer(Modifier.weight(0.1f))
+            Spacer(Modifier.size(4.dp))
         }
     }
 
@@ -452,33 +452,21 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
             contentAlignment = Alignment.Center
         ) {
             if (isSelectImage) {
-                Box(
-                    Modifier
+                ImagePickPage(
+                    modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f / 0.7f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ImagePickPage(
-                        modifier = Modifier
-                            .then(
-                                if (adaptiveInfo.isPhoneLandscape()) Modifier
-                                    .fillMaxHeight()
-                                else Modifier
-                                    .fillMaxHeight(0.7f)
-                            )
-                            .fillMaxWidth(),
-                        onImageSelect = {
-                            selectImage = it
-                            isSelectImage = false
-                        },
-                        pagerState
-                    )
-                }
+                    onImageSelect = {
+                        selectImage = it
+                        isSelectImage = false
+                    },
+                    pagerState
+                )
             } else {
                 ImageAreaCard(
                     Modifier
                         .then(
-                            if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.9f)
+                            if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.8f)
                             else Modifier.fillMaxWidth(0.7f)
                         )
                         .aspectRatio(1 / 1f),
@@ -493,14 +481,8 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
 
     Surface(
         modifier = Modifier
-            .then(
-                if (adaptiveInfo.isPhoneLandscape()) Modifier
-                    .fillMaxHeight(0.75f)
-                    .aspectRatio(2.4f / 1f)
-                else Modifier
-                    .fillMaxWidth(0.9f)
-                    .aspectRatio(1f / 1.5f)
-            ),
+            .width(if (adaptiveInfo.isPhoneLandscape()) 600.dp else 300.dp)
+            .aspectRatio(if (adaptiveInfo.isPhoneLandscape()) 2.2f / 1f else 1f / 1.5f),
         shape = MaterialTheme.shapes.extraLarge,
         shadowElevation = 12.dp
     ) {
@@ -513,9 +495,18 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                     )
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ImageArea(Modifier.fillMaxHeight().weight(1f))
-                ColorShapeArea(Modifier.fillMaxHeight().weight(1.1f))
+                ImageArea(
+                    Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
+                )
+                ColorShapeArea(
+                    Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
+                )
             }
         } else {
             Column(
@@ -526,6 +517,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                     )
                     .padding(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly
             ) {
                 ImageArea(Modifier.fillMaxWidth())
                 ColorShapeArea(Modifier.fillMaxWidth())
