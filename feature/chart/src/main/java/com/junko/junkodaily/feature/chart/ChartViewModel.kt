@@ -2,7 +2,7 @@ package com.junko.junkodaily.feature.chart
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.junko.junkodaily.core.data.repository.OfflineRoutineRepo
+import com.junko.junkodaily.core.data.api.RoutineRepoApi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,7 +12,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ChartViewModel @Inject constructor(
-    private val repo: OfflineRoutineRepo,
+    private val repo: RoutineRepoApi,
 ) : ViewModel() {
     val uiState: StateFlow<ChartContract.UiState> = repo.getCardsWithLogs()
         .map { cardsAndLogs ->
@@ -26,4 +26,8 @@ class ChartViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = ChartContract.UiState(isLoading = true)
         )
+
+    suspend fun exportData(): String = repo.exportCardsAndLogsToJson()
+
+    suspend fun importData(jsonString: String) = repo.importCardsAndLogsFromJson(jsonString)
 }

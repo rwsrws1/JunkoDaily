@@ -81,6 +81,8 @@ import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.PresetColorList
 import com.junko.junkodaily.core.designsystem.White
+import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
+import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
@@ -113,7 +115,13 @@ fun RoutineViewModelScreen(
     CompositionLocalProvider(
         LocalHandler provides viewModel::handleIntent
     ) {
-        RoutineScreen(modifier, uiState, naviToChartScreen)
+        RoutineScreen(
+            modifier = modifier,
+            uiState = uiState,
+            naviToChartScreen = naviToChartScreen,
+            onExportData = viewModel::exportData,
+            onImportData = viewModel::importData
+        )
     }
 }
 
@@ -122,11 +130,14 @@ fun RoutineViewModelScreen(
 fun RoutineScreen(
     modifier: Modifier = Modifier,
     uiState: RoutineContract.UiState = RoutineContract.UiState(),
-    naviToChartScreen: () -> Unit = {}
+    naviToChartScreen: () -> Unit = {},
+    onExportData: suspend () -> String = { "" },
+    onImportData: suspend (String) -> Unit = {}
 ) {
     val handler = LocalHandler.current
     val scope = rememberCoroutineScope()
     var isShowCardPicker by rememberSaveable { mutableStateOf(false) }
+    var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
     var isShowDialog by rememberSaveable { mutableStateOf(false) }
     var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
 
@@ -274,7 +285,9 @@ fun RoutineScreen(
                         }
                     },
                     title = {
-                        Text("Junko's Daily")
+                        AppBarBackupTitle(
+                            onClick = { isShowBackupDialog = true }
+                        )
                     },
                     actions = {
 //                        TextButton(
@@ -471,6 +484,13 @@ fun RoutineScreen(
 
 
         FullscreenCustomOverlay(isShowCardPicker = isShowCardPicker, onDismiss = { isShowCardPicker = false })
+
+        DataBackupOverlay(
+            isVisible = isShowBackupDialog,
+            onDismiss = { isShowBackupDialog = false },
+            onExportData = onExportData,
+            onImportData = onImportData
+        )
 
     }
 }

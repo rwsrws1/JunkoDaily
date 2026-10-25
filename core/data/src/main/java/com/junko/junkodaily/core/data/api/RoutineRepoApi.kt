@@ -1,7 +1,5 @@
 package com.junko.junkodaily.core.data.api
 
-import com.junko.junkodaily.core.database.entity.RoutineCardEntity
-import com.junko.junkodaily.core.database.entity.RoutineDailyLogEntity
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
@@ -20,4 +18,6 @@ interface RoutineRepoApi {
     suspend fun getDailyLog(cardId: Long, date: LocalDate): RoutineDailyLog?
     suspend fun deleteDailyLog(cardId: Long, date: LocalDate)
     fun getCardsWithLogs(): Flow<List<RoutineCardsAndLogs>>
+    suspend fun exportCardsAndLogsToJson(): String
+    suspend fun importCardsAndLogsFromJson(jsonString: String)
 }

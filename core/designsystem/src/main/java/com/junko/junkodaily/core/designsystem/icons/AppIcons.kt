@@ -18,4 +18,8 @@ object AppIcons {
     val spend = R.drawable.savings_24px
 
     val spendFilled = R.drawable.savings_24px_filled
+
+    val export = R.drawable.upload_24px
+
+    val import = R.drawable.download_24px
 }

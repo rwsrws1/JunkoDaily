@@ -83,4 +83,31 @@ interface UserDataDao {
     @Transaction
     @Query("SELECT * FROM routine_card")
     fun getCardsWithLogs(): Flow<List<PopulatedRoutineCardEntity>>
+
+    @Transaction
+    @Query("SELECT * FROM routine_card")
+    suspend fun getAllCardsWithLogsOnce(): List<PopulatedRoutineCardEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCards(cards: List<RoutineCardEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDailyLogs(logs: List<RoutineDailyLogEntity>)
+
+    @Query("DELETE FROM routine_card")
+    suspend fun deleteAllCards()
+
+    @Query("DELETE FROM routine_daily_log")
+    suspend fun deleteAllDailyLogs()
+
+    @Transaction
+    suspend fun replaceAllCardsAndLogs(
+        cards: List<RoutineCardEntity>,
+        logs: List<RoutineDailyLogEntity>
+    ) {
+        deleteAllDailyLogs()
+        deleteAllCards()
+        insertCards(cards)
+        insertDailyLogs(logs)
+    }
 }

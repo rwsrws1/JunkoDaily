@@ -84,6 +84,8 @@ import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
+import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
+import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.model.RoutineCard
@@ -114,7 +116,13 @@ fun ChartViewModelScreen(
     goBack: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ChartScreen(modifier, uiState, goBack)
+    ChartScreen(
+        modifier = modifier,
+        uiState = uiState,
+        goBack = goBack,
+        onExportData = viewModel::exportData,
+        onImportData = viewModel::importData
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,7 +130,9 @@ fun ChartViewModelScreen(
 fun ChartScreen(
     modifier: Modifier = Modifier,
     uiState: ChartContract.UiState = ChartContract.UiState(),
-    goBack: () -> Unit = {}
+    goBack: () -> Unit = {},
+    onExportData: suspend () -> String = { "" },
+    onImportData: suspend (String) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -134,6 +144,7 @@ fun ChartScreen(
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
+    var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
     val currentDay by remember {
@@ -226,7 +237,9 @@ fun ChartScreen(
                         }
                     },
                     title = {
-                        Text("Junko's Daily")
+                        AppBarBackupTitle(
+                            onClick = { isShowBackupDialog = true }
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Container
@@ -328,9 +341,10 @@ fun ChartScreen(
                             fadeOut(animationSpec = effectSpecFloat, 0f)
                         }
                     ) { isShow ->
-                        if (isShow) {
+                        val selectedItem = cardsAndLogs.firstOrNull { it.card.id == clickCardId }
+                        if (isShow && selectedItem != null) {
                             YearChartPage(currentYear = currentDay.year,
-                                item = cardsAndLogs.first { it.card.id == clickCardId },
+                                item = selectedItem,
                                 cardModifier = Modifier.sharedBounds(
                                     sharedContentState = rememberSharedContentState("card_bounds${clickCardId}"),
                                     animatedVisibilityScope = this@AnimatedContent,
@@ -348,6 +362,11 @@ fun ChartScreen(
                                 isShowWithYear = false
                             }
                         } else {
+                            if (isShow) {
+                                LaunchedEffect(Unit) {
+                                    isShowWithYear = false
+                                }
+                            }
                             HorizontalPager(
                                 state = pagerState,
                                 pageSize = PageSize.Fill,
@@ -407,6 +426,13 @@ fun ChartScreen(
             }
 
         }
+
+        DataBackupOverlay(
+            isVisible = isShowBackupDialog,
+            onDismiss = { isShowBackupDialog = false },
+            onExportData = onExportData,
+            onImportData = onImportData
+        )
     }
 }
 
