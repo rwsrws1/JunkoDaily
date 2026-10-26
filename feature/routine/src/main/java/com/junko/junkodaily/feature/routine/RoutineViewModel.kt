@@ -4,18 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.junko.junkodaily.core.data.api.RoutineRepoApi
 import com.junko.junkodaily.core.model.RoutineCard
-import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -72,13 +69,32 @@ class RoutineViewModel @Inject constructor(
             is RoutineContract.Intent.InsertCard -> {
                 viewModelScope.launch {
                     repo.insertCard(
-                        RoutineCard(cardText = intent.cardText,
+                        RoutineCard(
+                            cardText = intent.cardText,
                             cardColor = intent.cardColor,
                             cardImage = intent.cardImage,
                             cardShape = intent.cardShape
                         )
                     )
                 }
+            }
+
+            is RoutineContract.Intent.UpdateCard -> {
+                viewModelScope.launch {
+                    repo.updateCard(
+                        RoutineCard(
+                            id = intent.cardId,
+                            cardText = intent.cardText,
+                            cardColor = intent.cardColor,
+                            cardImage = intent.cardImage,
+                            cardShape = intent.cardShape
+                        )
+                    )
+                }
+            }
+
+            is RoutineContract.Intent.DeleteCardById -> {
+                viewModelScope.launch { repo.deleteCardById(intent.cardId) }
             }
 
             is RoutineContract.Intent.UpsertDailyLog -> {

@@ -19,6 +19,14 @@ class RoutineContract {
             val cardImage: String = "",
             val cardShape: String = ""
         ) : Intent
+        data class UpdateCard(
+            val cardId: Long,
+            val cardText: String = "",
+            val cardColor: Long = 0XFFFFFFFF,
+            val cardImage: String = "",
+            val cardShape: String = ""
+        ) : Intent
+        data class DeleteCardById(val cardId: Long) : Intent
         data class UpsertDailyLog(
             val cardId: Long = 0,
             val recordDate: LocalDate,

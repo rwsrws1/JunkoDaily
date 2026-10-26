@@ -22,6 +22,9 @@ interface UserDataDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCard(card: RoutineCardEntity): Long
 
+    @Update
+    suspend fun updateCard(card: RoutineCardEntity)
+
     @Query("SELECT * FROM routine_card")
     fun getAllCards(): Flow<List<RoutineCardEntity>>
 

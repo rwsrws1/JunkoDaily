@@ -1,7 +1,6 @@
 package com.junko.junkodaily.feature.routine.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -16,8 +15,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,23 +65,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import com.junko.junkodaily.core.designsystem.PresetColorList
 import com.junko.junkodaily.core.designsystem.PresetFiveRandomColor
 import com.junko.junkodaily.core.designsystem.adjustSaturationAndLightness
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
-import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
+import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
@@ -93,6 +90,7 @@ import com.junko.junkodaily.feature.routine.RoutineContract
 @Composable
 fun FullscreenCustomOverlay(
     isShowCardPicker: Boolean,
+    editingCard: RoutineCardWithLog? = null,
     onDismiss: () -> Unit
 ) {
     if (isShowCardPicker) {
@@ -147,7 +145,10 @@ fun FullscreenCustomOverlay(
             Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            CardPickerDialog(onDismiss = onDismiss)
+            CardPickerDialog(
+                editingCard = editingCard,
+                onDismiss = onDismiss
+            )
         }
     }
 }
@@ -155,12 +156,33 @@ fun FullscreenCustomOverlay(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) {
-    var selectedShapeIndex by rememberSaveable { mutableIntStateOf(0) }
-    var selectedColorIndex by rememberSaveable { mutableIntStateOf(0) }
+fun CardPickerDialog(
+    modifier: Modifier = Modifier,
+    editingCard: RoutineCardWithLog? = null,
+    onDismiss: () -> Unit = {}
+) {
+    var selectedShapeIndex by rememberSaveable(editingCard?.cardId) { mutableIntStateOf(0) }
+    var selectedColorIndex by rememberSaveable(editingCard?.cardId) { mutableIntStateOf(0) }
 
-    var colorList by remember { mutableStateOf(PresetFiveRandomColor) }
-    var shapeList by remember { mutableStateOf(PresetShape.presetFiveRandomShape) }
+    var colorList by remember(editingCard) {
+        mutableStateOf(
+            if (editingCard != null) {
+                listOf(editingCard.cardColor) + PresetColorList.filter { it != editingCard.cardColor }.shuffled().take(4)
+            } else {
+                PresetFiveRandomColor
+            }
+        )
+    }
+    var shapeList by remember(editingCard) {
+        mutableStateOf(
+            if (editingCard != null) {
+                val currentShape = PresetShape.fromName(editingCard.cardShape)
+                listOf(currentShape) + PresetShape.entries.filter { it != currentShape }.shuffled().take(4)
+            } else {
+                PresetShape.presetFiveRandomShape
+            }
+        )
+    }
 
     val slideState = rememberSliderState(
         value = 1f,
@@ -176,12 +198,22 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec()
     )
 
-    var isSelectImage by rememberSaveable { mutableStateOf(false) }
-    var selectImage by rememberSaveable { mutableStateOf(PresetImage.defaultImage.resName) }
-    var textState by rememberSaveable { mutableStateOf("") }
+    var isSelectImage by rememberSaveable(editingCard?.cardId) { mutableStateOf(false) }
+    var selectImage by rememberSaveable(editingCard?.cardId) {
+        mutableStateOf(editingCard?.cardImage ?: PresetImage.defaultImage.resName)
+    }
+    var textState by rememberSaveable(editingCard?.cardId) {
+        mutableStateOf(editingCard?.cardText ?: "")
+    }
     val handler = LocalHandler.current
 
-    val pagerState = rememberPagerState(pageCount = { PresetImage.allImages.size })
+    val initialImagePage = remember(editingCard) {
+        PresetImage.allImages.indexOfFirst { it.resName == selectImage }.coerceAtLeast(0)
+    }
+    val pagerState = rememberPagerState(
+        initialPage = initialImagePage,
+        pageCount = { PresetImage.allImages.size }
+    )
 
     val adaptiveInfo = currentWindowAdaptiveInfo()
 
@@ -392,6 +424,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.surface
                         ),
+                        cursorBrush = SolidColor(Color.White),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         decorationBox = { innerTextField ->
                             // 使用 Box 配合 Alignment.CenterStart 实现绝对垂直居中
@@ -402,7 +435,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                                 if (textState.isEmpty()) {
                                     // 如果需要占位符（Placeholder），可以在这里写
                                     Text(
-                                        text = "名字",
+                                        text = "起个名字吧",
                                         color = Color.Gray,
                                         maxLines = 1
                                     )
@@ -419,14 +452,26 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
                                     PresetImage.allImages[pagerState.currentPage].resName
                                 isSelectImage = false
                             }
-                            handler(
-                                RoutineContract.Intent.InsertCard(
-                                    cardText = textState,
-                                    cardColor = targetColor.toArgbLong(),
-                                    cardImage = selectImage,
-                                    cardShape = shapeList[selectedShapeIndex].shapeName
+                            if (editingCard != null) {
+                                handler(
+                                    RoutineContract.Intent.UpdateCard(
+                                        cardId = editingCard.cardId,
+                                        cardText = textState,
+                                        cardColor = targetColor.toArgbLong(),
+                                        cardImage = selectImage,
+                                        cardShape = shapeList[selectedShapeIndex].shapeName
+                                    )
                                 )
-                            )
+                            } else {
+                                handler(
+                                    RoutineContract.Intent.InsertCard(
+                                        cardText = textState,
+                                        cardColor = targetColor.toArgbLong(),
+                                        cardImage = selectImage,
+                                        cardShape = shapeList[selectedShapeIndex].shapeName
+                                    )
+                                )
+                            }
                             onDismiss()
                         },
                         Modifier.align(Alignment.CenterVertically),
@@ -529,5 +574,5 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
 @Preview
 @Composable
 private fun Preview() {
-    FullscreenCustomOverlay(true, {})
+    FullscreenCustomOverlay(true, null, {})
 }

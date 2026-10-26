@@ -3,7 +3,7 @@ package com.junko.junkodaily.feature.routine.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -41,6 +41,7 @@ fun ScratchMaskCard(
     backFaceColor: Color = Color.Unspecified,
     onFrontFaceClick: () -> Unit = {},
     onBackFaceClick: () -> Unit = {},
+    onLongClick: () -> Unit = {},
     isFrontFace: Boolean = true,
     content: @Composable () -> Unit = {}
 ) {
@@ -81,10 +82,11 @@ fun ScratchMaskCard(
     Card(
         modifier = Modifier
             .aspectRatio(aspectRatio)
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { if (!isAnimating) handleScratch() }
+                onClick = { if (!isAnimating) handleScratch() },
+                onLongClick = onLongClick
             ),
         shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.elevatedCardElevation(

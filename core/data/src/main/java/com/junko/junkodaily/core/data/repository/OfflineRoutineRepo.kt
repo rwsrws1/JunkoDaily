@@ -32,6 +32,10 @@ class OfflineRoutineRepo @Inject constructor(
         return userDataDao.insertCard(card.asRoutineCardEntity())
     }
 
+    override suspend fun updateCard(card: RoutineCard) {
+        userDataDao.updateCard(card.asRoutineCardEntity())
+    }
+
     override fun getAllCards(): Flow<List<RoutineCard>> {
         return userDataDao.getAllCards().map { list -> list.map { it.asRoutineCard() } }
     }
