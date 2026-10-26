@@ -58,6 +58,7 @@ import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.feature.chart.R
 import com.junko.junkodaily.feature.chart.composeColor
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -140,7 +141,7 @@ fun YearChartCard(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.size(16.dp))
                     Text(
                         text = "$currentYear",
                         maxLines = 1,
@@ -172,7 +173,8 @@ fun YearChartCard(
                 ) {
                     AnimatedBarChart(
                         data = completedMonthDays,
-                        color = cardAndLog.card.composeColor
+                        color = cardAndLog.card.composeColor,
+                        currentYear = currentYear
                     )
                 }
                 Spacer(Modifier.size(8.dp))
@@ -251,6 +253,7 @@ fun YearChartCard(
 fun AnimatedBarChart(
     data: List<Float>,
     color: Color,
+    currentYear: Int = LocalDate.now().year,
 ) {
     val textMeasurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall.copy(color = OnSurface)
@@ -277,8 +280,10 @@ fun AnimatedBarChart(
         )
     }
 
-    // 计算平均值
-    val averageValue = if (data.isNotEmpty()) data.average().toFloat() else 0f
+    // 计算平均值（今年以当前经过的月份数为分母）
+    val today = remember { LocalDate.now() }
+    val monthCount = if (currentYear == today.year) today.monthValue else data.size
+    val averageValue = if (data.isNotEmpty() && monthCount > 0) data.sum() / monthCount else 0f
     val avgLabelText = stringResource(R.string.chart_average_format, averageValue)
 
     Canvas(modifier = Modifier.fillMaxSize()) {
