@@ -38,6 +38,8 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -86,6 +88,7 @@ import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
+import com.junko.junkodaily.core.designsystem.components.rememberDebounce
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.model.RoutineCard
@@ -121,7 +124,10 @@ fun ChartViewModelScreen(
         uiState = uiState,
         goBack = goBack,
         onExportData = viewModel::exportData,
-        onImportData = viewModel::importData
+        onImportData = viewModel::importData,
+        onDeleteCard = { cardId ->
+            viewModel.handleIntent(ChartContract.Intent.DeleteCardById(cardId))
+        }
     )
 }
 
@@ -132,7 +138,8 @@ fun ChartScreen(
     uiState: ChartContract.UiState = ChartContract.UiState(),
     goBack: () -> Unit = {},
     onExportData: suspend () -> String = { "" },
-    onImportData: suspend (String) -> Unit = {}
+    onImportData: suspend (String) -> Unit = {},
+    onDeleteCard: (Long) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -145,6 +152,7 @@ fun ChartScreen(
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
     var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
+    var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
     val currentDay by remember {
@@ -177,6 +185,43 @@ fun ChartScreen(
     }
 
     Box(modifier.fillMaxSize()) {
+        if (isShowDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    isShowDeleteDialog = false
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onDeleteCard(clickCardId)
+                            isShowDeleteDialog = false
+                            isShowWithYear = false
+                        }
+                    ) {
+                        Text("确定")
+                    }
+                },
+                dismissButton = {
+                    Button(
+                        onClick = {
+                            isShowDeleteDialog = false
+                        }
+                    ) {
+                        Text("取消")
+                    }
+                },
+                icon = {
+                    Icon(painter = painterResource(AppIcons.delete), null)
+                },
+                title = {
+                    Text("删除卡牌")
+                },
+                text = {
+                    Text("这将删除这个习惯的所有记录，确定吗？")
+                }
+            )
+        }
+
         Scaffold(
             floatingActionButtonPosition = FabPosition.Center,
             modifier = Modifier.fillMaxSize(),
@@ -260,7 +305,7 @@ fun ChartScreen(
                 ) {
                     FloatingActionButton(
                         modifier = Modifier.padding(bottom = 10.dp),
-                        onClick = {
+                        onClick = rememberDebounce {
                             if (isShowWithYear) {
                                 isShowWithYear = false
                             } else {
@@ -343,20 +388,26 @@ fun ChartScreen(
                     ) { isShow ->
                         val selectedItem = cardsAndLogs.firstOrNull { it.card.id == clickCardId }
                         if (isShow && selectedItem != null) {
-                            YearChartPage(currentYear = currentDay.year,
+                            YearChartPage(
+                                currentYear = currentDay.year,
                                 item = selectedItem,
+                                onDeleteClick = {
+                                    isShowDeleteDialog = true
+                                },
                                 cardModifier = Modifier.sharedBounds(
                                     sharedContentState = rememberSharedContentState("card_bounds${clickCardId}"),
                                     animatedVisibilityScope = this@AnimatedContent,
                                     boundsTransform = customBoundsTransform,
 //                                    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop),
-                                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)),
+                                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
+                                ),
                                 chartModifier = Modifier.sharedBounds(
                                     sharedContentState = rememberSharedContentState("chart_bounds${clickCardId}"),
                                     animatedVisibilityScope = this@AnimatedContent,
                                     boundsTransform = customBoundsTransform,
 //                                    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop),
-                                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large))
+                                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
+                                )
                             )
                             BackHandler {
                                 isShowWithYear = false
@@ -486,7 +537,8 @@ private fun MonthChartPage(
                             sharedContentState = rememberSharedContentState("chart_bounds${item.card.id}"),
                             animatedVisibilityScope = animatedVisibilityScope,
                             boundsTransform = boundsTransform,
-                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)),
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
+                        ),
                         cardAndLog = item,
                         daysInMonths = daysInMonths,
                         completedDays = completedDays,
@@ -509,6 +561,7 @@ private fun YearChartPage(
 //    cardsAndLogs: List<RoutineCardsAndLogs>,
     currentYear: Int,
     item: RoutineCardsAndLogs,
+    onDeleteClick: () -> Unit = {},
 ) {
 //    LazyColumn(
 //        modifier = modifier.fillMaxSize(),
@@ -535,6 +588,7 @@ private fun YearChartPage(
         cardAndLog = item,
         completedMonthDays = completedMonthDays,
         currentYear = currentYear,
+        onDeleteClick = onDeleteClick,
     )
 
 //        }

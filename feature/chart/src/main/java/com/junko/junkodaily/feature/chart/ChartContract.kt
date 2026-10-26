@@ -7,4 +7,8 @@ class ChartContract {
         val cardsAndLogs: List<RoutineCardsAndLogs> = listOf(),
         val isLoading: Boolean = false
     )
+
+    sealed interface Intent {
+        data class DeleteCardById(val cardId: Long) : Intent
+    }
 }

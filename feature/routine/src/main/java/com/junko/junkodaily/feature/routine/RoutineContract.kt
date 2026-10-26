@@ -1,8 +1,6 @@
 package com.junko.junkodaily.feature.routine
 
-import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
-import com.junko.junkodaily.core.model.RoutineDailyLog
 import java.time.Instant
 import java.time.LocalDate
 
@@ -21,7 +19,6 @@ class RoutineContract {
             val cardImage: String = "",
             val cardShape: String = ""
         ) : Intent
-        data class DeleteCardById(val cardId: Long) : Intent
         data class UpsertDailyLog(
             val cardId: Long = 0,
             val recordDate: LocalDate,

@@ -159,8 +159,8 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
     var selectedShapeIndex by rememberSaveable { mutableIntStateOf(0) }
     var selectedColorIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    var colorList by rememberSaveable { mutableStateOf(PresetFiveRandomColor) }
-    var shapeList by rememberSaveable { mutableStateOf(PresetShape.presetFiveRandomShape) }
+    var colorList by remember { mutableStateOf(PresetFiveRandomColor) }
+    var shapeList by remember { mutableStateOf(PresetShape.presetFiveRandomShape) }
 
     val slideState = rememberSliderState(
         value = 1f,
@@ -168,7 +168,7 @@ fun CardPickerDialog(modifier: Modifier = Modifier, onDismiss: () -> Unit = {}) 
     )
 
     val interactionSources =
-        rememberSaveable { List(shapeList.size) { MutableInteractionSource() } }
+        remember { List(shapeList.size) { MutableInteractionSource() } }
     val targetColor = colorList[selectedColorIndex].toComposeColor()
         .adjustSaturationAndLightness(saturationFactor = slideState.value)
     val animColor by animateColorAsState(

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -30,4 +31,14 @@ class ChartViewModel @Inject constructor(
     suspend fun exportData(): String = repo.exportCardsAndLogsToJson()
 
     suspend fun importData(jsonString: String) = repo.importCardsAndLogsFromJson(jsonString)
+
+    fun handleIntent(intent: ChartContract.Intent) {
+        when (intent) {
+            is ChartContract.Intent.DeleteCardById -> {
+                viewModelScope.launch {
+                    repo.deleteCardById(intent.cardId)
+                }
+            }
+        }
+    }
 }

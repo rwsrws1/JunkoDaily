@@ -8,28 +8,27 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,10 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -51,12 +49,12 @@ import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
-import com.junko.junkodaily.feature.chart.FloatAnimatableSaver
 import com.junko.junkodaily.feature.chart.composeColor
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -67,6 +65,7 @@ fun YearChartCard(
     cardAndLog: RoutineCardsAndLogs = RoutineCardsAndLogs(),
     completedMonthDays: List<Float> = listOf(1f),
     currentYear: Int = 2026,
+    onDeleteClick: () -> Unit = {},
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val cardColor = cardAndLog.card.cardColor.toComposeColor()
@@ -179,22 +178,69 @@ fun YearChartCard(
         }
     }
 
+    @Composable
+    fun OptionArea() {
+        Card(
+            onClick = onDeleteClick,
+            modifier = Modifier
+                .then(
+                    if (adaptiveInfo.isPhoneLandscape()) Modifier.width(140.dp).height(44.dp)
+                    else Modifier.fillMaxWidth(0.9f).height(52.dp)
+                ),
+            colors = CardDefaults.cardColors(
+                containerColor = ContainerLowest
+            ),
+            shape = MaterialTheme.shapes.large
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    painter = painterResource(AppIcons.delete),
+                    contentDescription = "删除卡牌",
+                    tint = MaterialTheme.colorScheme.error
+                )
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    text = "删除卡牌",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = MaterialTheme.colorScheme.error
+                    )
+                )
+            }
+        }
+    }
+
     if (adaptiveInfo.isPhoneLandscape()) {
-        Row(Modifier.fillMaxSize(),
+        Row(
+            Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ImageArea()
+            Column(
+                modifier = Modifier.fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                ImageArea()
+                OptionArea()
+            }
             ChartArea()
         }
     } else {
-        Column(Modifier.fillMaxSize(),
+        Column(
+            Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceEvenly,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ImageArea()
             ChartArea()
-            Spacer(Modifier.size(100.dp))
+            OptionArea()
+            Spacer(Modifier.size(70.dp))
         }
     }
 }

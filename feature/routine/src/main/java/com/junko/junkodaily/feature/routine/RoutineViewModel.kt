@@ -81,10 +81,6 @@ class RoutineViewModel @Inject constructor(
                 }
             }
 
-            is RoutineContract.Intent.DeleteCardById -> {
-                viewModelScope.launch { repo.deleteCardById(intent.cardId) }
-            }
-
             is RoutineContract.Intent.UpsertDailyLog -> {
                 viewModelScope.launch {
                     repo.upsertDailyLog(

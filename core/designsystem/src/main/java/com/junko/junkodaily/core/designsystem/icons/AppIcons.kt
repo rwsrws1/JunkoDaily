@@ -22,4 +22,6 @@ object AppIcons {
     val export = R.drawable.upload_24px
 
     val import = R.drawable.download_24px
+
+    val delete = R.drawable.mop_24px
 }

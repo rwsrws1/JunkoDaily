@@ -138,8 +138,6 @@ fun RoutineScreen(
     val scope = rememberCoroutineScope()
     var isShowCardPicker by rememberSaveable { mutableStateOf(false) }
     var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
-    var isShowDialog by rememberSaveable { mutableStateOf(false) }
-    var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
 
     val pageSize = remember { 30 }
     val tabList = List(pageSize) { it }
@@ -191,45 +189,6 @@ fun RoutineScreen(
         modifier = modifier
             .fillMaxSize()
     ) {
-
-        if (isShowDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    isShowDialog = false
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            handler(RoutineContract.Intent.DeleteCardById(deleteCardId))
-                            isShowDialog = false
-                        }
-                    ) {
-                        Text("确定")
-                    }
-                },
-                dismissButton = {
-                    Button(
-                        onClick = {
-                            isShowDialog = false
-                        }
-                    ) {
-                        Text("取消")
-                    }
-                },
-                icon = {
-                    Icon(painter = painterResource(R.drawable.mop_24px), null)
-                },
-                title = {
-                    Text("删除卡牌")
-                },
-                text = {
-                    Text("这将删除这个习惯的所有记录，确定吗？")
-                }
-            )
-        }
-
-
-
         Scaffold(
             floatingActionButtonPosition = FabPosition.Center,
             modifier = Modifier
@@ -470,10 +429,6 @@ fun RoutineScreen(
                             CardGrid(
                                 cardWithLogs = cardWithLogsForThisPage,
                                 currentDate = pageDate,
-                                onLongClick = { id ->
-                                    deleteCardId = id
-                                    isShowDialog = true
-                                },
                                 state = lazyGridState
                             )
                         }
@@ -502,7 +457,6 @@ fun RoutineScreen(
 fun CardGrid(
     cardWithLogs: List<RoutineCardWithLog>,
     currentDate: LocalDate,
-    onLongClick: (Long) -> Unit,
     state: LazyGridState
 ) {
     val handler = LocalHandler.current
@@ -546,9 +500,6 @@ fun CardGrid(
                     )
                 }
             }
-            val onLongClick = remember(item.cardId) {
-                { onLongClick(item.cardId) }
-            }
             val shape = remember(item.cardId) {
                 PresetShape.fromName(item.cardShape).polygon
             }
@@ -567,8 +518,7 @@ fun CardGrid(
                 backFaceColor = item.composeColor.toCompositeOverSurface(),
                 onFrontFaceClick = onFrontFaceClick,
                 onBackFaceClick = onBackFaceClick,
-                isFrontFace = !item.isCompleted,
-                onLongClick = onLongClick
+                isFrontFace = !item.isCompleted
             ) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.weight(2f))
