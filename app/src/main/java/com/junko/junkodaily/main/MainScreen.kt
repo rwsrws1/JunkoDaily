@@ -26,10 +26,10 @@ import com.junko.junkodaily.core.navigation.toEntries
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
 //import com.junko.junkodaily.navigation.experimentEntry
-import com.junko.junkodaily.navigation.spendDetailEntry
+//import com.junko.junkodaily.navigation.spendDetailEntry
 import com.junko.junkodaily.navigation.chartEntry
 import com.junko.junkodaily.navigation.routineEntry
-import com.junko.junkodaily.navigation.spendEntry
+//import com.junko.junkodaily.navigation.spendEntry
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -86,8 +86,8 @@ fun MainScreen(modifier: Modifier = Modifier) {
         val entryProvider = entryProvider {
             chartEntry(navigator)
             routineEntry(navigator)
-            spendEntry(navigator)
-            spendDetailEntry(navigator)
+//            spendEntry(navigator)
+//            spendDetailEntry(navigator)
 //            experimentEntry(navigator)
         }
         val entries = navigationState.toEntries(entryProvider)

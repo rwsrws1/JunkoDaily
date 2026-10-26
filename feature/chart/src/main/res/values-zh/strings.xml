@@ -12,5 +12,5 @@
     </string-array>
     <string name="hint_click_month_card_for_year">点击卡片查看今年统计情况</string>
     <string name="hint_return_to_month_chart">点击底部返回月度统计</string>
-    <string name="hint_return_to_routine_page">再次点击底部返回日常页面</string>
+    <string name="hint_return_to_routine_page">再次点击底部返回打卡页面</string>
 </resources>

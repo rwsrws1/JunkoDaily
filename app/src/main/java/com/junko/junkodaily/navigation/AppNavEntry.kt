@@ -14,8 +14,8 @@ import com.junko.junkodaily.core.navigation.Navigator
 //import com.junko.junkodaily.feature.experiment.main.ExperimentScreen
 import com.junko.junkodaily.feature.routine.RoutineViewModelScreen
 import com.junko.junkodaily.feature.chart.ChartViewModelScreen
-import com.junko.junkodaily.feature.spend.SpendDetailScreen
-import com.junko.junkodaily.feature.spend.SpendScreen
+//import com.junko.junkodaily.feature.spend.SpendDetailScreen
+//import com.junko.junkodaily.feature.spend.SpendScreen
 
 fun EntryProviderScope<NavKey>.chartEntry(navigator: Navigator) {
     entry<ChartKey>(
@@ -34,36 +34,36 @@ fun EntryProviderScope<NavKey>.routineEntry(navigator: Navigator) {
     }
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
-fun EntryProviderScope<NavKey>.spendEntry(navigator: Navigator) {
-    entry<SpendKey>(
-        metadata = ListDetailSceneStrategy.listPane() {
-            Box(Modifier.fillMaxSize().background(Color.Black))
-        }
-    ) {
-        SpendScreen(
-            onClick = {
-                navigator.navigate(SpendDetailKey)
-            },
-//            toExperiment = {
-//                navigator.navigate(ExperimentKey)
+//@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+//fun EntryProviderScope<NavKey>.spendEntry(navigator: Navigator) {
+//    entry<SpendKey>(
+//        metadata = ListDetailSceneStrategy.listPane() {
+//            Box(Modifier.fillMaxSize().background(Color.Black))
+//        }
+//    ) {
+//        SpendScreen(
+//            onClick = {
+//                navigator.navigate(SpendDetailKey)
+//            },
+////            toExperiment = {
+////                navigator.navigate(ExperimentKey)
+////            }
+//        )
+//    }
+//}
+//
+//@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+//fun EntryProviderScope<NavKey>.spendDetailEntry(navigator: Navigator) {
+//    entry<SpendDetailKey>(
+//        metadata = ListDetailSceneStrategy.detailPane()
+//    ) {
+//        SpendDetailScreen(
+//            onBack = {
+//                navigator.goBack()
 //            }
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
-fun EntryProviderScope<NavKey>.spendDetailEntry(navigator: Navigator) {
-    entry<SpendDetailKey>(
-        metadata = ListDetailSceneStrategy.detailPane()
-    ) {
-        SpendDetailScreen(
-            onBack = {
-                navigator.goBack()
-            }
-        )
-    }
-}
+//        )
+//    }
+//}
 
 //fun EntryProviderScope<NavKey>.experimentEntry(navigator: Navigator) {
 //    entry<ExperimentKey>(

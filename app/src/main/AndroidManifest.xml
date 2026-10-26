@@ -44,12 +44,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AppTheme">
 
-        <service
+<!--        <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
-<!--        <service
+        <service
             android:name=".feature.experiment.data.service.LocationService"
             android:foregroundServiceType="location"
             android:exported="false" />

@@ -10,21 +10,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 
 interface SoundManager {
-    fun playClickSound()
     fun playWriteSound()
     fun playEraserSound()
     fun playCheerSound()
-    fun playFartSound()
     fun release()
 }
 
 class RealSoundManager(context: Context) : SoundManager {
     private val soundPool: SoundPool
-    private val clickSound: Int
     private val writeSound: Int
     private val eraserSound: Int
     private val cheerSound: Int
-    private val fartSound: Int
 
     init {
         val audioAttributes = AudioAttributes.Builder()
@@ -37,17 +33,10 @@ class RealSoundManager(context: Context) : SoundManager {
             .setAudioAttributes(audioAttributes)
             .build()
 
-        // 加载音效（例如 res/raw/btn_click.wav）
-        clickSound = soundPool.load(context, R.raw.click_sound, 1)
+        // 加载音效
         writeSound = soundPool.load(context, R.raw.write_sound, 1)
         eraserSound = soundPool.load(context, R.raw.eraser_sound, 1)
         cheerSound = soundPool.load(context, R.raw.cheer_sound, 1)
-        fartSound = soundPool.load(context, R.raw.cheer_sound, 1)
-    }
-
-    override fun playClickSound() {
-        // 参数：soundID, leftVolume, rightVolume, priority, loop, rate
-        soundPool.play(clickSound, 1.0f, 1.0f, 1, 0, 1.0f)
     }
 
     override fun playWriteSound() {
@@ -65,22 +54,15 @@ class RealSoundManager(context: Context) : SoundManager {
         soundPool.play(cheerSound, 1.0f, 1.0f, 1, 0, 1.0f)
     }
 
-    override fun playFartSound() {
-        // 参数：soundID, leftVolume, rightVolume, priority, loop, rate
-        soundPool.play(fartSound, 1.0f, 1.0f, 1, 0, 1.0f)
-    }
-
     override fun release() {
         soundPool.release()
     }
 }
 
 class NoOpSoundManager : SoundManager {
-    override fun playClickSound() {}
     override fun playWriteSound() {}
     override fun playEraserSound() {}
     override fun playCheerSound() {}
-    override fun playFartSound() {}
     override fun release() {}
 }
 

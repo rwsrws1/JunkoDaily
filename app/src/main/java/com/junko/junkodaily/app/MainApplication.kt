@@ -3,20 +3,20 @@ package com.junko.junkodaily.app
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ProcessLifecycleOwner
-import coil3.ImageLoader
-import coil3.PlatformContext
 import dagger.hilt.android.HiltAndroidApp
-import coil3.SingletonImageLoader
-import coil3.disk.DiskCache
-import coil3.disk.directory
-import coil3.memory.MemoryCache
+//import androidx.lifecycle.DefaultLifecycleObserver
+//import androidx.lifecycle.LifecycleOwner
+//import androidx.lifecycle.ProcessLifecycleOwner
+//import coil3.ImageLoader
+//import coil3.PlatformContext
+//import coil3.SingletonImageLoader
+//import coil3.disk.DiskCache
+//import coil3.disk.directory
+//import coil3.memory.MemoryCache
 //import com.junko.junkodaily.data.room.AppContainer
 
 @HiltAndroidApp
-class MainApplication : Application(), SingletonImageLoader.Factory {
+class MainApplication : Application()/*, SingletonImageLoader.Factory*/ {
     override fun onCreate() {
         super.onCreate()
 //        AppContainer.init(this)
@@ -43,45 +43,45 @@ class MainApplication : Application(), SingletonImageLoader.Factory {
             }
         })
 
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) {
+//        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+//            override fun onStart(owner: LifecycleOwner) {
 //                println("App 进入前台")
-            }
-
-            override fun onStop(owner: LifecycleOwner) {
+//            }
+//
+//            override fun onStop(owner: LifecycleOwner) {
 //                println("App 进入后台")
-            }
-        })
+//            }
+//        })
     }
 
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
+//    override fun onTrimMemory(level: Int) {
+//        super.onTrimMemory(level)
 //        println("onTrimMemory level = $level")
-        if (level >= TRIM_MEMORY_BACKGROUND) {
-            // 当系统内存紧张时，立即清空 Coil 的内存缓存，释放几十 MB 空间保命
-            SingletonImageLoader.get(this).memoryCache?.clear()
-        }
-    }
-
-    override fun onLowMemory() {
-        super.onLowMemory()
+//        if (level >= TRIM_MEMORY_BACKGROUND) {
+//            // 当系统内存紧张时，立即清空 Coil 的内存缓存，释放几十 MB 空间保命
+//            SingletonImageLoader.get(this).memoryCache?.clear()
+//        }
+//    }
+//
+//    override fun onLowMemory() {
+//        super.onLowMemory()
 //        println("onLowMemory")
-        SingletonImageLoader.get(this).memoryCache?.clear()
-    }
-
-    override fun newImageLoader(context: PlatformContext): ImageLoader {
-        return ImageLoader.Builder(context)
-            .memoryCache {
-                MemoryCache.Builder()
-                    .maxSizePercent(context, 0.25)
-                    .build()
-            }
-            .diskCache {
-                DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(256 * 1024 * 1024L)
-                    .build()
-            }
-            .build()
-    }
+//        SingletonImageLoader.get(this).memoryCache?.clear()
+//    }
+//
+//    override fun newImageLoader(context: PlatformContext): ImageLoader {
+//        return ImageLoader.Builder(context)
+//            .memoryCache {
+//                MemoryCache.Builder()
+//                    .maxSizePercent(context, 0.25)
+//                    .build()
+//            }
+//            .diskCache {
+//                DiskCache.Builder()
+//                    .directory(cacheDir.resolve("image_cache"))
+//                    .maxSizeBytes(256 * 1024 * 1024L)
+//                    .build()
+//            }
+//            .build()
+//    }
 }
