@@ -490,7 +490,12 @@ private fun MonthChartPage(
     }
 
     val minSize = if (adaptiveInfo.isPhoneLandscape()) 150.dp else 150.dp
-    val daysInMonths = YearMonth.of(currentYear, currentMonth).lengthOfMonth()
+    val yearMonth = remember(currentYear, currentMonth) {
+        YearMonth.of(currentYear, currentMonth)
+    }
+    val daysInMonths = yearMonth.lengthOfMonth()
+    // 周日对应列索引 0，周一至周六对应列索引 1..6
+    val firstDayOffset = yearMonth.atDay(1).dayOfWeek.value % 7
 
     CompositionLocalProvider(LocalDensity provides scaledDensity) {
         LazyVerticalGrid(
@@ -518,6 +523,7 @@ private fun MonthChartPage(
                         ),
                         cardAndLog = item,
                         daysInMonths = daysInMonths,
+                        firstDayOffset = firstDayOffset,
                         completedDays = completedDays,
                         onChartClick = { onChartClick(item.card.id) },
                         sharedTransitionScope = sharedTransitionScope,

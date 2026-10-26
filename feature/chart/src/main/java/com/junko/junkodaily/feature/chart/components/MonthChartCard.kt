@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,16 +36,19 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
+import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
+import com.junko.junkodaily.feature.chart.R
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -54,6 +56,7 @@ fun MonthChartCard(
     modifier: Modifier = Modifier,
     cardAndLog: RoutineCardsAndLogs = RoutineCardsAndLogs(),
     daysInMonths: Int = 31,
+    firstDayOffset: Int = 0,
     completedDays: Set<Int> = setOf(1),
     onChartClick: () -> Unit = {},
     sharedTransitionScope: SharedTransitionScope,
@@ -69,7 +72,7 @@ fun MonthChartCard(
         onClick = {
             onChartClick()
         },
-        modifier = modifier.aspectRatio(1f / 1.1f),
+        modifier = modifier.aspectRatio(1f / 1.2f),
         colors = CardDefaults.cardColors(
             containerColor = ContainerLowest
         ),
@@ -81,13 +84,16 @@ fun MonthChartCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier
-            .fillMaxWidth()
-            .weight(1f)
-            .padding(horizontal = 10.dp)) {
+        Spacer(Modifier.height(8.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = 10.dp)
+        ) {
             MonthCalendarGrid(
                 daysInMonths = daysInMonths,
+                firstDayOffset = firstDayOffset,
                 completedDays = completedDays,
                 activeColor = cardColor,
                 modifier = Modifier.fillMaxSize(),
@@ -100,7 +106,8 @@ fun MonthChartCard(
                         sharedContentState = rememberSharedContentState("card_bounds${cardId}"),
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = boundsTransform,
-                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)),
+                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
+                    ),
                     alpha = 0.2f
                 )
             }
@@ -115,10 +122,12 @@ fun MonthChartCard(
         ) {
             Spacer(Modifier.weight(1f))
 
-            Box(Modifier
-                .size(15.dp)
-                .clip(boxShape)
-                .background(cardColor))
+            Box(
+                Modifier
+                    .size(15.dp)
+                    .clip(boxShape)
+                    .background(cardColor)
+            )
             Spacer(Modifier.weight(0.05f))
             Box {
                 Text("00", Modifier.alpha(0f))
@@ -126,10 +135,12 @@ fun MonthChartCard(
             }
             Spacer(Modifier.weight(0.1f))
 
-            Box(Modifier
-                .size(15.dp)
-                .clip(boxShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest))
+            Box(
+                Modifier
+                    .size(15.dp)
+                    .clip(boxShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            )
             Spacer(Modifier.weight(0.05f))
             Box {
                 Text("00", Modifier.alpha(0f))
@@ -152,13 +163,13 @@ fun MonthChartCard(
 @Composable
 private fun MonthCalendarGrid(
     daysInMonths: Int,
+    firstDayOffset: Int,
     completedDays: Set<Int>,
     activeColor: Color,
     modifier: Modifier = Modifier,
     boxShape: Shape
 ) {
-    // 假设前导有 2 个空位置
-    val firstDayOffset = 2
+    val weekdays = stringArrayResource(R.array.weekday_headers)
     val totalSlots = firstDayOffset + daysInMonths
     val rows = (totalSlots + 6) / 7
 
@@ -166,10 +177,35 @@ private fun MonthCalendarGrid(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            weekdays.forEach { dayLabel ->
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = dayLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        textAlign = TextAlign.Center,
+                        color = OnSurface.copy(alpha = 0.6f),
+                        maxLines = 1,
+                        letterSpacing = 0.sp
+                    )
+                }
+            }
+        }
+
         for (rowIndex in 0 until rows) {
             Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 for (columnIndex in 0 until 7) {
                     val slotIndex = rowIndex * 7 + columnIndex
@@ -177,19 +213,24 @@ private fun MonthCalendarGrid(
 
                     if (slotIndex in firstDayOffset until totalSlots) {
                         val isCompleted = completedDays.contains(dayNumber)
-                        DayBox(
+                        Box(
                             modifier = Modifier
-                                .fillMaxHeight()
                                 .weight(1f)
-                                .aspectRatio(1f / 1f)
-//                                .clip(MaterialTheme.shapes.extraSmall)
-                                .clip(boxShape)
-                                .background(
-                                    if (isCompleted) activeColor
-                                    else MaterialTheme.colorScheme.surfaceContainerHighest
-                                ),
-                            number = dayNumber,
-                        )
+                                .fillMaxHeight(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            DayBox(
+                                modifier = Modifier
+                                    .aspectRatio(1f / 1f)
+//                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .clip(boxShape)
+                                    .background(
+                                        if (isCompleted) activeColor
+                                        else MaterialTheme.colorScheme.surfaceContainerHighest
+                                    ),
+                                number = dayNumber,
+                            )
+                        }
                     } else {
                         // 空白的填充格
                         Spacer(modifier = Modifier.weight(1f))
@@ -202,7 +243,8 @@ private fun MonthCalendarGrid(
 
 @Composable
 fun DayBox(modifier: Modifier = Modifier, number: Int) {
-    Box(modifier = modifier,
+    Box(
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -218,15 +260,17 @@ fun DayBox(modifier: Modifier = Modifier, number: Int) {
 @Preview
 @Composable
 private fun Preview() {
-    SharedTransitionLayout(
-
-    ) {
+    SharedTransitionLayout {
         AnimatedContent(
             targetState = true
         ) { isShow ->
             if (isShow) {
-                MonthChartCard(sharedTransitionScope = this@SharedTransitionLayout, animatedVisibilityScope = this@AnimatedContent, boundsTransform = BoundsTransform { initialBounds, targetBounds -> tween<Rect>() }, cardId = 0L)
-
+                MonthChartCard(
+                    sharedTransitionScope = this@SharedTransitionLayout,
+                    animatedVisibilityScope = this@AnimatedContent,
+                    boundsTransform = BoundsTransform { _, _ -> tween<Rect>() },
+                    cardId = 0L
+                )
             }
         }
     }

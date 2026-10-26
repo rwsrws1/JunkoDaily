@@ -2,37 +2,36 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- ==================== 之前测试功能用的权限（暂未使用） ==================== -->
+    <!--
     <uses-permission android:name="android.permission.INTERNET" />
-
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
-    <!-- 相机权限 -->
+    [相机权限]
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- Android 13+ 媒体权限 -->
+    [Android 13+ 媒体权限]
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" /> <!-- 如果需要视频 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
 
-    <!-- Android 14+ 部分照片访问权限（解决当前警告） -->
+    [Android 14+ 部分照片访问权限]
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
-    <!-- Android 12L 及以下旧版存储权限 -->
+    [Android 12L 及以下旧版存储权限]
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
-    <!-- 1. 前台服务权限 -->
+    [前台服务与通知权限]
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-
-    <!-- Android 14 (API 34) + 建议加上具体的 Service 类型 (如 dataSync 或 shortService) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-
-    <!-- 2. Android 13 (API 33) + 发送通知权限 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    [定位权限]
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    -->
 
     <application
         android:name=".app.MainApplication"

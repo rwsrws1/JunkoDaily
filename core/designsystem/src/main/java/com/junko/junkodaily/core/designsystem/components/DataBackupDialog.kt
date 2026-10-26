@@ -33,12 +33,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -78,6 +80,7 @@ fun DataBackupOverlay(
     onImportData: suspend (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -95,15 +98,15 @@ fun DataBackupOverlay(
                 }.onSuccess {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.export_data_success),
+                        resources.getString(R.string.export_data_success),
                         Toast.LENGTH_SHORT
                     ).show()
                     onDismiss()
                 }.onFailure { e ->
-                    val errMsg = e.localizedMessage ?: context.getString(R.string.unknown_error)
+                    val errMsg = e.localizedMessage ?: resources.getString(R.string.unknown_error)
                     Toast.makeText(
                         context,
-                        context.getString(R.string.export_data_failed, errMsg),
+                        resources.getString(R.string.export_data_failed, errMsg),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -126,14 +129,14 @@ fun DataBackupOverlay(
                 }.onSuccess {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.import_data_success),
+                        resources.getString(R.string.import_data_success),
                         Toast.LENGTH_SHORT
                     ).show()
                     onDismiss()
                 }.onFailure {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.import_data_failed),
+                        resources.getString(R.string.import_data_failed),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -208,6 +211,12 @@ fun DataBackupDialog(
     onDismiss: () -> Unit = {}
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfo()
+    val context = LocalContext.current
+    val versionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "1.0"
+    }
 
     Surface(
         modifier = modifier
@@ -225,8 +234,14 @@ fun DataBackupDialog(
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Text(
+                text = stringResource(R.string.app_version_format, versionName),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = OnSurface.copy(alpha = 0.6f)
+                )
+            )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             ButtonPrimary(
                 modifier = Modifier
