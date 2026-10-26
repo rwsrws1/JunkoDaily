@@ -4,6 +4,7 @@ import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
+import com.junko.junkodaily.core.model.UserUsageData
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -21,4 +22,15 @@ interface RoutineRepoApi {
     fun getCardsWithLogs(): Flow<List<RoutineCardsAndLogs>>
     suspend fun exportCardsAndLogsToJson(): String
     suspend fun importCardsAndLogsFromJson(jsonString: String)
+    fun getUserUsageData(): Flow<UserUsageData>
+    suspend fun setHasAddedFirstCard(value: Boolean = true)
+    suspend fun setHasClickedCardToCheckIn(value: Boolean = true)
+    suspend fun setHasClickedChartButton(value: Boolean = true)
+    suspend fun setHasClickedMonthCardForYearChart(value: Boolean = true)
+    suspend fun setHasReturnedFromYearChart(value: Boolean = true)
+    suspend fun setHasReturnedFromMonthChart(value: Boolean = true)
+    suspend fun setHasClickedDateHeaderButton(value: Boolean = true)
+    suspend fun setHasSwipedPreviousDate(value: Boolean = true)
+    suspend fun setHasClickedBackupTitleButton(value: Boolean = true)
+    suspend fun setHasLongPressedCard(value: Boolean = true)
 }

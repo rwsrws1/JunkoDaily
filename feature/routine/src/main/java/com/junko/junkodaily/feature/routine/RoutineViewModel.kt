@@ -34,18 +34,22 @@ class RoutineViewModel @Inject constructor(
             combine(
                 repo.getCardsWithLogsByDate(prevDate),
                 repo.getCardsWithLogsByDate(centerDate),
-                repo.getCardsWithLogsByDate(nextDate)
-            ) { prevLogs, centerLogs, nextLogs ->
+                repo.getCardsWithLogsByDate(nextDate),
+                repo.getUserUsageData()
+            ) { prevLogs, centerLogs, nextLogs, usageData ->
                 // 将多天的数据聚合到一个 Map 中
-                mapOf(
+                val mapData = mapOf(
                     prevDate to prevLogs,
                     centerDate to centerLogs,
                     nextDate to nextLogs
                 )
-            }.map { mapData ->
+                if (!usageData.hasAddedFirstCard && mapData.values.any { it.isNotEmpty() }) {
+                    repo.setHasAddedFirstCard(true)
+                }
                 RoutineContract.UiState(
                     selectedDate = centerDate,
                     cardWithLogsMap = mapData,
+                    usageData = usageData,
                     isLoading = false
                 )
             }
@@ -107,7 +111,32 @@ class RoutineViewModel @Inject constructor(
                             completedAt = intent.completedAt,
                         )
                     )
+                    repo.setHasClickedCardToCheckIn(true)
                 }
+            }
+
+            RoutineContract.Intent.DismissCheckInCardHint -> {
+                viewModelScope.launch { repo.setHasClickedCardToCheckIn(true) }
+            }
+
+            RoutineContract.Intent.DismissChartButtonHint -> {
+                viewModelScope.launch { repo.setHasClickedChartButton(true) }
+            }
+
+            RoutineContract.Intent.DismissBackupTitleHint -> {
+                viewModelScope.launch { repo.setHasClickedBackupTitleButton(true) }
+            }
+
+            RoutineContract.Intent.DismissDateHeaderHint -> {
+                viewModelScope.launch { repo.setHasClickedDateHeaderButton(true) }
+            }
+
+            RoutineContract.Intent.DismissSwipeDateHint -> {
+                viewModelScope.launch { repo.setHasSwipedPreviousDate(true) }
+            }
+
+            RoutineContract.Intent.DismissLongPressCardHint -> {
+                viewModelScope.launch { repo.setHasLongPressedCard(true) }
             }
         }
     }

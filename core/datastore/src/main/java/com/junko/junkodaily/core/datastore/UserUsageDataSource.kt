@@ -1,0 +1,84 @@
+package com.junko.junkodaily.core.datastore
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import com.junko.junkodaily.core.model.UserUsageData
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class UserUsageDataSource @Inject constructor(
+    private val dataStore: DataStore<Preferences>
+) {
+    private object Keys {
+        val HAS_ADDED_FIRST_CARD = booleanPreferencesKey("has_added_first_card")
+        val HAS_CLICKED_CARD_TO_CHECK_IN = booleanPreferencesKey("has_clicked_card_to_check_in")
+        val HAS_CLICKED_CHART_BUTTON = booleanPreferencesKey("has_clicked_chart_button")
+        val HAS_CLICKED_MONTH_CARD_FOR_YEAR_CHART = booleanPreferencesKey("has_clicked_month_card_for_year_chart")
+        val HAS_RETURNED_FROM_YEAR_CHART = booleanPreferencesKey("has_returned_from_year_chart")
+        val HAS_RETURNED_FROM_MONTH_CHART = booleanPreferencesKey("has_returned_from_month_chart")
+        val HAS_CLICKED_DATE_HEADER_BUTTON = booleanPreferencesKey("has_clicked_date_header_button")
+        val HAS_SWIPED_PREVIOUS_DATE = booleanPreferencesKey("has_swiped_previous_date")
+        val HAS_CLICKED_BACKUP_TITLE_BUTTON = booleanPreferencesKey("has_clicked_backup_title_button")
+        val HAS_LONG_PRESSED_CARD = booleanPreferencesKey("has_long_pressed_card")
+    }
+
+    val userUsageData: Flow<UserUsageData> = dataStore.data.map { preferences ->
+        UserUsageData(
+            hasAddedFirstCard = preferences[Keys.HAS_ADDED_FIRST_CARD] ?: false,
+            hasClickedCardToCheckIn = preferences[Keys.HAS_CLICKED_CARD_TO_CHECK_IN] ?: false,
+            hasClickedChartButton = preferences[Keys.HAS_CLICKED_CHART_BUTTON] ?: false,
+            hasClickedMonthCardForYearChart = preferences[Keys.HAS_CLICKED_MONTH_CARD_FOR_YEAR_CHART] ?: false,
+            hasReturnedFromYearChart = preferences[Keys.HAS_RETURNED_FROM_YEAR_CHART] ?: false,
+            hasReturnedFromMonthChart = preferences[Keys.HAS_RETURNED_FROM_MONTH_CHART] ?: false,
+            hasClickedDateHeaderButton = preferences[Keys.HAS_CLICKED_DATE_HEADER_BUTTON] ?: false,
+            hasSwipedPreviousDate = preferences[Keys.HAS_SWIPED_PREVIOUS_DATE] ?: false,
+            hasClickedBackupTitleButton = preferences[Keys.HAS_CLICKED_BACKUP_TITLE_BUTTON] ?: false,
+            hasLongPressedCard = preferences[Keys.HAS_LONG_PRESSED_CARD] ?: false,
+        )
+    }
+
+    suspend fun setHasAddedFirstCard(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_ADDED_FIRST_CARD] = value }
+    }
+
+    suspend fun setHasClickedCardToCheckIn(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_CLICKED_CARD_TO_CHECK_IN] = value }
+    }
+
+    suspend fun setHasClickedChartButton(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_CLICKED_CHART_BUTTON] = value }
+    }
+
+    suspend fun setHasClickedMonthCardForYearChart(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_CLICKED_MONTH_CARD_FOR_YEAR_CHART] = value }
+    }
+
+    suspend fun setHasReturnedFromYearChart(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_RETURNED_FROM_YEAR_CHART] = value }
+    }
+
+    suspend fun setHasReturnedFromMonthChart(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_RETURNED_FROM_MONTH_CHART] = value }
+    }
+
+    suspend fun setHasClickedDateHeaderButton(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_CLICKED_DATE_HEADER_BUTTON] = value }
+    }
+
+    suspend fun setHasSwipedPreviousDate(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_SWIPED_PREVIOUS_DATE] = value }
+    }
+
+    suspend fun setHasClickedBackupTitleButton(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_CLICKED_BACKUP_TITLE_BUTTON] = value }
+    }
+
+    suspend fun setHasLongPressedCard(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_LONG_PRESSED_CARD] = value }
+    }
+}

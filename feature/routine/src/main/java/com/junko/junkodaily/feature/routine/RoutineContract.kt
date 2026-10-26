@@ -1,6 +1,7 @@
 package com.junko.junkodaily.feature.routine
 
 import com.junko.junkodaily.core.model.RoutineCardWithLog
+import com.junko.junkodaily.core.model.UserUsageData
 import java.time.Instant
 import java.time.LocalDate
 
@@ -8,6 +9,7 @@ class RoutineContract {
     data class UiState(
         val selectedDate: LocalDate = LocalDate.now(),
         val cardWithLogsMap: Map<LocalDate, List<RoutineCardWithLog>> = emptyMap(),
+        val usageData: UserUsageData = UserUsageData(),
         val isLoading: Boolean = false
     )
 
@@ -33,5 +35,11 @@ class RoutineContract {
             val isCompleted: Boolean = false,
             val completedAt: Instant,
         ) : Intent
+        data object DismissCheckInCardHint : Intent
+        data object DismissChartButtonHint : Intent
+        data object DismissBackupTitleHint : Intent
+        data object DismissDateHeaderHint : Intent
+        data object DismissSwipeDateHint : Intent
+        data object DismissLongPressCardHint : Intent
     }
 }

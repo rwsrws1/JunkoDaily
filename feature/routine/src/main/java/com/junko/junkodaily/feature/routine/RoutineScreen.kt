@@ -73,7 +73,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -93,6 +96,7 @@ import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
@@ -153,6 +157,13 @@ fun RoutineScreen(
     var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
+    var isAnyCardMenuOpen by remember { mutableStateOf(false) }
+
+    var containerBounds by remember { mutableStateOf(Rect.Zero) }
+    var dateBtnBounds by remember { mutableStateOf(Rect.Zero) }
+    var titleBtnBounds by remember { mutableStateOf(Rect.Zero) }
+    var chartBtnBounds by remember { mutableStateOf(Rect.Zero) }
+    var firstCardBounds by remember { mutableStateOf(Rect.Zero) }
 
     val pageSize = remember { 30 }
     val tabList = List(pageSize) { it }
@@ -201,10 +212,26 @@ fun RoutineScreen(
             isFabShow = true
         }
     }
+    LaunchedEffect(
+        pagerState.currentPage,
+        hasCards,
+        uiState.usageData.hasClickedDateHeaderButton,
+        uiState.usageData.hasSwipedPreviousDate
+    ) {
+        if (
+            hasCards &&
+            uiState.usageData.hasClickedDateHeaderButton &&
+            !uiState.usageData.hasSwipedPreviousDate &&
+            pagerState.currentPage != tabList.lastIndex
+        ) {
+            handler(RoutineContract.Intent.DismissSwipeDateHint)
+        }
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .onGloballyPositioned { containerBounds = it.boundsInRoot() }
     ) {
         if (isShowDeleteDialog) {
             DeleteCardDialog(
@@ -231,13 +258,21 @@ fun RoutineScreen(
                             exit = fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec())
                         ) {
                             Card(
-                                modifier = Modifier.padding(start = 10.dp).size(50.dp).clickable(
-                                    onClick = {
-                                        isShowHeader = !isShowHeader
-                                    },
-                                    indication = null,
-                                    interactionSource = null
-                                ),
+                                modifier = Modifier
+                                    .padding(start = 10.dp)
+                                    .size(50.dp)
+                                    .onGloballyPositioned { dateBtnBounds = it.boundsInRoot() }
+                                    .clickable(
+                                        onClick = {
+                                            isShowHeader = !isShowHeader
+                                            val usage = uiState.usageData
+                                            if (usage.hasReturnedFromMonthChart && !usage.hasClickedDateHeaderButton) {
+                                                handler(RoutineContract.Intent.DismissDateHeaderHint)
+                                            }
+                                        },
+                                        indication = null,
+                                        interactionSource = null
+                                    ),
                                 colors = CardDefaults.cardColors(
                                     containerColor = ContainerLowest
                                 )
@@ -268,9 +303,19 @@ fun RoutineScreen(
                         }
                     },
                     title = {
-                        AppBarBackupTitle(
-                            onClick = { isShowBackupDialog = true }
-                        )
+                        Box(
+                            modifier = Modifier.onGloballyPositioned { titleBtnBounds = it.boundsInRoot() }
+                        ) {
+                            AppBarBackupTitle(
+                                onClick = {
+                                    isShowBackupDialog = true
+                                    val usage = uiState.usageData
+                                    if (usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton) {
+                                        handler(RoutineContract.Intent.DismissBackupTitleHint)
+                                    }
+                                }
+                            )
+                        }
                     },
                     actions = {
                         AnimatedVisibility(
@@ -279,7 +324,12 @@ fun RoutineScreen(
                             exit = fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec())
                         ) {
                             IconButton(
+                                modifier = Modifier.onGloballyPositioned { chartBtnBounds = it.boundsInRoot() },
                                 onClick = {
+                                    val usage = uiState.usageData
+                                    if (usage.hasClickedCardToCheckIn && !usage.hasClickedChartButton) {
+                                        handler(RoutineContract.Intent.DismissChartButtonHint)
+                                    }
                                     naviToChartScreen()
                                 }
                             ) {
@@ -445,6 +495,15 @@ fun RoutineScreen(
                                         deleteCardId = cardId
                                         isShowDeleteDialog = true
                                     },
+                                    onFirstCardPositioned = { bounds ->
+                                        if (page == pagerState.currentPage) {
+                                            firstCardBounds = bounds
+                                        }
+                                    },
+                                    onMenuExpandedChange = { expanded ->
+                                        isAnyCardMenuOpen = expanded
+                                    },
+                                    canDismissLongPressHint = uiState.usageData.hasClickedBackupTitleButton && !uiState.usageData.hasLongPressedCard,
                                     state = lazyGridState
                                 )
                             }
@@ -454,10 +513,90 @@ fun RoutineScreen(
             }
         }
 
+        val usage = uiState.usageData
+        val canShowOnboarding = hasCards && usage.hasAddedFirstCard &&
+            !isShowCardPicker && !isShowBackupDialog && !isShowDeleteDialog && !isAnyCardMenuOpen
+
+        if (canShowOnboarding) {
+            when {
+                !usage.hasClickedCardToCheckIn -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_click_card_to_check_in),
+                        targetBounds = firstCardBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+
+                !usage.hasClickedChartButton -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_top_right_chart_button),
+                        targetBounds = chartBtnBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+
+                usage.hasReturnedFromMonthChart && !usage.hasClickedDateHeaderButton -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_top_left_date_button),
+                        targetBounds = dateBtnBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+
+                usage.hasClickedDateHeaderButton && !usage.hasSwipedPreviousDate -> {
+                    val swipeTargetBounds = if (firstCardBounds != Rect.Zero && containerBounds != Rect.Zero) {
+                        Rect(
+                            left = containerBounds.left,
+                            top = firstCardBounds.top,
+                            right = containerBounds.right,
+                            bottom = firstCardBounds.bottom
+                        )
+                    } else {
+                        Rect.Zero
+                    }
+                    OnboardingBubble(
+                        visible = true,
+                        text = "← ${stringResource(R.string.hint_swipe_previous_date)} →",
+                        targetBounds = swipeTargetBounds,
+                        containerBounds = containerBounds,
+                        showArrow = false,
+                        animateHorizontal = true
+                    )
+                }
+
+                usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_top_title_backup_button),
+                        targetBounds = titleBtnBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+
+                usage.hasClickedBackupTitleButton && !usage.hasLongPressedCard -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_long_press_card),
+                        targetBounds = firstCardBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+            }
+        }
+
 
         FullscreenCustomOverlay(
             isShowCardPicker = isShowCardPicker,
             editingCard = editingCard,
+            showGuide = !uiState.usageData.hasAddedFirstCard && editingCard == null,
             onDismiss = {
                 isShowCardPicker = false
                 editingCard = null
@@ -522,6 +661,9 @@ fun CardGrid(
     currentDate: LocalDate,
     onEditClick: (RoutineCardWithLog) -> Unit = {},
     onDeleteClick: (Long) -> Unit = {},
+    onFirstCardPositioned: (Rect) -> Unit = {},
+    onMenuExpandedChange: (Boolean) -> Unit = {},
+    canDismissLongPressHint: Boolean = false,
     state: LazyGridState
 ) {
     val handler = LocalHandler.current
@@ -583,13 +725,25 @@ fun CardGrid(
                     isScratching = false
                 }
             )
-            Box {
+            Box(
+                modifier = if (index == 0) {
+                    Modifier.onGloballyPositioned { onFirstCardPositioned(it.boundsInRoot()) }
+                } else {
+                    Modifier
+                }
+            ) {
                 ScratchMaskCard(
                     frontFaceColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     backFaceColor = item.composeColor.toCompositeOverSurface(),
                     onFrontFaceClick = onFrontFaceClick,
                     onBackFaceClick = onBackFaceClick,
-                    onLongClick = { isMenuExpanded = true },
+                    onLongClick = {
+                        isMenuExpanded = true
+                        onMenuExpandedChange(true)
+                        if (canDismissLongPressHint) {
+                            handler(RoutineContract.Intent.DismissLongPressCardHint)
+                        }
+                    },
                     isFrontFace = !item.isCompleted
                 ) {
                     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -617,7 +771,10 @@ fun CardGrid(
 
                 DropdownMenu(
                     expanded = isMenuExpanded,
-                    onDismissRequest = { isMenuExpanded = false },
+                    onDismissRequest = {
+                        isMenuExpanded = false
+                        onMenuExpandedChange(false)
+                    },
                     shape = MaterialTheme.shapes.large,
                     containerColor = ContainerLowest
                 ) {
@@ -632,6 +789,7 @@ fun CardGrid(
                         },
                         onClick = {
                             isMenuExpanded = false
+                            onMenuExpandedChange(false)
                             onEditClick(item)
                         }
                     )
@@ -655,6 +813,7 @@ fun CardGrid(
                         ),
                         onClick = {
                             isMenuExpanded = false
+                            onMenuExpandedChange(false)
                             onDeleteClick(item.cardId)
                         }
                     )

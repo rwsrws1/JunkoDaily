@@ -9,10 +9,12 @@ import com.junko.junkodaily.core.database.entity.asRoutineCardEntity
 import com.junko.junkodaily.core.database.entity.asRoutineCardsAndLogs
 import com.junko.junkodaily.core.database.entity.asRoutineDailyLog
 import com.junko.junkodaily.core.database.entity.asRoutineDailyLogEntity
+import com.junko.junkodaily.core.datastore.UserUsageDataSource
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
+import com.junko.junkodaily.core.model.UserUsageData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -26,10 +28,13 @@ import javax.inject.Singleton
 
 @Singleton
 class OfflineRoutineRepo @Inject constructor(
-    private val userDataDao: UserDataDao
+    private val userDataDao: UserDataDao,
+    private val userUsageDataSource: UserUsageDataSource
 ) : RoutineRepoApi {
     override suspend fun insertCard(card: RoutineCard): Long {
-        return userDataDao.insertCard(card.asRoutineCardEntity())
+        val id = userDataDao.insertCard(card.asRoutineCardEntity())
+        userUsageDataSource.setHasAddedFirstCard(true)
+        return id
     }
 
     override suspend fun updateCard(card: RoutineCard) {
@@ -146,5 +151,50 @@ class OfflineRoutineRepo @Inject constructor(
         }
 
         userDataDao.replaceAllCardsAndLogs(cardsToInsert, logsToInsert)
+        if (cardsToInsert.isNotEmpty()) {
+            userUsageDataSource.setHasAddedFirstCard(true)
+        }
+    }
+
+    override fun getUserUsageData(): Flow<UserUsageData> = userUsageDataSource.userUsageData
+
+    override suspend fun setHasAddedFirstCard(value: Boolean) {
+        userUsageDataSource.setHasAddedFirstCard(value)
+    }
+
+    override suspend fun setHasClickedCardToCheckIn(value: Boolean) {
+        userUsageDataSource.setHasClickedCardToCheckIn(value)
+    }
+
+    override suspend fun setHasClickedChartButton(value: Boolean) {
+        userUsageDataSource.setHasClickedChartButton(value)
+    }
+
+    override suspend fun setHasClickedMonthCardForYearChart(value: Boolean) {
+        userUsageDataSource.setHasClickedMonthCardForYearChart(value)
+    }
+
+    override suspend fun setHasReturnedFromYearChart(value: Boolean) {
+        userUsageDataSource.setHasReturnedFromYearChart(value)
+    }
+
+    override suspend fun setHasReturnedFromMonthChart(value: Boolean) {
+        userUsageDataSource.setHasReturnedFromMonthChart(value)
+    }
+
+    override suspend fun setHasClickedDateHeaderButton(value: Boolean) {
+        userUsageDataSource.setHasClickedDateHeaderButton(value)
+    }
+
+    override suspend fun setHasSwipedPreviousDate(value: Boolean) {
+        userUsageDataSource.setHasSwipedPreviousDate(value)
+    }
+
+    override suspend fun setHasClickedBackupTitleButton(value: Boolean) {
+        userUsageDataSource.setHasClickedBackupTitleButton(value)
+    }
+
+    override suspend fun setHasLongPressedCard(value: Boolean) {
+        userUsageDataSource.setHasLongPressedCard(value)
     }
 }

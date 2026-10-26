@@ -15,22 +15,26 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -55,19 +59,27 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -77,6 +89,7 @@ import com.junko.junkodaily.core.designsystem.PresetColorList
 import com.junko.junkodaily.core.designsystem.PresetFiveRandomColor
 import com.junko.junkodaily.core.designsystem.adjustSaturationAndLightness
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
@@ -87,11 +100,14 @@ import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun FullscreenCustomOverlay(
     isShowCardPicker: Boolean,
     editingCard: RoutineCardWithLog? = null,
+    showGuide: Boolean = false,
     onDismiss: () -> Unit
 ) {
     if (isShowCardPicker) {
@@ -148,6 +164,7 @@ fun FullscreenCustomOverlay(
         ) {
             CardPickerDialog(
                 editingCard = editingCard,
+                showGuide = showGuide,
                 onDismiss = onDismiss
             )
         }
@@ -155,13 +172,28 @@ fun FullscreenCustomOverlay(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun CardPickerDialog(
     modifier: Modifier = Modifier,
     editingCard: RoutineCardWithLog? = null,
+    showGuide: Boolean = false,
     onDismiss: () -> Unit = {}
 ) {
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val isImeVisible = WindowInsets.isImeVisible
+    var isTextFieldFocused by remember { mutableStateOf(false) }
+    var isSubmitting by remember { mutableStateOf(false) }
+    var guideStep by rememberSaveable { mutableIntStateOf(0) }
+    var containerBounds by remember { mutableStateOf(Rect.Zero) }
+    var imageAreaBounds by remember { mutableStateOf(Rect.Zero) }
+    var shapeRowBounds by remember { mutableStateOf(Rect.Zero) }
+    var colorRowBounds by remember { mutableStateOf(Rect.Zero) }
+    var sliderBounds by remember { mutableStateOf(Rect.Zero) }
+    var nameFieldBounds by remember { mutableStateOf(Rect.Zero) }
+    var checkBtnBounds by remember { mutableStateOf(Rect.Zero) }
     var selectedShapeIndex by rememberSaveable(editingCard?.cardId) { mutableIntStateOf(0) }
     var selectedColorIndex by rememberSaveable(editingCard?.cardId) { mutableIntStateOf(0) }
 
@@ -216,6 +248,12 @@ fun CardPickerDialog(
         pageCount = { PresetImage.allImages.size }
     )
 
+    LaunchedEffect(isSelectImage, pagerState.currentPage, guideStep, showGuide) {
+        if (showGuide && isSelectImage && guideStep == 1 && pagerState.currentPage != initialImagePage) {
+            guideStep = 2
+        }
+    }
+
     val adaptiveInfo = currentWindowAdaptiveInfo()
 
     @Composable
@@ -239,7 +277,9 @@ fun CardPickerDialog(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(Modifier.size(8.dp))
-                    Box() {
+                    Box(
+                        modifier = Modifier.onGloballyPositioned { shapeRowBounds = it.boundsInRoot() }
+                    ) {
                         ButtonGroup(
                             modifier = Modifier,
                             overflowIndicator = { menuState ->
@@ -272,6 +312,9 @@ fun CardPickerDialog(
                                                     isSelectImage = false
                                                 }
                                                 selectedShapeIndex = index
+                                                if (showGuide && guideStep == 3) {
+                                                    guideStep = 4
+                                                }
                                             },
                                             interactionSource = interactionSources[index],
                                             shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(
@@ -302,14 +345,14 @@ fun CardPickerDialog(
                                         }
                                     },
                                     menuContent = {
-                                    },
+                                        },
                                 )
                             }
                         }
                     }
                     Spacer(Modifier.size(4.dp))
                     Row(
-                        modifier = Modifier,
+                        modifier = Modifier.onGloballyPositioned { colorRowBounds = it.boundsInRoot() },
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         colorList.forEachIndexed { index, color ->
@@ -332,6 +375,9 @@ fun CardPickerDialog(
                                         isSelectImage = false
                                     }
                                     selectedColorIndex = index
+                                    if (showGuide && guideStep == 4) {
+                                        guideStep = 5
+                                    }
                                 },
                                 buttonSize = ToggleButtonSize.ExtraSmall,
                                 shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(
@@ -361,7 +407,7 @@ fun CardPickerDialog(
                     Spacer(Modifier.size(8.dp))
                     Slider(
                         state = slideState,
-                        modifier = Modifier,
+                        modifier = Modifier.onGloballyPositioned { sliderBounds = it.boundsInRoot() },
                         enabled = true,
                         onValueChange = {
                             if (isSelectImage) {
@@ -370,6 +416,9 @@ fun CardPickerDialog(
                                 isSelectImage = false
                             }
                             slideState.value = it
+                            if (showGuide && guideStep == 5) {
+                                guideStep = 6
+                            }
                         },
                         onValueChangeFinished = null,
                         colors = SliderDefaults.colors(),
@@ -415,18 +464,36 @@ fun CardPickerDialog(
 
                     BasicTextField(
                         value = textState,
-                        onValueChange = { textState = it },
+                        onValueChange = {
+                            textState = it
+                            if (showGuide && guideStep == 6) {
+                                guideStep = 7
+                            }
+                        },
                         modifier = Modifier
                             .height(30.dp)
                             .weight(1f)
                             .clip(MaterialTheme.shapes.medium)
-                            .padding(horizontal = 5.dp),
+                            .padding(horizontal = 5.dp)
+                            .onGloballyPositioned { nameFieldBounds = it.boundsInRoot() }
+                            .onFocusChanged { focusState ->
+                                isTextFieldFocused = focusState.isFocused
+                                if (focusState.isFocused && showGuide && guideStep == 6) {
+                                    guideStep = 7
+                                }
+                            },
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.surface
                         ),
                         cursorBrush = SolidColor(Color.White),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        ),
                         decorationBox = { innerTextField ->
                             // 使用 Box 配合 Alignment.CenterStart 实现绝对垂直居中
                             Box(
@@ -448,34 +515,46 @@ fun CardPickerDialog(
 
                     IconButton(
                         onClick = {
-                            if (isSelectImage) {
-                                selectImage =
-                                    PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
-                            }
-                            if (editingCard != null) {
-                                handler(
-                                    RoutineContract.Intent.UpdateCard(
-                                        cardId = editingCard.cardId,
-                                        cardText = textState,
-                                        cardColor = targetColor.toArgbLong(),
-                                        cardImage = selectImage,
-                                        cardShape = shapeList[selectedShapeIndex].shapeName
+                            if (isSubmitting) return@IconButton
+                            isSubmitting = true
+                            val needWaitKeyboardHide = isImeVisible || isTextFieldFocused
+                            focusManager.clearFocus(force = true)
+                            keyboardController?.hide()
+                            scope.launch {
+                                if (needWaitKeyboardHide) {
+                                    delay(200)
+                                }
+                                if (isSelectImage) {
+                                    selectImage =
+                                        PresetImage.allImages[pagerState.currentPage].resName
+                                    isSelectImage = false
+                                }
+                                if (editingCard != null) {
+                                    handler(
+                                        RoutineContract.Intent.UpdateCard(
+                                            cardId = editingCard.cardId,
+                                            cardText = textState,
+                                            cardColor = targetColor.toArgbLong(),
+                                            cardImage = selectImage,
+                                            cardShape = shapeList[selectedShapeIndex].shapeName
+                                        )
                                     )
-                                )
-                            } else {
-                                handler(
-                                    RoutineContract.Intent.InsertCard(
-                                        cardText = textState,
-                                        cardColor = targetColor.toArgbLong(),
-                                        cardImage = selectImage,
-                                        cardShape = shapeList[selectedShapeIndex].shapeName
+                                } else {
+                                    handler(
+                                        RoutineContract.Intent.InsertCard(
+                                            cardText = textState,
+                                            cardColor = targetColor.toArgbLong(),
+                                            cardImage = selectImage,
+                                            cardShape = shapeList[selectedShapeIndex].shapeName
+                                        )
                                     )
-                                )
+                                }
+                                onDismiss()
                             }
-                            onDismiss()
                         },
-                        Modifier.align(Alignment.CenterVertically),
+                        Modifier
+                            .align(Alignment.CenterVertically)
+                            .onGloballyPositioned { checkBtnBounds = it.boundsInRoot() },
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.surface.copy(0.2f)
                         )
@@ -501,10 +580,14 @@ fun CardPickerDialog(
                 ImagePickPage(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(1f / 0.7f),
+                        .aspectRatio(1f / 0.7f)
+                        .onGloballyPositioned { imageAreaBounds = it.boundsInRoot() },
                     onImageSelect = {
                         selectImage = it
                         isSelectImage = false
+                        if (showGuide && guideStep <= 2) {
+                            guideStep = 3
+                        }
                     },
                     pagerState
                 )
@@ -515,58 +598,165 @@ fun CardPickerDialog(
                             if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.8f)
                             else Modifier.fillMaxWidth(0.7f)
                         )
-                        .aspectRatio(1 / 1f),
+                        .aspectRatio(1 / 1f)
+                        .onGloballyPositioned { imageAreaBounds = it.boundsInRoot() },
                     targetShape = shapeList[selectedShapeIndex].polygon,
                     imageColor = animColor,
-                    onImageClick = { isSelectImage = true },
+                    onImageClick = {
+                        isSelectImage = true
+                        if (showGuide && guideStep == 0) {
+                            guideStep = 1
+                        }
+                    },
                     selectImage = selectImage
                 )
             }
         }
     }
 
-    Surface(
-        modifier = Modifier
-            .width(if (adaptiveInfo.isPhoneLandscape()) 600.dp else 300.dp)
-            .aspectRatio(if (adaptiveInfo.isPhoneLandscape()) 2.2f / 1f else 1f / 1.5f),
-        shape = MaterialTheme.shapes.extraLarge,
-        shadowElevation = 12.dp
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned { containerBounds = it.boundsInRoot() }
     ) {
-        if (adaptiveInfo.isPhoneLandscape()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        animColor.toCompositeOverSurface()
+        Surface(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .width(if (adaptiveInfo.isPhoneLandscape()) 600.dp else 300.dp)
+                .aspectRatio(if (adaptiveInfo.isPhoneLandscape()) 2.2f / 1f else 1f / 1.5f),
+            shape = MaterialTheme.shapes.extraLarge,
+            shadowElevation = 12.dp
+        ) {
+            if (adaptiveInfo.isPhoneLandscape()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            animColor.toCompositeOverSurface()
+                        )
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    ImageArea(
+                        Modifier
+                            .fillMaxHeight()
+                            .weight(1f)
                     )
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                ImageArea(
-                    Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                )
-                ColorShapeArea(
-                    Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                )
+                    ColorShapeArea(
+                        Modifier
+                            .fillMaxHeight()
+                            .weight(1f)
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            animColor.toCompositeOverSurface()
+                        )
+                        .padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    ImageArea(Modifier.fillMaxWidth())
+                    ColorShapeArea(Modifier.fillMaxWidth())
+                }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        animColor.toCompositeOverSurface()
+        }
+
+        if (showGuide) {
+            when (guideStep) {
+                0 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_picker_click_image),
+                        targetBounds = imageAreaBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true,
+                        preferAbove = true
                     )
-                    .padding(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly
-            ) {
-                ImageArea(Modifier.fillMaxWidth())
-                ColorShapeArea(Modifier.fillMaxWidth())
+                }
+
+                1 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = "← ${stringResource(R.string.hint_picker_swipe_image)} →",
+                        targetBounds = imageAreaBounds,
+                        containerBounds = containerBounds,
+                        showArrow = false,
+                        preferAbove = true,
+                        animateHorizontal = true
+                    )
+                }
+
+                2 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_picker_confirm_image),
+                        targetBounds = imageAreaBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true,
+                        preferAbove = true
+                    )
+                }
+
+                3 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_picker_select_shape),
+                        targetBounds = shapeRowBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true,
+                        preferAbove = true
+                    )
+                }
+
+                4 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_picker_select_color),
+                        targetBounds = colorRowBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true,
+                        preferAbove = true
+                    )
+                }
+
+                5 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = "← ${stringResource(R.string.hint_picker_slide_shade)} →",
+                        targetBounds = sliderBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true,
+                        preferAbove = true,
+                        animateHorizontal = true
+                    )
+                }
+
+                6 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_picker_enter_name),
+                        targetBounds = nameFieldBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true,
+                        preferAbove = true
+                    )
+                }
+
+                7 -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_picker_confirm_card),
+                        targetBounds = checkBtnBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true,
+                        preferAbove = true
+                    )
+                }
             }
         }
     }
@@ -575,5 +765,5 @@ fun CardPickerDialog(
 @Preview
 @Composable
 private fun Preview() {
-    FullscreenCustomOverlay(true, null, {})
+    FullscreenCustomOverlay(true, null, false, {})
 }

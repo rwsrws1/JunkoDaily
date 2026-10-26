@@ -4,4 +4,18 @@
     <string name="edit_card">Edit Card</string>
     <string name="delete_card">Delete Card</string>
     <string name="card_name_placeholder">Give it a name</string>
+    <string name="hint_swipe_previous_date">Swipe to view previous dates</string>
+    <string name="hint_click_card_to_check_in">Tap card to check in</string>
+    <string name="hint_top_left_date_button">Tap top-left to toggle date bar</string>
+    <string name="hint_top_title_backup_button">Tap top title to backup/restore</string>
+    <string name="hint_top_right_chart_button">Tap top-right to view charts</string>
+    <string name="hint_long_press_card">Long press card to edit or delete</string>
+    <string name="hint_picker_click_image">Tap to select routine image</string>
+    <string name="hint_picker_swipe_image">Swipe to view more styles</string>
+    <string name="hint_picker_confirm_image">Tap to confirm routine image</string>
+    <string name="hint_picker_select_shape">Choose routine shape</string>
+    <string name="hint_picker_select_color">Choose color</string>
+    <string name="hint_picker_slide_shade">Adjust color saturation</string>
+    <string name="hint_picker_enter_name">Give it a routine name</string>
+    <string name="hint_picker_confirm_card">Tap to finish</string>
 </resources>

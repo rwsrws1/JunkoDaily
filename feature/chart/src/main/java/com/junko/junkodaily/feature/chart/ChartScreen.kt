@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
@@ -74,8 +74,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
@@ -89,6 +92,7 @@ import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
+import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.rememberDebounce
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
@@ -128,6 +132,15 @@ fun ChartViewModelScreen(
         onImportData = viewModel::importData,
         onDeleteCard = { cardId ->
             viewModel.handleIntent(ChartContract.Intent.DeleteCardById(cardId))
+        },
+        onDismissYearChartHint = {
+            viewModel.handleIntent(ChartContract.Intent.DismissYearChartHint)
+        },
+        onDismissReturnFromYearChartHint = {
+            viewModel.handleIntent(ChartContract.Intent.DismissReturnFromYearChartHint)
+        },
+        onDismissReturnFromMonthChartHint = {
+            viewModel.handleIntent(ChartContract.Intent.DismissReturnFromMonthChartHint)
         }
     )
 }
@@ -140,7 +153,10 @@ fun ChartScreen(
     goBack: () -> Unit = {},
     onExportData: suspend () -> String = { "" },
     onImportData: suspend (String) -> Unit = {},
-    onDeleteCard: (Long) -> Unit = {}
+    onDeleteCard: (Long) -> Unit = {},
+    onDismissYearChartHint: () -> Unit = {},
+    onDismissReturnFromYearChartHint: () -> Unit = {},
+    onDismissReturnFromMonthChartHint: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -179,13 +195,20 @@ fun ChartScreen(
 
     var isShowWithYear by rememberSaveable { mutableStateOf(false) }
     var clickCardId by rememberSaveable { mutableLongStateOf(0) }
+    var containerBounds by remember { mutableStateOf(Rect.Zero) }
+    var firstMonthCardBounds by remember { mutableStateOf(Rect.Zero) }
+    var backFabBounds by remember { mutableStateOf(Rect.Zero) }
     val spatialSpecRect = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val effectSpecFloat = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     val customBoundsTransform = BoundsTransform { initialBounds, targetBounds ->
         spatialSpecRect
     }
 
-    Box(modifier.fillMaxSize()) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .onGloballyPositioned { containerBounds = it.boundsInRoot() }
+    ) {
         if (isShowDeleteDialog) {
             DeleteCardDialog(
                 onConfirm = {
@@ -260,7 +283,9 @@ fun ChartScreen(
                     },
                     title = {
                         AppBarBackupTitle(
-                            onClick = { isShowBackupDialog = true }
+                            onClick = {
+                                isShowBackupDialog = true
+                            }
                         )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -281,11 +306,19 @@ fun ChartScreen(
                     ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
                 ) {
                     FloatingActionButton(
-                        modifier = Modifier.padding(bottom = 10.dp),
+                        modifier = Modifier
+                            .padding(bottom = 10.dp)
+                            .onGloballyPositioned { backFabBounds = it.boundsInRoot() },
                         onClick = rememberDebounce {
                             if (isShowWithYear) {
+                                if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
+                                    onDismissReturnFromYearChartHint()
+                                }
                                 isShowWithYear = false
                             } else {
+                                if (uiState.usageData.hasReturnedFromYearChart && !uiState.usageData.hasReturnedFromMonthChart) {
+                                    onDismissReturnFromMonthChartHint()
+                                }
                                 goBack()
                             }
                         },
@@ -387,9 +420,18 @@ fun ChartScreen(
                                 )
                             )
                             BackHandler {
+                                if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
+                                    onDismissReturnFromYearChartHint()
+                                }
                                 isShowWithYear = false
                             }
                         } else {
+                            BackHandler(
+                                enabled = uiState.usageData.hasReturnedFromYearChart && !uiState.usageData.hasReturnedFromMonthChart
+                            ) {
+                                onDismissReturnFromMonthChartHint()
+                                goBack()
+                            }
                             if (isShow) {
                                 LaunchedEffect(Unit) {
                                     isShowWithYear = false
@@ -438,9 +480,17 @@ fun ChartScreen(
                                     adaptiveInfo = adaptiveInfo,
                                     state = lazyGridState,
                                     onChartClick = { cardId ->
+                                        if (!uiState.usageData.hasClickedMonthCardForYearChart) {
+                                            onDismissYearChartHint()
+                                        }
                                         clickCardId = cardId
                                         isShowHeader = false
                                         isShowWithYear = true
+                                    },
+                                    onFirstCardPositioned = { bounds ->
+                                        if (page == pagerState.currentPage) {
+                                            firstMonthCardBounds = bounds
+                                        }
                                     },
                                     sharedTransitionScope = this@SharedTransitionLayout,
                                     animatedVisibilityScope = this@AnimatedContent,
@@ -453,6 +503,41 @@ fun ChartScreen(
 
             }
 
+        }
+
+        val usage = uiState.usageData
+        if (cardsAndLogs.isNotEmpty() && !isShowBackupDialog && !isShowDeleteDialog) {
+            when {
+                !isShowWithYear && !usage.hasClickedMonthCardForYearChart -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_click_month_card_for_year),
+                        targetBounds = firstMonthCardBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+
+                isShowWithYear && usage.hasClickedMonthCardForYearChart && !usage.hasReturnedFromYearChart -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_return_to_month_chart),
+                        targetBounds = backFabBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+
+                !isShowWithYear && usage.hasReturnedFromYearChart && !usage.hasReturnedFromMonthChart -> {
+                    OnboardingBubble(
+                        visible = true,
+                        text = stringResource(R.string.hint_return_to_routine_page),
+                        targetBounds = backFabBounds,
+                        containerBounds = containerBounds,
+                        showArrow = true
+                    )
+                }
+            }
         }
 
         DataBackupOverlay(
@@ -473,6 +558,7 @@ private fun MonthChartPage(
     adaptiveInfo: WindowAdaptiveInfo,
     state: LazyGridState,
     onChartClick: (Long) -> Unit = {},
+    onFirstCardPositioned: (Rect) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     boundsTransform: BoundsTransform,
@@ -506,7 +592,7 @@ private fun MonthChartPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(items = cardsAndLogs, key = { it.card.id }) { item ->
+            itemsIndexed(items = cardsAndLogs, key = { _, item -> item.card.id }) { index, item ->
                 val completedDays = remember(item.logs, currentYear, currentMonth) {
                     item.logs.asSequence()
                         .filter { it.isCompleted && it.recordDate != null }
@@ -515,12 +601,20 @@ private fun MonthChartPage(
                 }
                 with(sharedTransitionScope) {
                     MonthChartCard(
-                        modifier = modifier.sharedBounds(
-                            sharedContentState = rememberSharedContentState("chart_bounds${item.card.id}"),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = boundsTransform,
-                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
-                        ),
+                        modifier = modifier
+                            .then(
+                                if (index == 0) {
+                                    Modifier.onGloballyPositioned { onFirstCardPositioned(it.boundsInRoot()) }
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .sharedBounds(
+                                sharedContentState = rememberSharedContentState("chart_bounds${item.card.id}"),
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                boundsTransform = boundsTransform,
+                                clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
+                            ),
                         cardAndLog = item,
                         daysInMonths = daysInMonths,
                         firstDayOffset = firstDayOffset,

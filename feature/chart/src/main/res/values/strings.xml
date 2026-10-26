@@ -10,4 +10,7 @@
         <item>Fri</item>
         <item>Sat</item>
     </string-array>
+    <string name="hint_click_month_card_for_year">Tap card to view yearly statistics</string>
+    <string name="hint_return_to_month_chart">Tap bottom button to return to monthly view</string>
+    <string name="hint_return_to_routine_page">Tap bottom button again to return to routine page</string>
 </resources>
