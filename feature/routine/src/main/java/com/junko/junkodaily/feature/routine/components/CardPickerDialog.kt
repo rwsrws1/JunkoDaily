@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -435,7 +436,7 @@ fun CardPickerDialog(
                                 if (textState.isEmpty()) {
                                     // 如果需要占位符（Placeholder），可以在这里写
                                     Text(
-                                        text = "起个名字吧",
+                                        text = stringResource(R.string.card_name_placeholder),
                                         color = Color.Gray,
                                         maxLines = 1
                                     )

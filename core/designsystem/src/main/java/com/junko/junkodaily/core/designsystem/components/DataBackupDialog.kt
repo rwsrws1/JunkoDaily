@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,15 +40,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
-import com.junko.junkodaily.core.designsystem.White
+import com.junko.junkodaily.core.designsystem.R
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
@@ -61,7 +57,7 @@ import java.time.LocalDate
 
 @Composable
 fun AppBarBackupTitle(
-    title: String = "Junko's Daily",
+    title: String = stringResource(R.string.app_bar_title),
     onClick: () -> Unit
 ) {
     Text(
@@ -94,13 +90,22 @@ fun DataBackupOverlay(
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                             outputStream.write(json.toByteArray(Charsets.UTF_8))
-                        } ?: error("无法打开输出文件流")
+                        } ?: error("Cannot open output stream")
                     }
                 }.onSuccess {
-                    Toast.makeText(context, "导出打卡数据成功", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.export_data_success),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     onDismiss()
                 }.onFailure { e ->
-                    Toast.makeText(context, "导出失败: ${e.localizedMessage ?: "未知错误"}", Toast.LENGTH_SHORT).show()
+                    val errMsg = e.localizedMessage ?: context.getString(R.string.unknown_error)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.export_data_failed, errMsg),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
@@ -115,14 +120,22 @@ fun DataBackupOverlay(
                     val json = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.use { inputStream ->
                             inputStream.bufferedReader(Charsets.UTF_8).readText()
-                        } ?: error("无法读取所选文件")
+                        } ?: error("Cannot open input stream")
                     }
                     onImportData(json)
                 }.onSuccess {
-                    Toast.makeText(context, "导入打卡数据成功", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.import_data_success),
+                        Toast.LENGTH_SHORT
+                    ).show()
                     onDismiss()
-                }.onFailure { e ->
-                    Toast.makeText(context, "导入失败: 文件格式错误或读取异常", Toast.LENGTH_SHORT).show()
+                }.onFailure {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.import_data_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
         }
@@ -232,7 +245,7 @@ fun DataBackupDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "导出打卡数据",
+                        text = stringResource(R.string.export_routine_data),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -257,7 +270,7 @@ fun DataBackupDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "导入打卡数据",
+                        text = stringResource(R.string.import_routine_data),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -270,7 +283,7 @@ fun DataBackupDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "取消",
+                    text = stringResource(R.string.cancel),
                     style = MaterialTheme.typography.bodyMedium.copy(color = OnSurface)
                 )
             }

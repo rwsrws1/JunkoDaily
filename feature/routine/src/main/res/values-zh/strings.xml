@@ -1,0 +1,7 @@
+<resources>
+    <string name="routine_empty_title">当前还没有添加日常记录</string>
+    <string name="routine_empty_subtitle">可以点击下方加号添加</string>
+    <string name="edit_card">编辑卡片</string>
+    <string name="delete_card">删除卡片</string>
+    <string name="card_name_placeholder">起个名字吧</string>
+</resources>

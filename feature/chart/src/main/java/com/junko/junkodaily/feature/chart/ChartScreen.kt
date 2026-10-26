@@ -88,6 +88,7 @@ import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
+import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.rememberDebounce
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
@@ -186,38 +187,14 @@ fun ChartScreen(
 
     Box(modifier.fillMaxSize()) {
         if (isShowDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = {
+            DeleteCardDialog(
+                onConfirm = {
+                    onDeleteCard(clickCardId)
                     isShowDeleteDialog = false
+                    isShowWithYear = false
                 },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            onDeleteCard(clickCardId)
-                            isShowDeleteDialog = false
-                            isShowWithYear = false
-                        }
-                    ) {
-                        Text("确定")
-                    }
-                },
-                dismissButton = {
-                    Button(
-                        onClick = {
-                            isShowDeleteDialog = false
-                        }
-                    ) {
-                        Text("取消")
-                    }
-                },
-                icon = {
-                    Icon(painter = painterResource(AppIcons.delete), null)
-                },
-                title = {
-                    Text("删除卡牌")
-                },
-                text = {
-                    Text("这将删除这个习惯的所有记录，确定吗？")
+                onDismiss = {
+                    isShowDeleteDialog = false
                 }
             )
         }

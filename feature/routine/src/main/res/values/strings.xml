@@ -1,0 +1,7 @@
+<resources>
+    <string name="routine_empty_title">No routine cards yet</string>
+    <string name="routine_empty_subtitle">Tap the + button below to add one</string>
+    <string name="edit_card">Edit Card</string>
+    <string name="delete_card">Delete Card</string>
+    <string name="card_name_placeholder">Give it a name</string>
+</resources>

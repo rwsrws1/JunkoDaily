@@ -76,6 +76,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,6 +91,7 @@ import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
+import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
@@ -205,37 +207,13 @@ fun RoutineScreen(
             .fillMaxSize()
     ) {
         if (isShowDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = {
+            DeleteCardDialog(
+                onConfirm = {
+                    handler(RoutineContract.Intent.DeleteCardById(deleteCardId))
                     isShowDeleteDialog = false
                 },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            handler(RoutineContract.Intent.DeleteCardById(deleteCardId))
-                            isShowDeleteDialog = false
-                        }
-                    ) {
-                        Text("确定")
-                    }
-                },
-                dismissButton = {
-                    Button(
-                        onClick = {
-                            isShowDeleteDialog = false
-                        }
-                    ) {
-                        Text("取消")
-                    }
-                },
-                icon = {
-                    Icon(painter = painterResource(AppIcons.delete), null)
-                },
-                title = {
-                    Text("删除卡牌")
-                },
-                text = {
-                    Text("这将删除这个习惯的所有记录，确定吗？")
+                onDismiss = {
+                    isShowDeleteDialog = false
                 }
             )
         }
@@ -514,12 +492,12 @@ private fun EmptyRoutineContent(
         ) {
             Image(
                 painter = painterResource(R.drawable.empty),
-                contentDescription = "空状态",
+                contentDescription = stringResource(R.string.routine_empty_title),
                 modifier = Modifier.size(if (isLandscape) 140.dp else 220.dp)
             )
             Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 16.dp))
             Text(
-                text = "当前还没有添加日常记录",
+                text = stringResource(R.string.routine_empty_title),
                 style = MaterialTheme.typography.titleMedium.copy(
                     color = OnSurface.copy(alpha = 0.75f)
                 ),
@@ -527,7 +505,7 @@ private fun EmptyRoutineContent(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "可以点击下方加号添加",
+                text = stringResource(R.string.routine_empty_subtitle),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = OnSurface.copy(alpha = 0.5f)
                 ),
@@ -644,11 +622,11 @@ fun CardGrid(
                     containerColor = ContainerLowest
                 ) {
                     DropdownMenuItem(
-                        text = { Text("编辑卡片") },
+                        text = { Text(stringResource(R.string.edit_card)) },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(AppIcons.edit),
-                                contentDescription = "编辑卡片",
+                                contentDescription = stringResource(R.string.edit_card),
                                 tint = OnSurface
                             )
                         },
@@ -660,14 +638,14 @@ fun CardGrid(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "删除卡片",
+                                text = stringResource(R.string.delete_card),
                                 color = MaterialTheme.colorScheme.error
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(AppIcons.delete),
-                                contentDescription = "删除卡片",
+                                contentDescription = stringResource(R.string.delete_card),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         },

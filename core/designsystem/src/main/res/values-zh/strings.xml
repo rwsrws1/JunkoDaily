@@ -1,4 +1,16 @@
 <resources>
     <string name="app_name">学习Compose</string>
     <string name="main_title">标题</string>
+    <string name="app_bar_title">Junko\'s Daily</string>
+    <string name="export_routine_data">导出打卡数据</string>
+    <string name="import_routine_data">导入打卡数据</string>
+    <string name="export_data_success">导出打卡数据成功</string>
+    <string name="export_data_failed">导出失败: %1$s</string>
+    <string name="unknown_error">未知错误</string>
+    <string name="import_data_success">导入打卡数据成功</string>
+    <string name="import_data_failed">导入失败: 文件格式错误或读取异常</string>
+    <string name="delete_card_title">删除卡片</string>
+    <string name="delete_card_message">这将删除这个习惯的所有记录，确定吗？</string>
+    <string name="confirm">确定</string>
+    <string name="cancel">取消</string>
 </resources>

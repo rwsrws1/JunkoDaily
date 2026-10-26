@@ -1,0 +1,4 @@
+<resources>
+    <string name="delete_card">删除卡片</string>
+    <string name="chart_average_format">Avg: %1$.1f</string>
+</resources>

@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +56,7 @@ import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
+import com.junko.junkodaily.feature.chart.R
 import com.junko.junkodaily.feature.chart.composeColor
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -201,12 +203,12 @@ fun YearChartCard(
             ) {
                 Icon(
                     painter = painterResource(AppIcons.delete),
-                    contentDescription = "删除卡牌",
+                    contentDescription = stringResource(R.string.delete_card),
                     tint = MaterialTheme.colorScheme.error
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    text = "删除卡牌",
+                    text = stringResource(R.string.delete_card),
                     style = MaterialTheme.typography.titleMedium.copy(
                         color = MaterialTheme.colorScheme.error
                     )
@@ -277,6 +279,7 @@ fun AnimatedBarChart(
 
     // 计算平均值
     val averageValue = if (data.isNotEmpty()) data.average().toFloat() else 0f
+    val avgLabelText = stringResource(R.string.chart_average_format, averageValue)
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val maxValue = 31f
@@ -358,7 +361,7 @@ fun AnimatedBarChart(
 
             // 当线条展开到一定程度时，绘制右侧/左侧的“均值文字标签”
             if (lineProgress.value > 0.3f) {
-                val avgText = "Avg: %.1f".format(averageValue)
+                val avgText = avgLabelText
                 val avgTextStyle = textStyle.copy(
                     color = color.copy(alpha = 0.9f),
                     fontSize = 10.sp

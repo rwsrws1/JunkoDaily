@@ -1,4 +1,16 @@
 <resources>
     <string name="app_name">LearnCompose</string>
     <string name="main_title">Title</string>
+    <string name="app_bar_title">Junko\'s Daily</string>
+    <string name="export_routine_data">Export Routine Data</string>
+    <string name="import_routine_data">Import Routine Data</string>
+    <string name="export_data_success">Exported routine data successfully</string>
+    <string name="export_data_failed">Export failed: %1$s</string>
+    <string name="unknown_error">Unknown error</string>
+    <string name="import_data_success">Imported routine data successfully</string>
+    <string name="import_data_failed">Import failed: Invalid file format or read error</string>
+    <string name="delete_card_title">Delete Card</string>
+    <string name="delete_card_message">This will delete all records of this routine. Are you sure?</string>
+    <string name="confirm">Confirm</string>
+    <string name="cancel">Cancel</string>
 </resources>
