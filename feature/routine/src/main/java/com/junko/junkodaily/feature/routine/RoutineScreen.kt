@@ -3,6 +3,7 @@ package com.junko.junkodaily.feature.routine
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -561,8 +562,10 @@ fun CardGrid(
         itemsIndexed(items = cardWithLogs, key = { index, item -> item.cardId }) { index, item ->
             var isShowConfetti by remember(item.cardId) { mutableStateOf(false) }
             var isMenuExpanded by remember(item.cardId) { mutableStateOf(false) }
+            var isScratching by remember(item.cardId) { mutableStateOf(false) }
             val onFrontFaceClick = remember(item.cardId) {
                 {
+                    isScratching = true
                     soundManager.playWriteSound()
                     handler(
                         RoutineContract.Intent.UpsertDailyLog(
@@ -576,6 +579,7 @@ fun CardGrid(
             }
             val onBackFaceClick = remember(item.cardId) {
                 {
+                    isScratching = true
                     soundManager.playEraserSound()
                     handler(
                         RoutineContract.Intent.UpsertDailyLog(
@@ -592,12 +596,13 @@ fun CardGrid(
             }
             val animColor by animateColorAsState(
                 targetValue = if (item.isCompleted) item.composeColor else item.composeColor.toCompositeOverSurface(),
-                animationSpec = tween(2000),
+                animationSpec = if (isScratching) tween(if (item.isCompleted) 2000 else 1000) else snap(),
                 finishedListener = {
-                    if (item.isCompleted) {
+                    if (isScratching && item.isCompleted) {
                         isShowConfetti = true
                         soundManager.playCheerSound()
                     }
+                    isScratching = false
                 }
             )
             Box {

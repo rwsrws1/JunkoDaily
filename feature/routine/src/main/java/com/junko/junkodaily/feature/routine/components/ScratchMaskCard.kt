@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -47,35 +48,41 @@ fun ScratchMaskCard(
 ) {
 
     val scope = rememberCoroutineScope()
-    var isAnimating by remember { mutableStateOf(false)  }
+    var isAnimating by remember { mutableStateOf(false) }
     val scratchProgress = remember { Animatable(0f) }
     val layerPaint = remember { Paint() }
     val staticColor = if (isFrontFace) frontFaceColor else backFaceColor
 
-    var freezeFlag by remember { mutableStateOf(true)  }
-    // 动画运行期间冻结“起点颜色(currentColor)”和“终点颜色(nextColor)”
-    val currentColor = remember(freezeFlag) {
-        if (isFrontFace) frontFaceColor else backFaceColor
-    }
-    val nextColor = remember(freezeFlag) {
-        if (isFrontFace) backFaceColor else frontFaceColor
-    }
-    val duration = remember(freezeFlag) {
-        if (isFrontFace) 2000 else 1000
-    }
+    // 使用 rememberUpdatedState 始终获取最新的外部状态与回调，避免编辑或导入数据后持有旧引用
+    val latestIsFrontFace by rememberUpdatedState(isFrontFace)
+    val latestFrontFaceColor by rememberUpdatedState(frontFaceColor)
+    val latestBackFaceColor by rememberUpdatedState(backFaceColor)
+    val latestOnFrontFaceClick by rememberUpdatedState(onFrontFaceClick)
+    val latestOnBackFaceClick by rememberUpdatedState(onBackFaceClick)
+    val latestOnLongClick by rememberUpdatedState(onLongClick)
+
+    // 动画启动瞬间捕获当次刮卡的起点颜色与终点颜色
+    var animCurrentColor by remember { mutableStateOf(staticColor) }
+    var animNextColor by remember { mutableStateOf(staticColor) }
+
     val handleScratch = {
-        scope.launch {
-            if (isAnimating) return@launch
+        if (!isAnimating) {
+            val startFromFront = latestIsFrontFace
+            animCurrentColor = if (startFromFront) latestFrontFaceColor else latestBackFaceColor
+            animNextColor = if (startFromFront) latestBackFaceColor else latestFrontFaceColor
+            val duration = if (startFromFront) 2000 else 1000
             isAnimating = true
-            scratchProgress.snapTo(0f)
-            if (isFrontFace) onFrontFaceClick() else onBackFaceClick()
-            scratchProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = duration, easing = LinearEasing)
-            )
-            scratchProgress.snapTo(0f)
-            isAnimating = false
-            freezeFlag = !freezeFlag
+
+            scope.launch {
+                scratchProgress.snapTo(0f)
+                if (startFromFront) latestOnFrontFaceClick() else latestOnBackFaceClick()
+                scratchProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = duration, easing = LinearEasing)
+                )
+                scratchProgress.snapTo(0f)
+                isAnimating = false
+            }
         }
     }
 
@@ -85,8 +92,8 @@ fun ScratchMaskCard(
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { if (!isAnimating) handleScratch() },
-                onLongClick = onLongClick
+                onClick = { handleScratch() },
+                onLongClick = { latestOnLongClick() }
             ),
         shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.elevatedCardElevation(
@@ -111,14 +118,14 @@ fun ScratchMaskCard(
                 .drawWithContent {
                     if (isAnimating) {
                         // 1. 绘制底层（新颜色）
-                        drawRect(nextColor)
+                        drawRect(animNextColor)
 
                         drawContext.canvas.withSaveLayer(
                             bounds = size.toRect(),
                             paint = layerPaint
                         ) {
 
-                            drawRect(currentColor)
+                            drawRect(animCurrentColor)
 
                             // 3. 计算蛇形刮除路径
                             val w = size.width
