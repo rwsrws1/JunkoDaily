@@ -40,8 +40,6 @@ enum class PresetShape(
     FLOWER("Flower", MaterialShapes.Flower),
     PUFFY("Puffy", MaterialShapes.Puffy),
     PUFFY_DIAMOND("PuffyDiamond", MaterialShapes.PuffyDiamond),
-    //  PIXEL_CIRCLE("PixelCircle", MaterialShapes.PixelCircle),
-//  PIXEL_TRIANGLE("PixelTriangle", MaterialShapes.PixelTriangle),
     BUN("Bun", MaterialShapes.Bun),
     HEART("Heart", MaterialShapes.Heart);
 

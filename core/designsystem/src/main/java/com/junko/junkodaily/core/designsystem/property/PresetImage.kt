@@ -8,6 +8,7 @@ enum class PresetImage(
     @DrawableRes val resId: Int
 ) {
     BRUSH("brush", R.drawable.brush),
+    BICYCLE("bicycle", R.drawable.bicycle),
     RUN("run", R.drawable.run),
     WORK("work", R.drawable.work),
     BEDMAKING("bedmaking", R.drawable.bedmaking),
@@ -24,11 +25,14 @@ enum class PresetImage(
     MEDITATION("mediataion", R.drawable.mediataion),
     NEATEN("neaten", R.drawable.neaten),
     PHOTOGRAPH("photograph", R.drawable.photograph),
+    SKATE("skate", R.drawable.skate),
     SKIPPING("skipping", R.drawable.skipping),
+    SHIT("shit", R.drawable.shit),
     SLEEP("sleep", R.drawable.sleep),
     STUDY("study", R.drawable.study),
     VEGETABLES("vegetables", R.drawable.vegetables),
     WALK("walk", R.drawable.walk),
+    WASH("wash", R.drawable.wash),
     YOGA("yoga", R.drawable.yoga);
 
     companion object {
