@@ -3,6 +3,8 @@ package com.junko.junkodaily.feature.routine.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -11,6 +13,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +41,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonGroupDefaults.connectedButtonCheckedShape
@@ -45,8 +51,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -57,6 +61,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberSliderState
+import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,10 +75,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -82,12 +90,16 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.junko.junkodaily.core.designsystem.PresetColorList
 import com.junko.junkodaily.core.designsystem.PresetFiveRandomColor
 import com.junko.junkodaily.core.designsystem.adjustSaturationAndLightness
+import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
@@ -184,7 +196,23 @@ fun CardPickerDialog(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
+    val focusRequester = remember { FocusRequester() }
+    val textFieldInteractionSource = remember { MutableInteractionSource() }
+    val nameFieldShakeOffset = remember { Animatable(0f) }
     var isTextFieldFocused by remember { mutableStateOf(false) }
+    var wasImeVisible by remember { mutableStateOf(false) }
+    val clearNameFieldFocus = {
+        if (isTextFieldFocused) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+    LaunchedEffect(isImeVisible) {
+        if (wasImeVisible && !isImeVisible && isTextFieldFocused) {
+            focusManager.clearFocus()
+        }
+        wasImeVisible = isImeVisible
+    }
     var isSubmitting by remember { mutableStateOf(false) }
     var guideStep by rememberSaveable { mutableIntStateOf(0) }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
@@ -248,8 +276,14 @@ fun CardPickerDialog(
         PresetImage.fromResName(selectImage)
     }
     val defaultCardName = stringResource(currentPresetImage.nameResId)
-    var textState by rememberSaveable(editingCard?.cardId) {
-        mutableStateOf(editingCard?.cardText?.ifBlank { defaultCardName } ?: defaultCardName)
+    var textFieldValue by rememberSaveable(editingCard?.cardId, stateSaver = TextFieldValue.Saver) {
+        val initialText = editingCard?.cardText?.ifBlank { defaultCardName } ?: defaultCardName
+        mutableStateOf(
+            TextFieldValue(
+                text = initialText,
+                selection = TextRange(initialText.length)
+            )
+        )
     }
     var isCustomText by rememberSaveable(editingCard?.cardId) {
         mutableStateOf(
@@ -262,7 +296,16 @@ fun CardPickerDialog(
 
     LaunchedEffect(defaultCardName) {
         if (!isCustomText) {
-            textState = defaultCardName
+            textFieldValue = TextFieldValue(
+                text = defaultCardName,
+                selection = TextRange(defaultCardName.length)
+            )
+        }
+    }
+
+    LaunchedEffect(pagerState.isScrollInProgress) {
+        if (pagerState.isScrollInProgress) {
+            clearNameFieldFocus()
         }
     }
 
@@ -281,14 +324,22 @@ fun CardPickerDialog(
             modifier = modifier,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.size(4.dp))
-            Card(
+            Column(
                 modifier = Modifier.width(IntrinsicSize.Min),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.inverseSurface
-                )
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Spacer(Modifier.size(4.dp))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { clearNameFieldFocus() })
+                        },
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.inverseSurface
+                    )
+                ) {
                 Column(
                     modifier = Modifier
                         .padding(horizontal = 8.dp),
@@ -324,6 +375,7 @@ fun CardPickerDialog(
                                                 ),
                                             checked = selectedShapeIndex == index,
                                             onCheckedChange = {
+                                                clearNameFieldFocus()
                                                 if (isSelectImage) {
                                                     selectImage =
                                                         PresetImage.allImages[pagerState.currentPage].resName
@@ -387,6 +439,7 @@ fun CardPickerDialog(
                                     ),
                                 checked = selectedColorIndex == index,
                                 onCheckedChange = {
+                                    clearNameFieldFocus()
                                     if (isSelectImage) {
                                         selectImage =
                                             PresetImage.allImages[pagerState.currentPage].resName
@@ -428,6 +481,7 @@ fun CardPickerDialog(
                         modifier = Modifier.onGloballyPositioned { sliderBounds = it.boundsInRoot() },
                         enabled = true,
                         onValueChange = {
+                            clearNameFieldFocus()
                             if (isSelectImage) {
                                 selectImage =
                                     PresetImage.allImages[pagerState.currentPage].resName
@@ -445,22 +499,22 @@ fun CardPickerDialog(
                 }
             }
 
-            Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.size(8.dp))
 
-            Box(
-                Modifier
-                    .fillMaxWidth(0.75f)
-                    .clip(MaterialTheme.shapes.extraLarge)
-                    .background(MaterialTheme.colorScheme.inverseSurface)
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    ButtonPrimary(
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         onClick = {
+                            clearNameFieldFocus()
                             if (isSelectImage) {
                                 selectImage =
                                     PresetImage.allImages[pagerState.currentPage].resName
@@ -468,73 +522,47 @@ fun CardPickerDialog(
                             }
                             colorList = PresetFiveRandomColor
                             shapeList = PresetShape.presetFiveRandomShape
-                        },
-                        Modifier.align(Alignment.CenterVertically),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.surface.copy(0.2f)
-                        )
+                        }
                     ) {
+                        Text(
+                            text = stringResource(R.string.picker_random),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(4.dp))
                         Icon(
-                            painterResource(R.drawable.refresh_24px), null,
+                            painter = painterResource(R.drawable.refresh_24px),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.surface
                         )
                     }
 
-                    BasicTextField(
-                        value = textState,
-                        onValueChange = {
-                            textState = it
-                            isCustomText = it.isNotBlank() && it != defaultCardName
-                            if (showGuide && guideStep == 6) {
-                                guideStep = 7
-                            }
-                        },
+                    ButtonPrimary(
                         modifier = Modifier
-                            .height(30.dp)
                             .weight(1f)
-                            .clip(MaterialTheme.shapes.medium)
-                            .padding(horizontal = 5.dp)
-                            .onGloballyPositioned { nameFieldBounds = it.boundsInRoot() }
-                            .onFocusChanged { focusState ->
-                                isTextFieldFocused = focusState.isFocused
-                                if (focusState.isFocused && showGuide && guideStep == 6) {
-                                    guideStep = 7
-                                }
-                            },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.surface
+                            .onGloballyPositioned { checkBtnBounds = it.boundsInRoot() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
                         ),
-                        cursorBrush = SolidColor(Color.White),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
-                            }
-                        ),
-                        decorationBox = { innerTextField ->
-                            // 使用 Box 配合 Alignment.CenterStart 实现绝对垂直居中
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                if (textState.isEmpty()) {
-                                    // 如果需要占位符（Placeholder），可以在这里写
-                                    Text(
-                                        text = stringResource(R.string.card_name_placeholder),
-                                        color = Color.Gray,
-                                        maxLines = 1
-                                    )
-                                }
-                                innerTextField() // 渲染实际的输入文本和光标
-                            }
-                        },
-                    )
-
-                    IconButton(
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         onClick = {
-                            if (isSubmitting) return@IconButton
+                            if (isSubmitting) return@ButtonPrimary
+                            val finalCardText = textFieldValue.text.trim()
+                            if (finalCardText.isEmpty()) {
+                                scope.launch {
+                                    nameFieldShakeOffset.snapTo(0f)
+                                    val shakeOffsets = listOf(-12f, 12f, -10f, 10f, -6f, 6f, 0f)
+                                    for (offset in shakeOffsets) {
+                                        nameFieldShakeOffset.animateTo(
+                                            targetValue = offset,
+                                            animationSpec = tween(durationMillis = 45)
+                                        )
+                                    }
+                                }
+                                return@ButtonPrimary
+                            }
                             isSubmitting = true
                             val needWaitKeyboardHide = isImeVisible || isTextFieldFocused
                             focusManager.clearFocus(force = true)
@@ -548,7 +576,6 @@ fun CardPickerDialog(
                                         PresetImage.allImages[pagerState.currentPage].resName
                                     isSelectImage = false
                                 }
-                                val finalCardText = textState.ifBlank { defaultCardName }
                                 if (editingCard != null) {
                                     handler(
                                         RoutineContract.Intent.UpdateCard(
@@ -571,83 +598,197 @@ fun CardPickerDialog(
                                 }
                                 onDismiss()
                             }
-                        },
-                        Modifier
-                            .align(Alignment.CenterVertically)
-                            .onGloballyPositioned { checkBtnBounds = it.boundsInRoot() },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.surface.copy(0.2f)
-                        )
+                        }
                     ) {
+                        Text(
+                            text = stringResource(R.string.picker_complete),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(4.dp))
                         Icon(
-                            painterResource(R.drawable.check_24px), null,
+                            painter = painterResource(R.drawable.check_24px),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.surface
                         )
                     }
                 }
+                Spacer(Modifier.size(4.dp))
             }
-            Spacer(Modifier.size(4.dp))
         }
     }
 
     @Composable
     fun ImageArea(modifier: Modifier) {
-        Box(
+        Column(
             modifier = modifier,
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            if (isSelectImage) {
-                ImagePickPage(
-                    modifier = Modifier
+            Box(
+                modifier = (if (adaptiveInfo.isPhoneLandscape()) {
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                } else {
+                    Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f / 0.7f)
-                        .onGloballyPositioned { imageAreaBounds = it.boundsInRoot() },
-                    onImageSelect = {
-                        selectImage = it
-                        isSelectImage = false
-                        val targetPage = PresetImage.allImages.indexOfFirst { img -> img.resName == it }
-                        if (targetPage >= 0 && targetPage != pagerState.currentPage) {
-                            scope.launch { pagerState.scrollToPage(targetPage) }
-                        }
-                        if (showGuide && guideStep <= 2) {
-                            guideStep = 3
-                        }
-                    },
-                    pagerState
-                )
-            } else {
-                ImageAreaCard(
-                    Modifier
-                        .then(
-                            if (adaptiveInfo.isPhoneLandscape()) Modifier.fillMaxHeight(0.8f)
-                            else Modifier.fillMaxWidth(0.7f)
-                        )
-                        .aspectRatio(1 / 1f)
-                        .onGloballyPositioned { imageAreaBounds = it.boundsInRoot() },
-                    targetShape = shapeList[selectedShapeIndex].polygon,
-                    imageColor = animColor,
-                    onImageClick = {
-                        isSelectImage = true
-                        if (showGuide && guideStep == 0) {
-                            guideStep = 1
-                        }
-                    },
-                    selectImage = selectImage
-                )
+                }).onGloballyPositioned { imageAreaBounds = it.boundsInRoot() },
+                contentAlignment = Alignment.Center
+            ) {
+                if (isSelectImage) {
+                    ImagePickPage(
+                        modifier = if (adaptiveInfo.isPhoneLandscape()) {
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f / 0.7f)
+                        } else {
+                            Modifier.fillMaxSize()
+                        },
+                        onImageSelect = {
+                            clearNameFieldFocus()
+                            selectImage = it
+                            isSelectImage = false
+                            val targetPage = PresetImage.allImages.indexOfFirst { img -> img.resName == it }
+                            if (targetPage >= 0 && targetPage != pagerState.currentPage) {
+                                scope.launch { pagerState.scrollToPage(targetPage) }
+                            }
+                            if (showGuide && guideStep <= 2) {
+                                guideStep = 3
+                            }
+                        },
+                        pagerState
+                    )
+                } else {
+                    ImageAreaCard(
+                        Modifier
+                            .fillMaxHeight(if (adaptiveInfo.isPhoneLandscape()) 0.8f else 1f)
+                            .aspectRatio(1f),
+                        targetShape = shapeList[selectedShapeIndex].polygon,
+                        imageColor = animColor,
+                        onImageClick = {
+                            clearNameFieldFocus()
+                            isSelectImage = true
+                            if (showGuide && guideStep == 0) {
+                                guideStep = 1
+                            }
+                        },
+                        selectImage = selectImage
+                    )
+                }
             }
+
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = {
+                    textFieldValue = it
+                    isCustomText = it.text.isNotBlank() && it.text != defaultCardName
+                    if (showGuide && guideStep == 6) {
+                        guideStep = 7
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(32.dp)
+                    .graphicsLayer {
+                        translationX = nameFieldShakeOffset.value.dp.toPx()
+                    }
+                    .clip(MaterialTheme.shapes.medium)
+                    .indication(textFieldInteractionSource, ripple(color = Color.White))
+                    .focusRequester(focusRequester)
+                    .onGloballyPositioned { nameFieldBounds = it.boundsInRoot() }
+                    .onFocusChanged { focusState ->
+                        isTextFieldFocused = focusState.isFocused
+                        if (focusState.isFocused) {
+                            textFieldValue = textFieldValue.copy(
+                                selection = TextRange(textFieldValue.text.length)
+                            )
+                            if (isSelectImage) {
+                                selectImage =
+                                    PresetImage.allImages[pagerState.currentPage].resName
+                                isSelectImage = false
+                            }
+                            if (showGuide && guideStep == 6) {
+                                guideStep = 7
+                            }
+                        }
+                    },
+                interactionSource = textFieldInteractionSource,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                ),
+                cursorBrush = SolidColor(if (isTextFieldFocused) Color.White else Color.Transparent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    }
+                ),
+                decorationBox = { innerTextField ->
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (textFieldValue.text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.card_name_placeholder),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = Color.White.copy(alpha = 0.6f),
+                                    textAlign = TextAlign.Center
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            innerTextField()
+                        }
+                        if (!isTextFieldFocused) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clickable(
+                                        interactionSource = textFieldInteractionSource,
+                                        indication = null,
+                                        onClick = {
+                                            textFieldValue = textFieldValue.copy(
+                                                selection = TextRange(textFieldValue.text.length)
+                                            )
+                                            focusRequester.requestFocus()
+                                            keyboardController?.show()
+                                        }
+                                    )
+                            )
+                        }
+                    }
+                },
+            )
         }
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { clearNameFieldFocus() })
+            }
             .onGloballyPositioned { containerBounds = it.boundsInRoot() }
     ) {
         Surface(
             modifier = Modifier
                 .align(Alignment.Center)
                 .width(if (adaptiveInfo.isPhoneLandscape()) 600.dp else 300.dp)
-                .aspectRatio(if (adaptiveInfo.isPhoneLandscape()) 2.2f / 1f else 1f / 1.5f),
+                .aspectRatio(if (adaptiveInfo.isPhoneLandscape()) 2.2f / 1f else 1f / 1.6f)
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { clearNameFieldFocus() })
+                },
             shape = MaterialTheme.shapes.extraLarge,
             shadowElevation = 12.dp
         ) {
