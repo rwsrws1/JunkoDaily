@@ -24,7 +24,7 @@ enum class PresetImage(
     FITNESS("fitness", R.drawable.fitness, R.string.preset_image_fitness),
     FRUIT("fruit", R.drawable.fruit, R.string.preset_image_fruit),
     MAKEUP("makeup", R.drawable.makeup, R.string.preset_image_makeup),
-    MEDITATION("mediataion", R.drawable.mediataion, R.string.preset_image_mediataion),
+    MEDITATION("mediation", R.drawable.mediataion, R.string.preset_image_mediataion),
     NEATEN("neaten", R.drawable.neaten, R.string.preset_image_neaten),
     PHOTOGRAPH("photograph", R.drawable.photograph, R.string.preset_image_photograph),
     SKATE("skate", R.drawable.skate, R.string.preset_image_skate),
