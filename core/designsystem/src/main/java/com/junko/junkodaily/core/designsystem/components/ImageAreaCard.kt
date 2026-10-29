@@ -193,7 +193,7 @@ fun ImageAreaCard(
                         left = -size.width,
                         top = -size.height, // 允许顶部往上无限延伸绘制
                         right = size.width * 2,
-                        bottom = size.height * 0.5f // 裁剪掉下半部分，交给受控的底层绘制
+                        bottom = size.height * 0.47f // 裁剪掉下半部分，交给受控的底层绘制
                     ) {
                         this@drawWithContent.drawContent()
                     }

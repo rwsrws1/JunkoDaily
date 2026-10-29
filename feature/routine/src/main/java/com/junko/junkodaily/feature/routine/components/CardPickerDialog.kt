@@ -235,11 +235,6 @@ fun CardPickerDialog(
     var selectImage by rememberSaveable(editingCard?.cardId) {
         mutableStateOf(editingCard?.cardImage ?: PresetImage.defaultImage.resName)
     }
-    var textState by rememberSaveable(editingCard?.cardId) {
-        mutableStateOf(editingCard?.cardText ?: "")
-    }
-    val handler = LocalHandler.current
-
     val initialImagePage = remember(editingCard) {
         PresetImage.allImages.indexOfFirst { it.resName == selectImage }.coerceAtLeast(0)
     }
@@ -247,6 +242,29 @@ fun CardPickerDialog(
         initialPage = initialImagePage,
         pageCount = { PresetImage.allImages.size }
     )
+    val currentPresetImage = if (isSelectImage) {
+        PresetImage.allImages[pagerState.currentPage]
+    } else {
+        PresetImage.fromResName(selectImage)
+    }
+    val defaultCardName = stringResource(currentPresetImage.nameResId)
+    var textState by rememberSaveable(editingCard?.cardId) {
+        mutableStateOf(editingCard?.cardText?.ifBlank { defaultCardName } ?: defaultCardName)
+    }
+    var isCustomText by rememberSaveable(editingCard?.cardId) {
+        mutableStateOf(
+            editingCard != null &&
+                editingCard.cardText.isNotBlank() &&
+                editingCard.cardText != defaultCardName
+        )
+    }
+    val handler = LocalHandler.current
+
+    LaunchedEffect(defaultCardName) {
+        if (!isCustomText) {
+            textState = defaultCardName
+        }
+    }
 
     LaunchedEffect(isSelectImage, pagerState.currentPage, guideStep, showGuide) {
         if (showGuide && isSelectImage && guideStep == 1 && pagerState.currentPage != initialImagePage) {
@@ -466,6 +484,7 @@ fun CardPickerDialog(
                         value = textState,
                         onValueChange = {
                             textState = it
+                            isCustomText = it.isNotBlank() && it != defaultCardName
                             if (showGuide && guideStep == 6) {
                                 guideStep = 7
                             }
@@ -529,11 +548,12 @@ fun CardPickerDialog(
                                         PresetImage.allImages[pagerState.currentPage].resName
                                     isSelectImage = false
                                 }
+                                val finalCardText = textState.ifBlank { defaultCardName }
                                 if (editingCard != null) {
                                     handler(
                                         RoutineContract.Intent.UpdateCard(
                                             cardId = editingCard.cardId,
-                                            cardText = textState,
+                                            cardText = finalCardText,
                                             cardColor = targetColor.toArgbLong(),
                                             cardImage = selectImage,
                                             cardShape = shapeList[selectedShapeIndex].shapeName
@@ -542,7 +562,7 @@ fun CardPickerDialog(
                                 } else {
                                     handler(
                                         RoutineContract.Intent.InsertCard(
-                                            cardText = textState,
+                                            cardText = finalCardText,
                                             cardColor = targetColor.toArgbLong(),
                                             cardImage = selectImage,
                                             cardShape = shapeList[selectedShapeIndex].shapeName
@@ -585,6 +605,10 @@ fun CardPickerDialog(
                     onImageSelect = {
                         selectImage = it
                         isSelectImage = false
+                        val targetPage = PresetImage.allImages.indexOfFirst { img -> img.resName == it }
+                        if (targetPage >= 0 && targetPage != pagerState.currentPage) {
+                            scope.launch { pagerState.scrollToPage(targetPage) }
+                        }
                         if (showGuide && guideStep <= 2) {
                             guideStep = 3
                         }
