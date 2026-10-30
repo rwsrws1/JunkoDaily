@@ -72,7 +72,7 @@ fun MonthChartCard(
         onClick = {
             onChartClick()
         },
-        modifier = modifier.aspectRatio(1f / 1.2f),
+        modifier = modifier.aspectRatio(1f / 1.3f),
         colors = CardDefaults.cardColors(
             containerColor = ContainerLowest
         ),

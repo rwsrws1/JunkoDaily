@@ -199,6 +199,7 @@ fun CardPickerDialog(
     val focusRequester = remember { FocusRequester() }
     val textFieldInteractionSource = remember { MutableInteractionSource() }
     val nameFieldShakeOffset = remember { Animatable(0f) }
+    val randomIconRotation = remember { Animatable(0f) }
     var isTextFieldFocused by remember { mutableStateOf(false) }
     var wasImeVisible by remember { mutableStateOf(false) }
     val clearNameFieldFocus = {
@@ -522,6 +523,12 @@ fun CardPickerDialog(
                             }
                             colorList = PresetFiveRandomColor
                             shapeList = PresetShape.presetFiveRandomShape
+                            scope.launch {
+                                randomIconRotation.animateTo(
+                                    targetValue = randomIconRotation.targetValue + 360f,
+                                    animationSpec = tween(durationMillis = 400)
+                                )
+                            }
                         }
                     ) {
                         Text(
@@ -533,7 +540,11 @@ fun CardPickerDialog(
                         Icon(
                             painter = painterResource(R.drawable.refresh_24px),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier
+                                .size(18.dp)
+                                .graphicsLayer {
+                                    rotationZ = randomIconRotation.value
+                                },
                             tint = MaterialTheme.colorScheme.surface
                         )
                     }
