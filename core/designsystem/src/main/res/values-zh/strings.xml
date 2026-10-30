@@ -48,4 +48,6 @@
     <string name="preset_image_out">散步</string>
     <string name="preset_image_sing">唱歌</string>
     <string name="preset_image_swim">游泳</string>
+    <string name="preset_image_category_daily">日常</string>
+    <string name="preset_image_category_sport">运动</string>
 </resources>

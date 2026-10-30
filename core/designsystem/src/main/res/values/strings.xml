@@ -48,4 +48,6 @@
     <string name="preset_image_out">Walking</string>
     <string name="preset_image_sing">Singing</string>
     <string name="preset_image_swim">Swimming</string>
+    <string name="preset_image_category_daily">Daily</string>
+    <string name="preset_image_category_sport">Sports</string>
 </resources>

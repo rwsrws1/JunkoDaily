@@ -1,14 +1,22 @@
 package com.junko.junkodaily.feature.routine.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.PagerState
@@ -16,26 +24,32 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
-import androidx.graphics.shapes.RoundedPolygon
 import com.junko.junkodaily.core.designsystem.property.PresetImage
-import com.junko.junkodaily.feature.routine.R
+import com.junko.junkodaily.core.designsystem.property.PresetImageCategory
 import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -55,13 +69,14 @@ fun ImagePickPage(
     )
 
     var selectImage by remember { mutableStateOf("brush") }
+    val images = PresetImage.allImages
 
-    Box(
-        modifier = modifier
-    ) {
+    Column(modifier = modifier) {
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             // 给左右留出内边距，让相邻卡片可见
             contentPadding = PaddingValues(horizontal = 80.dp),
             pageSpacing = 0.dp,
@@ -114,14 +129,14 @@ fun ImagePickPage(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painterResource(PresetImage.allImages[page].resId),
+                        painterResource(images[page].resId),
                         null,
                         Modifier
                             .fillMaxHeight()
                             .aspectRatio(1f / 1f)
                             .clickable(
                                 onClick = {
-                                    selectImage = PresetImage.allImages[page].resName
+                                    selectImage = images[page].resName
                                     onImageSelect(selectImage)
                                 },
                                 indication = null,
@@ -132,12 +147,64 @@ fun ImagePickPage(
                 }
             }
         }
+        ImageCategoryOptions(
+            pagerState = pagerState,
+            images = images
+        )
+    }
+}
+
+@Composable
+private fun ImageCategoryOptions(
+    pagerState: PagerState,
+    images: List<PresetImage>
+) {
+    val scope = rememberCoroutineScope()
+    val focusedPage = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+        .roundToInt()
+        .coerceIn(0, images.lastIndex)
+    val selectedCategory = images[focusedPage].category
+    val activeColor = MaterialTheme.colorScheme.inverseSurface
+    val inactiveColor = activeColor.copy(alpha = 0.4f)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.Start),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PresetImageCategory.entries.forEach { category ->
+            val selected = category == selectedCategory
+            val color by animateColorAsState(
+                targetValue = if (selected) activeColor else inactiveColor,
+                label = "imageCategoryColor"
+            )
+            Text(
+                text = stringResource(category.labelResId),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable {
+                        val targetPage = PresetImage.startPageOf(category)
+                        scope.launch { pagerState.animateScrollToPage(targetPage) }
+                    }
+                    .padding(horizontal = 2.dp, vertical = 4.dp),
+                color = color,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+            )
+        }
     }
 }
 
 @Preview
 @Composable
 private fun Preview() {
-    val pagerState = rememberPagerState(pageCount = { 23 })
-    ImagePickPage(pagerState = pagerState)
+    val pagerState = rememberPagerState(pageCount = { PresetImage.allImages.size })
+    ImagePickPage(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(240.dp),
+        pagerState = pagerState
+    )
 }
