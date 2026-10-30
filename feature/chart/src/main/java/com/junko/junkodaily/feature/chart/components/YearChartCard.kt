@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,10 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -33,12 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -46,19 +48,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
-import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
+import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.feature.chart.R
 import com.junko.junkodaily.feature.chart.composeColor
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -75,6 +79,20 @@ fun YearChartCard(
     val cardShape = PresetShape.fromName(cardAndLog.card.cardShape).polygon
     val cardText = cardAndLog.card.cardText
     val cardImage = cardAndLog.card.cardImage
+
+    val today = remember { LocalDate.now() }
+    val elapsedMonth = if (currentYear == today.year) today.monthValue else completedMonthDays.size
+    val firstCheckInIndex = completedMonthDays.indexOfFirst { it > 0f }
+    val monthCount = if (firstCheckInIndex >= 0) {
+        (elapsedMonth - (firstCheckInIndex + 1) + 1).coerceAtLeast(1)
+    } else {
+        0
+    }
+    val averageValue = if (completedMonthDays.isNotEmpty() && monthCount > 0) {
+        completedMonthDays.sum() / monthCount
+    } else {
+        0f
+    }
 
     @Composable
     fun ImageArea() {
@@ -142,12 +160,6 @@ fun YearChartCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Spacer(Modifier.size(16.dp))
-                    Text(
-                        text = "$currentYear",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.weight(1f))
                     Box(
                         Modifier
                             .size(15.dp)
@@ -155,15 +167,34 @@ fun YearChartCard(
                             .background(cardColor)
                     )
                     Spacer(Modifier.size(8.dp))
-                    Box {
-                        Text(text = "mmm", modifier = Modifier.alpha(0f))
-                        Text(
-                            text = "${completedMonthDays.sum().toInt()}",
-                            maxLines = 1,
-                            textAlign = TextAlign.End
+                    Text(
+                        text = "${completedMonthDays.sum().toInt()}",
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.size(16.dp))
+                    Canvas(
+                        modifier = Modifier
+                            .width(15.dp)
+                            .height(15.dp)
+                    ) {
+                        val strokeWidth = 1.5.dp.toPx()
+                        val dashPathEffect = PathEffect.dashPathEffect(
+                            intervals = floatArrayOf(5.dp.toPx(), 5.dp.toPx()),
+                            phase = 0f
+                        )
+                        drawLine(
+                            color = cardColor.copy(alpha = 0.7f),
+                            start = Offset(0f, size.height / 2f),
+                            end = Offset(size.width, size.height / 2f),
+                            strokeWidth = strokeWidth,
+                            pathEffect = dashPathEffect
                         )
                     }
                     Spacer(Modifier.size(8.dp))
+                    Text(
+                        text = String.format(Locale.US, "%.1f", averageValue),
+                        maxLines = 1,
+                    )
                 }
                 Spacer(Modifier.size(8.dp))
                 Box(
@@ -174,6 +205,7 @@ fun YearChartCard(
                     AnimatedBarChart(
                         data = completedMonthDays,
                         color = cardAndLog.card.composeColor,
+                        averageValue = averageValue,
                         currentYear = currentYear
                     )
                 }
@@ -184,37 +216,145 @@ fun YearChartCard(
 
     @Composable
     fun OptionArea() {
+        val oneYearAgo = remember(today) { today.minusYears(1) }
+        val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+        val recentYearLogs = remember(cardAndLog.logs, oneYearAgo) {
+            cardAndLog.logs.asSequence()
+                .filter { it.isCompleted && it.recordDate != null && !it.recordDate!!.isBefore(oneYearAgo) }
+                .sortedWith(
+                    compareByDescending<RoutineDailyLog> { it.recordDate }
+                        .thenByDescending { it.completedAt }
+                )
+                .toList()
+        }
+
         Card(
-            onClick = onDeleteClick,
             modifier = Modifier
                 .then(
-                    if (adaptiveInfo.isPhoneLandscape()) Modifier.width(140.dp).height(44.dp)
-                    else Modifier.fillMaxWidth(0.9f).height(52.dp)
+                    if (adaptiveInfo.isPhoneLandscape()) {
+                        Modifier.width(160.dp).fillMaxHeight(0.9f)
+                    } else {
+                        Modifier.fillMaxWidth(0.9f).fillMaxHeight().padding(bottom = 16.dp)
+                    }
                 ),
             colors = CardDefaults.cardColors(
                 containerColor = ContainerLowest
             ),
             shape = MaterialTheme.shapes.large
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(AppIcons.delete),
-                    contentDescription = stringResource(R.string.delete_card),
-                    tint = MaterialTheme.colorScheme.error
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    text = stringResource(R.string.delete_card),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        color = MaterialTheme.colorScheme.error
+            if (recentYearLogs.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.no_checkin_record),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = OnSurface
+                        ),
+                        textAlign = TextAlign.Center
                     )
-                )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    itemsIndexed(
+                        items = recentYearLogs,
+                        key = { _, log -> "${log.cardId}_${log.recordDate}" }
+                    ) { index, log ->
+                        val recordDate = log.recordDate!!
+                        val timeText = remember(log.completedAt) {
+                            log.completedAt
+                                ?.atZone(ZoneId.systemDefault())
+                                ?.format(timeFormatter)
+                                ?: "--:--"
+                        }
+
+                        val isFirst = index == 0
+                        val isLast = index == recentYearLogs.lastIndex
+                        val lineColor = cardColor.copy(alpha = 0.6f)
+
+                        Box(
+                            modifier = Modifier
+                                .drawBehind {
+                                    val lineX = 15.dp.toPx() / 2f
+                                    val centerY = size.height / 2f
+                                    val strokeWidth = 2.dp.toPx()
+                                    if (!isFirst) {
+                                        drawLine(
+                                            color = lineColor,
+                                            start = Offset(lineX, 0f),
+                                            end = Offset(lineX, centerY),
+                                            strokeWidth = strokeWidth
+                                        )
+                                    }
+                                    if (!isLast) {
+                                        drawLine(
+                                            color = lineColor,
+                                            start = Offset(lineX, centerY),
+                                            end = Offset(lineX, size.height),
+                                            strokeWidth = strokeWidth
+                                        )
+                                    }
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(15.dp)
+                                        .clip(cardShape.toShape())
+                                        .background(cardColor)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "00-00",
+                                        modifier = Modifier.alpha(0f),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.checkin_month_day_format,
+                                            recordDate.monthValue,
+                                            recordDate.dayOfMonth
+                                        ),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            color = OnSurface,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "00:00",
+                                        modifier = Modifier.alpha(0f),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                    Text(
+                                        text = timeText,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            color = OnSurface,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -225,26 +365,19 @@ fun YearChartCard(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                ImageArea()
-                OptionArea()
-            }
+            ImageArea()
             ChartArea()
+            OptionArea()
         }
     } else {
         Column(
             Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ImageArea()
             ChartArea()
             OptionArea()
-            Spacer(Modifier.size(70.dp))
         }
     }
 }
@@ -253,6 +386,7 @@ fun YearChartCard(
 fun AnimatedBarChart(
     data: List<Float>,
     color: Color,
+    averageValue: Float = 0f,
     currentYear: Int = LocalDate.now().year,
 ) {
     val textMeasurer = rememberTextMeasurer()
@@ -279,12 +413,6 @@ fun AnimatedBarChart(
             animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
         )
     }
-
-    // 计算平均值（今年以当前经过的月份数为分母）
-    val today = remember { LocalDate.now() }
-    val monthCount = if (currentYear == today.year) today.monthValue else data.size
-    val averageValue = if (data.isNotEmpty() && monthCount > 0) data.sum() / monthCount else 0f
-    val avgLabelText = stringResource(R.string.chart_average_format, averageValue)
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val maxValue = 31f
@@ -363,27 +491,6 @@ fun AnimatedBarChart(
                 strokeWidth = strokeWidth,
                 pathEffect = dashPathEffect
             )
-
-            // 当线条展开到一定程度时，绘制右侧/左侧的“均值文字标签”
-            if (lineProgress.value > 0.3f) {
-                val avgText = avgLabelText
-                val avgTextStyle = textStyle.copy(
-                    color = color.copy(alpha = 0.9f),
-                    fontSize = 10.sp
-                )
-                val avgLayoutResult = textMeasurer.measure(avgText, avgTextStyle)
-
-                // 将文字靠右对齐放置在虚线上方
-                val avgTextX = size.width - avgLayoutResult.size.width - 4.dp.toPx()
-                val avgTextY = avgY - avgLayoutResult.size.height - 2.dp.toPx()
-
-                drawText(
-                    textMeasurer = textMeasurer,
-                    text = avgText,
-                    style = avgTextStyle,
-                    topLeft = Offset(avgTextX, avgTextY),
-                )
-            }
         }
     }
 }
