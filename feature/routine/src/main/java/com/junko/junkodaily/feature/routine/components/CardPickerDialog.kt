@@ -502,8 +502,8 @@ fun CardPickerDialog(
                 Spacer(Modifier.size(8.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ButtonPrimary(
@@ -626,6 +626,98 @@ fun CardPickerDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = {
+                    textFieldValue = it
+                    isCustomText = it.text.isNotBlank() && it.text != defaultCardName
+                    if (showGuide && guideStep == 6) {
+                        guideStep = 7
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(32.dp)
+                    .graphicsLayer {
+                        translationX = nameFieldShakeOffset.value.dp.toPx()
+                    }
+                    .clip(MaterialTheme.shapes.medium)
+                    .indication(textFieldInteractionSource, ripple(color = Color.White))
+                    .focusRequester(focusRequester)
+                    .onGloballyPositioned { nameFieldBounds = it.boundsInRoot() }
+                    .onFocusChanged { focusState ->
+                        isTextFieldFocused = focusState.isFocused
+                        if (focusState.isFocused) {
+                            textFieldValue = textFieldValue.copy(
+                                selection = TextRange(textFieldValue.text.length)
+                            )
+                            if (isSelectImage) {
+                                selectImage =
+                                    PresetImage.allImages[pagerState.currentPage].resName
+                                isSelectImage = false
+                            }
+                            if (showGuide && guideStep == 6) {
+                                guideStep = 7
+                            }
+                        }
+                    },
+                interactionSource = textFieldInteractionSource,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleLarge.copy(
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    textAlign = TextAlign.Center
+                ),
+                cursorBrush = SolidColor(if (isTextFieldFocused) Color.White else Color.Transparent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    }
+                ),
+                decorationBox = { innerTextField ->
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (textFieldValue.text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.card_name_placeholder),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = Color.White.copy(alpha = 0.6f),
+                                    textAlign = TextAlign.Center
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            innerTextField()
+                        }
+                        if (!isTextFieldFocused) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clickable(
+                                        interactionSource = textFieldInteractionSource,
+                                        indication = null,
+                                        onClick = {
+                                            textFieldValue = textFieldValue.copy(
+                                                selection = TextRange(textFieldValue.text.length)
+                                            )
+                                            focusRequester.requestFocus()
+                                            keyboardController?.show()
+                                        }
+                                    )
+                            )
+                        }
+                    }
+                },
+            )
+
             Box(
                 modifier = (if (adaptiveInfo.isPhoneLandscape()) {
                     Modifier
@@ -679,97 +771,6 @@ fun CardPickerDialog(
                     )
                 }
             }
-
-            BasicTextField(
-                value = textFieldValue,
-                onValueChange = {
-                    textFieldValue = it
-                    isCustomText = it.text.isNotBlank() && it.text != defaultCardName
-                    if (showGuide && guideStep == 6) {
-                        guideStep = 7
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(32.dp)
-                    .graphicsLayer {
-                        translationX = nameFieldShakeOffset.value.dp.toPx()
-                    }
-                    .clip(MaterialTheme.shapes.medium)
-                    .indication(textFieldInteractionSource, ripple(color = Color.White))
-                    .focusRequester(focusRequester)
-                    .onGloballyPositioned { nameFieldBounds = it.boundsInRoot() }
-                    .onFocusChanged { focusState ->
-                        isTextFieldFocused = focusState.isFocused
-                        if (focusState.isFocused) {
-                            textFieldValue = textFieldValue.copy(
-                                selection = TextRange(textFieldValue.text.length)
-                            )
-                            if (isSelectImage) {
-                                selectImage =
-                                    PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
-                            }
-                            if (showGuide && guideStep == 6) {
-                                guideStep = 7
-                            }
-                        }
-                    },
-                interactionSource = textFieldInteractionSource,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.titleLarge.copy(
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                ),
-                cursorBrush = SolidColor(if (isTextFieldFocused) Color.White else Color.Transparent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                    }
-                ),
-                decorationBox = { innerTextField ->
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (textFieldValue.text.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.card_name_placeholder),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    color = Color.White.copy(alpha = 0.6f),
-                                    textAlign = TextAlign.Center
-                                ),
-                                maxLines = 1
-                            )
-                        }
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            innerTextField()
-                        }
-                        if (!isTextFieldFocused) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clickable(
-                                        interactionSource = textFieldInteractionSource,
-                                        indication = null,
-                                        onClick = {
-                                            textFieldValue = textFieldValue.copy(
-                                                selection = TextRange(textFieldValue.text.length)
-                                            )
-                                            focusRequester.requestFocus()
-                                            keyboardController?.show()
-                                        }
-                                    )
-                            )
-                        }
-                    }
-                },
-            )
         }
     }
 
