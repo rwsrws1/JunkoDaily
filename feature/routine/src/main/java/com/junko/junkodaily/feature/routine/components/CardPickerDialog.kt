@@ -717,7 +717,7 @@ fun CardPickerDialog(
                     },
                 interactionSource = textFieldInteractionSource,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.titleMedium.copy(
+                textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = Color.White,
                     textAlign = TextAlign.Center
                 ),

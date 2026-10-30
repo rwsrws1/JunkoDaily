@@ -37,7 +37,7 @@ enum class PresetImage(
     WASH("wash", R.drawable.wash, R.string.preset_image_wash),
     YOGA("yoga", R.drawable.yoga, R.string.preset_image_yoga),
     BADMINTON("badminton", R.drawable.badminton, R.string.preset_image_badminton),
-    COMPUTER("computer", R.drawable.computer, R.string.preset_image_computer),
+    GAMING("gaming", R.drawable.gaming, R.string.preset_image_gaming),
     GUITAR("guitar", R.drawable.guitar, R.string.preset_image_guitar),
     LISTEN("listen", R.drawable.listen, R.string.preset_image_listen),
     OUT("out", R.drawable.out, R.string.preset_image_out),
