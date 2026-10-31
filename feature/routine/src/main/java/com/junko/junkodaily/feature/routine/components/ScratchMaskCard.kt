@@ -12,6 +12,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,13 +38,16 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ScratchMaskCard(
+    modifier: Modifier = Modifier,
     aspectRatio: Float = 2f / 3f,
     frontFaceColor: Color = Color.Unspecified,
     backFaceColor: Color = Color.Unspecified,
     onFrontFaceClick: () -> Unit = {},
     onBackFaceClick: () -> Unit = {},
+    onCompletedCardClick: () -> Unit = {},
     onLongClick: () -> Unit = {},
     isFrontFace: Boolean = true,
+    uncheckTrigger: Int = 0,
     content: @Composable () -> Unit = {}
 ) {
 
@@ -59,15 +63,15 @@ fun ScratchMaskCard(
     val latestBackFaceColor by rememberUpdatedState(backFaceColor)
     val latestOnFrontFaceClick by rememberUpdatedState(onFrontFaceClick)
     val latestOnBackFaceClick by rememberUpdatedState(onBackFaceClick)
+    val latestOnCompletedCardClick by rememberUpdatedState(onCompletedCardClick)
     val latestOnLongClick by rememberUpdatedState(onLongClick)
 
     // 动画启动瞬间捕获当次刮卡的起点颜色与终点颜色
     var animCurrentColor by remember { mutableStateOf(staticColor) }
     var animNextColor by remember { mutableStateOf(staticColor) }
 
-    val handleScratch = {
+    val startScratchAnimation: (Boolean) -> Unit = { startFromFront ->
         if (!isAnimating) {
-            val startFromFront = latestIsFrontFace
             animCurrentColor = if (startFromFront) latestFrontFaceColor else latestBackFaceColor
             animNextColor = if (startFromFront) latestBackFaceColor else latestFrontFaceColor
             val duration = if (startFromFront) 2000 else 1000
@@ -86,13 +90,27 @@ fun ScratchMaskCard(
         }
     }
 
+    LaunchedEffect(uncheckTrigger) {
+        if (uncheckTrigger > 0 && !isAnimating) {
+            startScratchAnimation(false)
+        }
+    }
+
     Card(
-        modifier = Modifier
+        modifier = modifier
             .aspectRatio(aspectRatio)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { handleScratch() },
+                onClick = {
+                    if (!isAnimating) {
+                        if (latestIsFrontFace) {
+                            startScratchAnimation(true)
+                        } else {
+                            latestOnCompletedCardClick()
+                        }
+                    }
+                },
                 onLongClick = { latestOnLongClick() }
             ),
         shape = MaterialTheme.shapes.large,

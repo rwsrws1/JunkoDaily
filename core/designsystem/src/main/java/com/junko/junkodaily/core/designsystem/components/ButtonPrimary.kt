@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -32,6 +33,7 @@ fun ButtonPrimary(
     modifier: Modifier = Modifier,
     isPressOnClick: Boolean = false,
     isEnabled: Boolean = true,
+    shape: Shape = ButtonDefaults.shape,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     onClick: () -> Unit = {},
@@ -101,6 +103,7 @@ fun ButtonPrimary(
                 scaleX = scale.value,
                 scaleY = scale.value
             ),
+        shape = shape,
         interactionSource = interactionSource,
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 10.dp,  // 默认静止时的阴影高度

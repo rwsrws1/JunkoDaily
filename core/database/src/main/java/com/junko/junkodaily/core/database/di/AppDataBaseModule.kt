@@ -2,6 +2,8 @@ package com.junko.junkodaily.core.database.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.junko.junkodaily.core.database.AppDatabase
 import com.junko.junkodaily.core.database.UserDataDao
 import dagger.Module
@@ -15,6 +17,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppDataBaseModule {
 
+    private val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `routine_daily_log` ADD COLUMN `noteText` TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE `routine_daily_log` ADD COLUMN `noteImage` TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE `routine_daily_log` ADD COLUMN `checkInCount` INTEGER NOT NULL DEFAULT 1")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAppDatabase(
@@ -24,7 +34,9 @@ object AppDataBaseModule {
             context.applicationContext,
             AppDatabase::class.java,
             "mydaily_database"
-        ).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @Provides

@@ -199,7 +199,6 @@ fun CardPickerDialog(
     val focusRequester = remember { FocusRequester() }
     val textFieldInteractionSource = remember { MutableInteractionSource() }
     val nameFieldShakeOffset = remember { Animatable(0f) }
-    val randomIconRotation = remember { Animatable(0f) }
     var isTextFieldFocused by remember { mutableStateOf(false) }
     var wasImeVisible by remember { mutableStateOf(false) }
     val clearNameFieldFocus = {
@@ -494,7 +493,11 @@ fun CardPickerDialog(
                             }
                         },
                         onValueChangeFinished = null,
-                        colors = SliderDefaults.colors(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = animColor,
+                            activeTrackColor = animColor,
+                            inactiveTrackColor = animColor.copy(alpha = 0.24f)
+                        ),
                         interactionSource = remember { MutableInteractionSource() })
                     Spacer(Modifier.size(8.dp))
                 }
@@ -523,29 +526,12 @@ fun CardPickerDialog(
                             }
                             colorList = PresetFiveRandomColor
                             shapeList = PresetShape.presetFiveRandomShape
-                            scope.launch {
-                                randomIconRotation.animateTo(
-                                    targetValue = randomIconRotation.targetValue + 360f,
-                                    animationSpec = tween(durationMillis = 400)
-                                )
-                            }
                         }
                     ) {
                         Text(
                             text = stringResource(R.string.picker_random),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            painter = painterResource(R.drawable.refresh_24px),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .graphicsLayer {
-                                    rotationZ = randomIconRotation.value
-                                },
-                            tint = MaterialTheme.colorScheme.surface
                         )
                     }
 

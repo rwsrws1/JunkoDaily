@@ -75,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLocale
@@ -103,6 +104,7 @@ import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
 import com.junko.junkodaily.core.model.RoutineCardWithLog
+import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
 import com.junko.junkodaily.feature.routine.components.FullscreenCustomOverlay
 import com.junko.junkodaily.feature.routine.components.ScratchMaskCard
@@ -158,6 +160,9 @@ fun RoutineScreen(
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
     var isAnyCardMenuOpen by remember { mutableStateOf(false) }
+    var activeBackCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
+    var activeBackCardDate by remember { mutableStateOf(LocalDate.now()) }
+    var activeBackCardOriginBounds by remember { mutableStateOf(Rect.Zero) }
 
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var dateBtnBounds by remember { mutableStateOf(Rect.Zero) }
@@ -487,6 +492,12 @@ fun RoutineScreen(
                                 CardGrid(
                                     cardWithLogs = cardWithLogsForThisPage,
                                     currentDate = pageDate,
+                                    activeBackCardId = if (activeBackCardDate == pageDate) activeBackCard?.cardId else null,
+                                    onCompletedCardClick = { card, date, bounds ->
+                                        activeBackCard = card
+                                        activeBackCardDate = date
+                                        activeBackCardOriginBounds = bounds
+                                    },
                                     onEditClick = { card ->
                                         editingCard = card
                                         isShowCardPicker = true
@@ -515,7 +526,7 @@ fun RoutineScreen(
 
         val usage = uiState.usageData
         val canShowOnboarding = hasCards && usage.hasAddedFirstCard &&
-            !isShowCardPicker && !isShowBackupDialog && !isShowDeleteDialog && !isAnyCardMenuOpen
+            !isShowCardPicker && !isShowBackupDialog && !isShowDeleteDialog && !isAnyCardMenuOpen && activeBackCard == null
 
         if (canShowOnboarding) {
             when {
@@ -610,6 +621,21 @@ fun RoutineScreen(
             onImportData = onImportData
         )
 
+        val latestActiveBackCard = remember(activeBackCard, activeBackCardDate, uiState.cardWithLogsMap) {
+            val target = activeBackCard ?: return@remember null
+            uiState.cardWithLogsMap[activeBackCardDate]?.find { it.cardId == target.cardId } ?: target
+        }
+
+        CardBackNoteOverlay(
+            activeCard = latestActiveBackCard,
+            recordDate = activeBackCardDate,
+            originBounds = activeBackCardOriginBounds,
+            containerBounds = containerBounds,
+            onDismiss = {
+                activeBackCard = null
+            }
+        )
+
     }
 }
 
@@ -659,6 +685,8 @@ private fun EmptyRoutineContent(
 fun CardGrid(
     cardWithLogs: List<RoutineCardWithLog>,
     currentDate: LocalDate,
+    activeBackCardId: Long? = null,
+    onCompletedCardClick: (RoutineCardWithLog, LocalDate, Rect) -> Unit = { _, _, _ -> },
     onEditClick: (RoutineCardWithLog) -> Unit = {},
     onDeleteClick: (Long) -> Unit = {},
     onFirstCardPositioned: (Rect) -> Unit = {},
@@ -683,16 +711,22 @@ fun CardGrid(
             var isShowConfetti by remember(item.cardId) { mutableStateOf(false) }
             var isMenuExpanded by remember(item.cardId) { mutableStateOf(false) }
             var isScratching by remember(item.cardId) { mutableStateOf(false) }
+            var uncheckTrigger by remember(item.cardId) { mutableIntStateOf(0) }
+            var cardBounds by remember(item.cardId) { mutableStateOf(Rect.Zero) }
+            val latestItem by rememberUpdatedState(item)
             val onFrontFaceClick = remember(item.cardId) {
                 {
                     isScratching = true
                     soundManager.playWriteSound()
                     handler(
                         RoutineContract.Intent.UpsertDailyLog(
-                            cardId = item.cardId,
+                            cardId = latestItem.cardId,
                             recordDate = currentDate,
                             isCompleted = true,
-                            completedAt = currentInstant
+                            completedAt = currentInstant,
+                            noteText = latestItem.noteText,
+                            noteImage = latestItem.noteImage,
+                            checkInCount = latestItem.checkInCount.coerceAtLeast(1)
                         )
                     )
                 }
@@ -703,10 +737,13 @@ fun CardGrid(
                     soundManager.playEraserSound()
                     handler(
                         RoutineContract.Intent.UpsertDailyLog(
-                            cardId = item.cardId,
+                            cardId = latestItem.cardId,
                             recordDate = currentDate,
                             isCompleted = false,
-                            completedAt = currentInstant
+                            completedAt = currentInstant,
+                            noteText = latestItem.noteText,
+                            noteImage = latestItem.noteImage,
+                            checkInCount = latestItem.checkInCount.coerceAtLeast(1)
                         )
                     )
                 }
@@ -726,17 +763,25 @@ fun CardGrid(
                 }
             )
             Box(
-                modifier = if (index == 0) {
-                    Modifier.onGloballyPositioned { onFirstCardPositioned(it.boundsInRoot()) }
-                } else {
-                    Modifier
+                modifier = Modifier.onGloballyPositioned {
+                    val bounds = it.boundsInRoot()
+                    cardBounds = bounds
+                    if (index == 0) {
+                        onFirstCardPositioned(bounds)
+                    }
                 }
             ) {
                 ScratchMaskCard(
+                    modifier = Modifier.graphicsLayer {
+                        alpha = if (activeBackCardId == item.cardId) 0f else 1f
+                    },
                     frontFaceColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     backFaceColor = item.composeColor.toCompositeOverSurface(),
                     onFrontFaceClick = onFrontFaceClick,
                     onBackFaceClick = onBackFaceClick,
+                    onCompletedCardClick = {
+                        onCompletedCardClick(latestItem, currentDate, cardBounds)
+                    },
                     onLongClick = {
                         isMenuExpanded = true
                         onMenuExpandedChange(true)
@@ -744,7 +789,8 @@ fun CardGrid(
                             handler(RoutineContract.Intent.DismissLongPressCardHint)
                         }
                     },
-                    isFrontFace = !item.isCompleted
+                    isFrontFace = !item.isCompleted,
+                    uncheckTrigger = uncheckTrigger
                 ) {
                     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Spacer(Modifier.weight(2f))
@@ -778,6 +824,23 @@ fun CardGrid(
                     shape = MaterialTheme.shapes.large,
                     containerColor = ContainerLowest
                 ) {
+                    if (item.isCompleted) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.cancel_check_in)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.refresh_24px),
+                                    contentDescription = stringResource(R.string.cancel_check_in),
+                                    tint = OnSurface
+                                )
+                            },
+                            onClick = {
+                                isMenuExpanded = false
+                                onMenuExpandedChange(false)
+                                uncheckTrigger++
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.edit_card)) },
                         leadingIcon = {

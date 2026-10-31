@@ -8,4 +8,7 @@ data class RoutineDailyLog(
     val recordDate: LocalDate? = LocalDate.now(),
     val isCompleted: Boolean = false,
     val completedAt: Instant? = Instant.now(),
+    val noteText: String = "",
+    val noteImage: String = "",
+    val checkInCount: Int = 1,
 )

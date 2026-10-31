@@ -34,6 +34,9 @@ class RoutineContract {
             val recordDate: LocalDate,
             val isCompleted: Boolean = false,
             val completedAt: Instant,
+            val noteText: String = "",
+            val noteImage: String = "",
+            val checkInCount: Int = 1,
         ) : Intent
         data object DismissCheckInCardHint : Intent
         data object DismissChartButtonHint : Intent

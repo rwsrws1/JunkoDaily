@@ -1,5 +1,6 @@
 package com.junko.junkodaily.core.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -25,6 +26,12 @@ data class RoutineDailyLogEntity(
     val recordDate: LocalDate,
     val isCompleted: Boolean,
     val completedAt: Instant,
+    @ColumnInfo(defaultValue = "")
+    val noteText: String = "",
+    @ColumnInfo(defaultValue = "")
+    val noteImage: String = "",
+    @ColumnInfo(defaultValue = "1")
+    val checkInCount: Int = 1,
 )
 
 fun RoutineDailyLogEntity.asRoutineDailyLog() = RoutineDailyLog(
@@ -32,6 +39,9 @@ fun RoutineDailyLogEntity.asRoutineDailyLog() = RoutineDailyLog(
     recordDate = recordDate,
     isCompleted = isCompleted,
     completedAt = completedAt,
+    noteText = noteText,
+    noteImage = noteImage,
+    checkInCount = checkInCount,
 )
 
 fun RoutineDailyLog.asRoutineDailyLogEntity() = RoutineDailyLogEntity(
@@ -39,4 +49,7 @@ fun RoutineDailyLog.asRoutineDailyLogEntity() = RoutineDailyLogEntity(
     recordDate = recordDate ?: LocalDate.now(),
     isCompleted = isCompleted,
     completedAt = completedAt ?: Instant.now(),
+    noteText = noteText,
+    noteImage = noteImage,
+    checkInCount = checkInCount,
 )

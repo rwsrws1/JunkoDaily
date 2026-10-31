@@ -3,6 +3,10 @@
     <string name="routine_empty_subtitle">Tap the + button below to add one</string>
     <string name="edit_card">Edit Card</string>
     <string name="delete_card">Delete Card</string>
+    <string name="cancel_check_in">Cancel Check-in</string>
+    <string name="card_note_placeholder">Add a note for today…</string>
+    <string name="card_note_add_image">Add Image</string>
+    <string name="card_check_in_count">Check-in Count</string>
     <string name="card_name_placeholder">Give it a name</string>
     <string name="picker_random">Random</string>
     <string name="picker_complete">Done</string>

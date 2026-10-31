@@ -1,5 +1,7 @@
 package com.junko.junkodaily.core.data.repository
 
+import android.content.Context
+import android.util.Base64
 import com.junko.junkodaily.core.data.api.RoutineRepoApi
 import com.junko.junkodaily.core.database.UserDataDao
 import com.junko.junkodaily.core.database.entity.RoutineCardEntity
@@ -15,12 +17,14 @@ import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.UserUsageData
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
@@ -28,6 +32,7 @@ import javax.inject.Singleton
 
 @Singleton
 class OfflineRoutineRepo @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val userDataDao: UserDataDao,
     private val userUsageDataSource: UserUsageDataSource
 ) : RoutineRepoApi {
@@ -104,6 +109,17 @@ class OfflineRoutineRepo @Inject constructor(
                     put("recordDate", log.recordDate.toString())
                     put("isCompleted", log.isCompleted)
                     put("completedAt", log.completedAt.toEpochMilli())
+                    put("noteText", log.noteText)
+                    put("checkInCount", log.checkInCount)
+                    if (log.noteImage.isNotBlank()) {
+                        runCatching {
+                            val imgFile = File(log.noteImage)
+                            if (imgFile.exists() && imgFile.isFile) {
+                                val base64Str = Base64.encodeToString(imgFile.readBytes(), Base64.NO_WRAP)
+                                put("noteImageBase64", base64Str)
+                            }
+                        }
+                    }
                 }
                 logsArray.put(logObj)
             }
@@ -120,6 +136,7 @@ class OfflineRoutineRepo @Inject constructor(
 
         val cardsToInsert = mutableListOf<RoutineCardEntity>()
         val logsToInsert = mutableListOf<RoutineDailyLogEntity>()
+        val noteImageDir = File(context.filesDir, "note_images").apply { mkdirs() }
 
         for (i in 0 until cardsArray.length()) {
             val cardObj = cardsArray.getJSONObject(i)
@@ -139,11 +156,32 @@ class OfflineRoutineRepo @Inject constructor(
                     val logObj = logsArray.getJSONObject(j)
                     val recordDateStr = logObj.getString("recordDate")
                     val completedAtMillis = logObj.optLong("completedAt", Instant.now().toEpochMilli())
+                    val noteText = logObj.optString("noteText", "")
+                    val checkInCount = logObj.optInt("checkInCount", 1).coerceAtLeast(1)
+                    val noteImageBase64 = logObj.optString("noteImageBase64", "")
+                    var savedNoteImagePath = ""
+                    if (noteImageBase64.isNotBlank()) {
+                        runCatching {
+                            val bytes = Base64.decode(noteImageBase64, Base64.DEFAULT)
+                            val safeDateStr = recordDateStr.replace("[^a-zA-Z0-9_-]".toRegex(), "_")
+                            val file = File(noteImageDir, "note_${cardId}_${safeDateStr}_${System.currentTimeMillis()}_$j.jpg")
+                            file.writeBytes(bytes)
+                            savedNoteImagePath = file.absolutePath
+                        }
+                    } else {
+                        val legacyPath = logObj.optString("noteImage", "")
+                        if (legacyPath.isNotBlank() && File(legacyPath).exists()) {
+                            savedNoteImagePath = legacyPath
+                        }
+                    }
                     val logEntity = RoutineDailyLogEntity(
                         cardId = cardId,
                         recordDate = LocalDate.parse(recordDateStr),
                         isCompleted = logObj.optBoolean("isCompleted", false),
-                        completedAt = Instant.ofEpochMilli(completedAtMillis)
+                        completedAt = Instant.ofEpochMilli(completedAtMillis),
+                        noteText = noteText,
+                        noteImage = savedNoteImagePath,
+                        checkInCount = checkInCount
                     )
                     logsToInsert.add(logEntity)
                 }
