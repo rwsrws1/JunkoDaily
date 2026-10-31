@@ -98,8 +98,8 @@ import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
+import com.junko.junkodaily.feature.chart.components.DetailedChartCard
 import com.junko.junkodaily.feature.chart.components.MonthChartCard
-import com.junko.junkodaily.feature.chart.components.YearChartCard
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -659,7 +659,7 @@ private fun YearChartPage(
         validLogs.count { it.recordDate!!.monthValue == index + 1 }.toFloat()
     }
 
-    YearChartCard(
+    DetailedChartCard(
         cardModifier = cardModifier,
         chartModifier = chartModifier,
         cardAndLog = item,
