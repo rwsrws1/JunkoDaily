@@ -14,5 +14,4 @@ data class RoutineCardWithLog(
     val completedAt: Instant? = Instant.now(),
     val noteText: String = "",
     val noteImage: String = "",
-    val checkInCount: Int = 1,
 )

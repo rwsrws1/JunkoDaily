@@ -6,7 +6,6 @@
     <string name="cancel_check_in">取消打卡</string>
     <string name="card_note_placeholder">写点今日打卡备注…</string>
     <string name="card_note_add_image">添加图片</string>
-    <string name="card_check_in_count">打卡次数</string>
     <string name="card_name_placeholder">起个名字吧</string>
     <string name="picker_random">换一换</string>
     <string name="picker_complete">完成</string>

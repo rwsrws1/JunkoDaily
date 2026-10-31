@@ -10,5 +10,4 @@ data class RoutineDailyLog(
     val completedAt: Instant? = Instant.now(),
     val noteText: String = "",
     val noteImage: String = "",
-    val checkInCount: Int = 1,
 )

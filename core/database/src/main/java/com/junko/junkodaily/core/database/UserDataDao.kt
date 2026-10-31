@@ -63,8 +63,7 @@ interface UserDataDao {
             COALESCE(l.isCompleted, 0) AS isCompleted,
             l.completedAt AS completedAt,
             COALESCE(l.noteText, '') AS noteText,
-            COALESCE(l.noteImage, '') AS noteImage,
-            COALESCE(l.checkInCount, 1) AS checkInCount
+            COALESCE(l.noteImage, '') AS noteImage
         FROM routine_card c
         LEFT JOIN routine_daily_log l 
             ON c.id = l.cardId AND l.recordDate = :date

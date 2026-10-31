@@ -725,8 +725,7 @@ fun CardGrid(
                             isCompleted = true,
                             completedAt = currentInstant,
                             noteText = latestItem.noteText,
-                            noteImage = latestItem.noteImage,
-                            checkInCount = latestItem.checkInCount.coerceAtLeast(1)
+                            noteImage = latestItem.noteImage
                         )
                     )
                 }
@@ -742,8 +741,7 @@ fun CardGrid(
                             isCompleted = false,
                             completedAt = currentInstant,
                             noteText = latestItem.noteText,
-                            noteImage = latestItem.noteImage,
-                            checkInCount = latestItem.checkInCount.coerceAtLeast(1)
+                            noteImage = latestItem.noteImage
                         )
                     )
                 }

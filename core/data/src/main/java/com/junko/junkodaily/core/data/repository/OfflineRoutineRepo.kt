@@ -110,7 +110,6 @@ class OfflineRoutineRepo @Inject constructor(
                     put("isCompleted", log.isCompleted)
                     put("completedAt", log.completedAt.toEpochMilli())
                     put("noteText", log.noteText)
-                    put("checkInCount", log.checkInCount)
                     if (log.noteImage.isNotBlank()) {
                         runCatching {
                             val imgFile = File(log.noteImage)
@@ -157,7 +156,6 @@ class OfflineRoutineRepo @Inject constructor(
                     val recordDateStr = logObj.getString("recordDate")
                     val completedAtMillis = logObj.optLong("completedAt", Instant.now().toEpochMilli())
                     val noteText = logObj.optString("noteText", "")
-                    val checkInCount = logObj.optInt("checkInCount", 1).coerceAtLeast(1)
                     val noteImageBase64 = logObj.optString("noteImageBase64", "")
                     var savedNoteImagePath = ""
                     if (noteImageBase64.isNotBlank()) {
@@ -180,8 +178,7 @@ class OfflineRoutineRepo @Inject constructor(
                         isCompleted = logObj.optBoolean("isCompleted", false),
                         completedAt = Instant.ofEpochMilli(completedAtMillis),
                         noteText = noteText,
-                        noteImage = savedNoteImagePath,
-                        checkInCount = checkInCount
+                        noteImage = savedNoteImagePath
                     )
                     logsToInsert.add(logEntity)
                 }

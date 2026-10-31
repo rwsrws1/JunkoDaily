@@ -21,7 +21,6 @@ object AppDataBaseModule {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE `routine_daily_log` ADD COLUMN `noteText` TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE `routine_daily_log` ADD COLUMN `noteImage` TEXT NOT NULL DEFAULT ''")
-            db.execSQL("ALTER TABLE `routine_daily_log` ADD COLUMN `checkInCount` INTEGER NOT NULL DEFAULT 1")
         }
     }
 
@@ -36,6 +35,7 @@ object AppDataBaseModule {
             "mydaily_database"
         )
             .addMigrations(MIGRATION_1_2)
+            .fallbackToDestructiveMigration(true)
             .build()
     }
 

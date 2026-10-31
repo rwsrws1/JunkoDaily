@@ -6,7 +6,6 @@
     <string name="cancel_check_in">Cancel Check-in</string>
     <string name="card_note_placeholder">Add a note for today…</string>
     <string name="card_note_add_image">Add Image</string>
-    <string name="card_check_in_count">Check-in Count</string>
     <string name="card_name_placeholder">Give it a name</string>
     <string name="picker_random">Random</string>
     <string name="picker_complete">Done</string>

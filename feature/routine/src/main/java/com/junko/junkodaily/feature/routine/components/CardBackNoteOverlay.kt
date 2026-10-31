@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,7 +46,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -126,9 +124,6 @@ fun CardBackNoteOverlay(
     var noteImage by rememberSaveable(activeCard.cardId, recordDate.toString()) {
         mutableStateOf(activeCard.noteImage)
     }
-    var checkInCount by rememberSaveable(activeCard.cardId, recordDate.toString()) {
-        mutableIntStateOf(activeCard.checkInCount.coerceAtLeast(1))
-    }
 
     val sinkProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
     val flipProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
@@ -168,8 +163,7 @@ fun CardBackNoteOverlay(
                         isCompleted = true,
                         completedAt = activeCard.completedAt ?: Instant.now(),
                         noteText = noteText.trim(),
-                        noteImage = noteImage,
-                        checkInCount = checkInCount.coerceAtLeast(1)
+                        noteImage = noteImage
                     )
                 )
             }
@@ -230,8 +224,8 @@ fun CardBackNoteOverlay(
         }
     }
 
-    val targetDialogWidthDp = if (isLandscape) 560.dp else 300.dp
-    val targetDialogHeightDp = if (isLandscape) 310.dp else 480.dp
+    val targetDialogWidthDp = if (isLandscape) 420.dp else 300.dp
+    val targetDialogHeightDp = if (isLandscape) 310.dp else 420.dp
 
     val targetWidthPx = with(density) { targetDialogWidthDp.toPx() }
     val targetHeightPx = with(density) { targetDialogHeightDp.toPx() }
@@ -353,7 +347,7 @@ fun CardBackNoteOverlay(
                     Spacer(Modifier.weight(1f))
                 }
             } else {
-                // 背面：翻转180度修正镜像，展示备注文字、可选图片、打卡次数与保存按钮
+                // 背面：翻转180度修正镜像，展示备注文字、可选图片与保存按钮
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -366,7 +360,6 @@ fun CardBackNoteOverlay(
                     if (expand > 0.2f) {
                         CardBackEditContent(
                             cardTitle = activeCard.cardText,
-                            isLandscape = isLandscape,
                             noteText = noteText,
                             onNoteTextChange = { noteText = it },
                             noteImageBitmap = noteImageBitmap,
@@ -378,13 +371,6 @@ fun CardBackNoteOverlay(
                                 )
                             },
                             onRemoveImageClick = { noteImage = "" },
-                            checkInCount = checkInCount,
-                            onDecrementCount = {
-                                if (checkInCount > 1) checkInCount--
-                            },
-                            onIncrementCount = {
-                                checkInCount++
-                            },
                             onSaveClick = {
                                 triggerClose(true)
                             }
@@ -399,82 +385,34 @@ fun CardBackNoteOverlay(
 @Composable
 private fun CardBackEditContent(
     cardTitle: String,
-    isLandscape: Boolean,
     noteText: String,
     onNoteTextChange: (String) -> Unit,
     noteImageBitmap: ImageBitmap?,
     onPickImageClick: () -> Unit,
     onRemoveImageClick: () -> Unit,
-    checkInCount: Int,
-    onDecrementCount: () -> Unit,
-    onIncrementCount: () -> Unit,
     onSaveClick: () -> Unit
 ) {
-    if (isLandscape) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            NoteAndImageSection(
-                modifier = Modifier
-                    .weight(1.2f)
-                    .fillMaxHeight(),
-                cardTitle = cardTitle,
-                noteText = noteText,
-                onNoteTextChange = onNoteTextChange,
-                noteImageBitmap = noteImageBitmap,
-                onPickImageClick = onPickImageClick,
-                onRemoveImageClick = onRemoveImageClick
-            )
-            Column(
-                modifier = Modifier
-                    .weight(0.9f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Spacer(Modifier.height(4.dp))
-                CheckInCountSection(
-                    checkInCount = checkInCount,
-                    onDecrementCount = onDecrementCount,
-                    onIncrementCount = onIncrementCount
-                )
-                SaveBackButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onSaveClick = onSaveClick
-                )
-            }
-        }
-    } else {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            NoteAndImageSection(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                cardTitle = cardTitle,
-                noteText = noteText,
-                onNoteTextChange = onNoteTextChange,
-                noteImageBitmap = noteImageBitmap,
-                onPickImageClick = onPickImageClick,
-                onRemoveImageClick = onRemoveImageClick
-            )
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        NoteAndImageSection(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            cardTitle = cardTitle,
+            noteText = noteText,
+            onNoteTextChange = onNoteTextChange,
+            noteImageBitmap = noteImageBitmap,
+            onPickImageClick = onPickImageClick,
+            onRemoveImageClick = onRemoveImageClick
+        )
 
-            CheckInCountSection(
-                checkInCount = checkInCount,
-                onDecrementCount = onDecrementCount,
-                onIncrementCount = onIncrementCount
-            )
-
-            SaveBackButton(
-                modifier = Modifier.fillMaxWidth(),
-                onSaveClick = onSaveClick
-            )
-        }
+        SaveBackButton(
+            modifier = Modifier.fillMaxWidth(),
+            onSaveClick = onSaveClick
+        )
     }
 }
 
@@ -604,90 +542,6 @@ private fun NoteAndImageSection(
                             )
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CheckInCountSection(
-    checkInCount: Int,
-    onDecrementCount: () -> Unit,
-    onIncrementCount: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.inverseSurface
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.card_check_in_count),
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)
-                )
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ButtonPrimary(
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    isPressOnClick = true,
-                    isEnabled = checkInCount > 1,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.inverseSurface,
-                        disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
-                        disabledContentColor = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.4f)
-                    ),
-                    contentPadding = PaddingValues(0.dp),
-                    onClick = onDecrementCount
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.remove_24px),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Text(
-                    text = "$checkInCount",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        color = MaterialTheme.colorScheme.surface,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.width(64.dp),
-                    textAlign = TextAlign.Center
-                )
-
-                ButtonPrimary(
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    isPressOnClick = true,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.inverseSurface
-                    ),
-                    contentPadding = PaddingValues(0.dp),
-                    onClick = onIncrementCount
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.add_24px),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
             }
         }

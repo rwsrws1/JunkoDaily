@@ -111,7 +111,6 @@ class RoutineViewModel @Inject constructor(
                             completedAt = intent.completedAt,
                             noteText = intent.noteText,
                             noteImage = intent.noteImage,
-                            checkInCount = intent.checkInCount,
                         )
                     )
                     repo.setHasClickedCardToCheckIn(true)
