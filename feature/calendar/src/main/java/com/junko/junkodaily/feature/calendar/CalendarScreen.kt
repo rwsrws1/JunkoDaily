@@ -1,27 +1,805 @@
 package com.junko.junkodaily.feature.calendar
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.graphics.shapes.toPath
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
+import com.junko.junkodaily.core.designsystem.ContainerLowest
+import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.White
+import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
+import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
+import com.junko.junkodaily.core.designsystem.components.PortalOverlay
+import com.junko.junkodaily.core.designsystem.icons.AppIcons
+import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
+import com.junko.junkodaily.core.designsystem.toComposeColor
+import com.junko.junkodaily.core.model.RoutineCard
+import com.junko.junkodaily.core.model.RoutineCardsAndLogs
+import com.junko.junkodaily.core.model.RoutineDailyLog
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+
+private const val CALENDAR_WEEKS = 6
+private const val DAYS_PER_WEEK = 7
+private const val TOTAL_CALENDAR_SLOTS = CALENDAR_WEEKS * DAYS_PER_WEEK
+private const val MAX_SHAPES_PER_CELL = 15
+
+@Immutable
+private data class CalendarDayShape(
+    val color: Color,
+    val shape: PresetShape
+)
+
+@Immutable
+private data class CalendarDaySlot(
+    val dayOfMonth: Int,
+    val isCurrentMonth: Boolean,
+    val shapes: List<CalendarDayShape>
+)
+
+@Immutable
+private class CalendarTextCache(
+    val weekdayLayouts: List<TextLayoutResult>,
+    val activeDayLayouts: List<TextLayoutResult>,
+    val dimmedDayLayouts: List<TextLayoutResult>,
+    val maxWeekdayWidthPx: Float,
+    val maxWeekdayHeightPx: Float,
+    val maxDayWidthPx: Float,
+    val maxDayHeightPx: Float,
+)
 
 @Composable
-fun CalendarScreen(modifier: Modifier = Modifier) {
+private fun rememberCalendarTextCache(): CalendarTextCache {
+    val weekdays = stringArrayResource(R.array.weekday_headers)
+    val textMeasurer = rememberTextMeasurer(cacheSize = 80)
+    val density = LocalDensity.current
+    val weekdayStyle = MaterialTheme.typography.labelMedium.copy(
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        textAlign = TextAlign.Center,
+        color = OnSurface.copy(alpha = 0.65f),
+        letterSpacing = 0.sp
+    )
+    val activeDayStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        color = OnSurface,
+        letterSpacing = 0.sp
+    )
+    val dimmedDayStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Normal,
+        textAlign = TextAlign.Center,
+        color = OnSurface.copy(alpha = 0.3f),
+        letterSpacing = 0.sp
+    )
+    return remember(weekdays, density, weekdayStyle, activeDayStyle, dimmedDayStyle) {
+        val weekdayResults = weekdays.map { label ->
+            textMeasurer.measure(text = label, style = weekdayStyle, maxLines = 1)
+        }
+        val activeDayResults = List(31) { index ->
+            textMeasurer.measure(text = "${index + 1}", style = activeDayStyle, maxLines = 1)
+        }
+        val dimmedDayResults = List(31) { index ->
+            textMeasurer.measure(text = "${index + 1}", style = dimmedDayStyle, maxLines = 1)
+        }
+        CalendarTextCache(
+            weekdayLayouts = weekdayResults,
+            activeDayLayouts = activeDayResults,
+            dimmedDayLayouts = dimmedDayResults,
+            maxWeekdayWidthPx = weekdayResults.maxOfOrNull { it.size.width }?.toFloat() ?: 0f,
+            maxWeekdayHeightPx = weekdayResults.maxOfOrNull { it.size.height }?.toFloat() ?: 0f,
+            maxDayWidthPx = activeDayResults.maxOfOrNull { it.size.width }?.toFloat() ?: 0f,
+            maxDayHeightPx = activeDayResults.maxOfOrNull { it.size.height }?.toFloat() ?: 0f,
+        )
+    }
+}
+
+@Composable
+fun CalendarViewModelScreen(
+    modifier: Modifier = Modifier,
+    viewModel: CalendarViewModel,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    CalendarScreen(
+        modifier = modifier,
+        uiState = uiState,
+        onExportData = viewModel::exportData,
+        onImportData = viewModel::importData
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun CalendarScreen(
+    modifier: Modifier = Modifier,
+    uiState: CalendarContract.UiState = CalendarContract.UiState(),
+    onExportData: suspend () -> String = { "" },
+    onImportData: suspend (String) -> Unit = {},
+) {
+    val scope = rememberCoroutineScope()
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val cardsAndLogs = uiState.cardsAndLogs
+
+    val pageSize = remember { 12 }
+    val tabList = remember { List(pageSize) { it } }
+    var selectPage by remember { mutableIntStateOf(tabList.lastIndex) }
+    val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
+    val tabScrollState = rememberScrollState()
+    var isShowHeader by rememberSaveable { mutableStateOf(false) }
+    var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
+
+    val today = remember { LocalDate.now() }
+    val currentDay by remember {
+        derivedStateOf {
+            today.minusMonths((tabList.lastIndex - pagerState.currentPage).toLong())
+        }
+    }
+    val yearStr by remember {
+        derivedStateOf {
+            currentDay.year
+        }
+    }
+    val monthStr by remember {
+        derivedStateOf {
+            currentDay.monthValue
+        }
+    }
+
+    val isLandscape = adaptiveInfo.isPhoneLandscape()
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Container)
-    )
+    ) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Container)
+                .then(
+                    if (isLandscape) {
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+                            .padding(start = 84.dp)
+                    } else {
+                        Modifier
+                    }
+                ),
+            topBar = {
+                CenterAlignedTopAppBar(
+                    navigationIcon = {
+                        Card(
+                            modifier = Modifier
+                                .padding(start = 10.dp)
+                                .size(50.dp)
+                                .clickable(
+                                    onClick = { isShowHeader = !isShowHeader },
+                                    indication = null,
+                                    interactionSource = null
+                                ),
+                            colors = CardDefaults.cardColors(
+                                containerColor = ContainerLowest
+                            )
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .background(Black),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AnimatedContent(
+                                    targetState = isShowHeader
+                                ) { isShow ->
+                                    if (isShow) {
+                                        Text(
+                                            "$yearStr",
+                                            style = MaterialTheme.typography.titleMediumEmphasized.copy(color = White)
+                                        )
+                                    } else {
+                                        Text(
+                                            "$yearStr",
+                                            style = MaterialTheme.typography.labelSmall.copy(color = White)
+                                        )
+                                    }
+                                }
+                            }
+                            AnimatedContent(
+                                targetState = isShowHeader
+                            ) { isShow ->
+                                if (!isShow) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(1.5f / 1f)
+                                            .background(ContainerLowest),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            "$monthStr",
+                                            style = MaterialTheme.typography.titleLarge.copy(color = OnSurface)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    title = {
+                        AppBarBackupTitle()
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                isShowBackupDialog = true
+                            }
+                        ) {
+                            Icon(painterResource(AppIcons.settings), null)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Container
+                    )
+                )
+            }
+        ) { paddingValues ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(Container)
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+            ) {
+                AnimatedVisibility(
+                    visible = isShowHeader
+                ) {
+                    PrimaryScrollableTabRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        selectedTabIndex = pagerState.currentPage,
+                        scrollState = tabScrollState,
+                        indicator = {},
+                        divider = {},
+                        minTabWidth = 0.dp,
+                        containerColor = Container,
+                    ) {
+                        tabList.forEachIndexed { index, _ ->
+                            val isSelected = pagerState.currentPage == index
+                            val tabDate = today.minusMonths((tabList.lastIndex - index).toLong())
+
+                            Tab(
+                                selected = isSelected,
+                                onClick = {
+                                    selectPage = index
+                                    scope.launch {
+                                        pagerState.animateScrollToPage(selectPage)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .height(60.dp)
+                                    .padding(horizontal = 4.dp, vertical = 5.dp)
+                                    .aspectRatio(1f / 1f)
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(if (isSelected) Black else ContainerLowest),
+                                selectedContentColor = Color.White,
+                                unselectedContentColor = Container
+                            ) {
+                                Box(
+                                    Modifier.fillMaxHeight(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "${tabDate.monthValue}",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val textCache = rememberCalendarTextCache()
+                val unitPolygonPaths = remember {
+                    PresetShape.entries.associateWith { preset ->
+                        preset.polygon.normalized().toPath().asComposePath()
+                    }
+                }
+
+                HorizontalPager(
+                    state = pagerState,
+                    key = { it },
+                    pageSize = PageSize.Fill,
+                    beyondViewportPageCount = 0,
+                    pageSpacing = 10.dp,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Container)
+                ) { page ->
+                    val pageDay = remember(page, today) {
+                        today.minusMonths((tabList.lastIndex - page).toLong())
+                    }
+
+                    MonthCalendarOverviewPage(
+                        cardsAndLogs = cardsAndLogs,
+                        currentYear = pageDay.year,
+                        currentMonth = pageDay.monthValue,
+                        isLandscape = isLandscape,
+                        textCache = textCache,
+                        unitPolygonPaths = unitPolygonPaths,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .navigationBarsPadding()
+                            .padding(
+                                start = if (isLandscape) 12.dp else 16.dp,
+                                end = 16.dp,
+                                top = if (isLandscape) 4.dp else 8.dp,
+                                bottom = if (isLandscape) 12.dp else 84.dp
+                            )
+                    )
+                }
+            }
+        }
+
+        PortalOverlay(key = "calendar_overlays") {
+            DataBackupOverlay(
+                isVisible = isShowBackupDialog,
+                onDismiss = { isShowBackupDialog = false },
+                onExportData = onExportData,
+                onImportData = onImportData
+            )
+        }
+    }
+}
+
+@Composable
+private fun MonthCalendarOverviewPage(
+    cardsAndLogs: List<RoutineCardsAndLogs>,
+    currentYear: Int,
+    currentMonth: Int,
+    isLandscape: Boolean,
+    textCache: CalendarTextCache,
+    unitPolygonPaths: Map<PresetShape, Path>,
+    modifier: Modifier = Modifier,
+) {
+    val yearMonth = remember(currentYear, currentMonth) {
+        YearMonth.of(currentYear, currentMonth)
+    }
+    val startDate = remember(yearMonth) {
+        val firstOfMonth = yearMonth.atDay(1)
+        val firstDayOffset = firstOfMonth.dayOfWeek.value % 7
+        firstOfMonth.minusDays(firstDayOffset.toLong())
+    }
+
+    val slots = remember(cardsAndLogs, startDate, currentYear, currentMonth) {
+        val endDate = startDate.plusDays((TOTAL_CALENDAR_SLOTS - 1).toLong())
+        val shapeBuckets = Array(TOTAL_CALENDAR_SLOTS) { ArrayList<CalendarDayShape>(4) }
+
+        for (i in cardsAndLogs.indices) {
+            val item = cardsAndLogs[i]
+            val cardColor = item.card.cardColor.toComposeColor()
+            val cardShape = PresetShape.fromName(item.card.cardShape)
+            val logs = item.logs
+            for (j in logs.indices) {
+                val log = logs[j]
+                val recordDate = log.recordDate ?: continue
+                if (log.isCompleted && !recordDate.isBefore(startDate) && !recordDate.isAfter(endDate)) {
+                    val slotIdx = ChronoUnit.DAYS.between(startDate, recordDate).toInt()
+                    if (slotIdx in 0 until TOTAL_CALENDAR_SLOTS) {
+                        val bucket = shapeBuckets[slotIdx]
+                        if (bucket.size < MAX_SHAPES_PER_CELL) {
+                            bucket.add(CalendarDayShape(color = cardColor, shape = cardShape))
+                        }
+                    }
+                }
+            }
+        }
+
+        List(TOTAL_CALENDAR_SLOTS) { slotIdx ->
+            val date = startDate.plusDays(slotIdx.toLong())
+            CalendarDaySlot(
+                dayOfMonth = date.dayOfMonth,
+                isCurrentMonth = date.year == currentYear && date.monthValue == currentMonth,
+                shapes = shapeBuckets[slotIdx]
+            )
+        }
+    }
+
+    val activeCellBgColor = Container.copy(alpha = 0.65f)
+    val dimmedCellBgColor = Container.copy(alpha = 0.28f)
+
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = ContainerLowest
+        ),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp)
+                .drawWithCache {
+                    val cellGap = 4.dp.toPx()
+                    val cellCornerRadius = CornerRadius(8.dp.toPx())
+                    val shapeGap = 2.dp.toPx()
+
+                    // Reusable transformed path buffer
+                    val transformedPath = Path()
+                    val scaleMatrix = Matrix()
+
+                    onDrawBehind {
+                        if (!isLandscape) {
+                            // 竖屏：顶部一排星期（周日..周六），下方 6 行 x 7 列
+                            val headerHeight = textCache.maxWeekdayHeightPx + 6.dp.toPx()
+                            val headerBottomGap = 4.dp.toPx()
+                            val colWidth = ((size.width - cellGap * (DAYS_PER_WEEK - 1)) / DAYS_PER_WEEK)
+                                .coerceAtLeast(0f)
+
+                            val weekdays = textCache.weekdayLayouts
+                            for (col in 0 until minOf(DAYS_PER_WEEK, weekdays.size)) {
+                                val layout = weekdays[col]
+                                val colLeft = col * (colWidth + cellGap)
+                                val textX = colLeft + (colWidth - layout.size.width) / 2f
+                                val textY = (headerHeight - layout.size.height) / 2f
+                                drawText(
+                                    textLayoutResult = layout,
+                                    topLeft = Offset(textX, textY)
+                                )
+                            }
+
+                            val gridTop = headerHeight + headerBottomGap
+                            val availableGridHeight = (size.height - gridTop).coerceAtLeast(0f)
+                            val rowHeight = ((availableGridHeight - cellGap * (CALENDAR_WEEKS - 1)) / CALENDAR_WEEKS)
+                                .coerceAtLeast(0f)
+
+                            if (colWidth <= 0f || rowHeight <= 0f) return@onDrawBehind
+
+                            val cellPadH = 3.dp.toPx()
+                            val cellPadTop = 3.dp.toPx()
+                            val cellPadBottom = 3.dp.toPx()
+                            val dayToShapeGap = 2.dp.toPx()
+
+                            for (slotIdx in 0 until TOTAL_CALENDAR_SLOTS) {
+                                val slot = slots[slotIdx]
+                                val row = slotIdx / DAYS_PER_WEEK
+                                val col = slotIdx % DAYS_PER_WEEK
+
+                                val cellLeft = col * (colWidth + cellGap)
+                                val cellTop = gridTop + row * (rowHeight + cellGap)
+
+                                drawRoundRect(
+                                    color = if (slot.isCurrentMonth) activeCellBgColor else dimmedCellBgColor,
+                                    topLeft = Offset(cellLeft, cellTop),
+                                    size = Size(colWidth, rowHeight),
+                                    cornerRadius = cellCornerRadius
+                                )
+
+                                val dayLayouts = if (slot.isCurrentMonth) {
+                                    textCache.activeDayLayouts
+                                } else {
+                                    textCache.dimmedDayLayouts
+                                }
+                                val dayLayout = dayLayouts.getOrNull(slot.dayOfMonth - 1)
+                                var shapeAreaTop = cellTop + cellPadTop
+                                if (dayLayout != null) {
+                                    val textX = cellLeft + (colWidth - dayLayout.size.width) / 2f
+                                    val textY = cellTop + cellPadTop
+                                    drawText(
+                                        textLayoutResult = dayLayout,
+                                        topLeft = Offset(textX, textY)
+                                    )
+                                    shapeAreaTop = textY + dayLayout.size.height + dayToShapeGap
+                                }
+
+                                val shapes = slot.shapes
+                                val count = shapes.size
+                                if (count > 0) {
+                                    val shapeAreaLeft = cellLeft + cellPadH
+                                    val shapeAreaWidth = (colWidth - cellPadH * 2f).coerceAtLeast(0f)
+                                    val shapeAreaHeight = (cellTop + rowHeight - cellPadBottom - shapeAreaTop)
+                                        .coerceAtLeast(0f)
+
+                                    if (shapeAreaWidth > 0f && shapeAreaHeight > 0f) {
+                                        val (gridCols, gridRows) = resolvePortraitShapeGrid(count)
+                                        val slotW = (shapeAreaWidth - shapeGap * (gridCols - 1)) / gridCols
+                                        val slotH = (shapeAreaHeight - shapeGap * (gridRows - 1)) / gridRows
+                                        val maxSingle = minOf(shapeAreaWidth, shapeAreaHeight) * 0.78f
+                                        val shapeSize = minOf(slotW, slotH, maxSingle).coerceAtLeast(0f)
+
+                                        if (shapeSize > 0f) {
+                                            val actualCols = minOf(count, gridCols)
+                                            val actualRows = (count + gridCols - 1) / gridCols
+                                            val totalW = actualCols * shapeSize + (actualCols - 1) * shapeGap
+                                            val totalH = actualRows * shapeSize + (actualRows - 1) * shapeGap
+                                            val startX = shapeAreaLeft + (shapeAreaWidth - totalW) / 2f
+                                            val startY = shapeAreaTop + (shapeAreaHeight - totalH) / 2f
+                                            val shapeAlpha = if (slot.isCurrentMonth) 1f else 0.45f
+
+                                            for (i in 0 until count) {
+                                                val item = shapes[i]
+                                                val unitPath = unitPolygonPaths[item.shape] ?: continue
+                                                val r = i / gridCols
+                                                val c = i % gridCols
+                                                val x = startX + c * (shapeSize + shapeGap)
+                                                val y = startY + r * (shapeSize + shapeGap)
+
+                                                transformedPath.rewind()
+                                                transformedPath.addPath(unitPath)
+                                                scaleMatrix.reset()
+                                                scaleMatrix.scale(x = shapeSize, y = shapeSize)
+                                                transformedPath.transform(scaleMatrix)
+                                                val bounds = transformedPath.getBounds()
+                                                val offsetCenter = Offset(shapeSize / 2f, shapeSize / 2f) - bounds.center
+                                                transformedPath.translate(offsetCenter)
+
+                                                translate(left = x, top = y) {
+                                                    drawPath(
+                                                        path = transformedPath,
+                                                        color = item.color.copy(alpha = shapeAlpha),
+                                                        style = Fill
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // 横屏：横竖调换，左侧一列星期（最上面是周日），右侧 7 行 x 6 列，格内最多 5x3 个形状
+                            val headerWidth = textCache.maxWeekdayWidthPx + 8.dp.toPx()
+                            val headerRightGap = 6.dp.toPx()
+                            val rowHeight = ((size.height - cellGap * (DAYS_PER_WEEK - 1)) / DAYS_PER_WEEK)
+                                .coerceAtLeast(0f)
+
+                            val weekdays = textCache.weekdayLayouts
+                            for (row in 0 until minOf(DAYS_PER_WEEK, weekdays.size)) {
+                                val layout = weekdays[row]
+                                val rowTop = row * (rowHeight + cellGap)
+                                val textX = (headerWidth - layout.size.width) / 2f
+                                val textY = rowTop + (rowHeight - layout.size.height) / 2f
+                                drawText(
+                                    textLayoutResult = layout,
+                                    topLeft = Offset(textX, textY)
+                                )
+                            }
+
+                            val gridLeft = headerWidth + headerRightGap
+                            val availableGridWidth = (size.width - gridLeft).coerceAtLeast(0f)
+                            val colWidth = ((availableGridWidth - cellGap * (CALENDAR_WEEKS - 1)) / CALENDAR_WEEKS)
+                                .coerceAtLeast(0f)
+
+                            if (colWidth <= 0f || rowHeight <= 0f) return@onDrawBehind
+
+                            val cellPadStart = 4.dp.toPx()
+                            val cellPadEnd = 4.dp.toPx()
+                            val cellPadV = 3.dp.toPx()
+                            val dayToShapeGap = 3.dp.toPx()
+                            val dayColWidth = textCache.maxDayWidthPx + 2.dp.toPx()
+
+                            for (slotIdx in 0 until TOTAL_CALENDAR_SLOTS) {
+                                val slot = slots[slotIdx]
+                                val weekCol = slotIdx / DAYS_PER_WEEK
+                                val weekdayRow = slotIdx % DAYS_PER_WEEK
+
+                                val cellLeft = gridLeft + weekCol * (colWidth + cellGap)
+                                val cellTop = weekdayRow * (rowHeight + cellGap)
+
+                                drawRoundRect(
+                                    color = if (slot.isCurrentMonth) activeCellBgColor else dimmedCellBgColor,
+                                    topLeft = Offset(cellLeft, cellTop),
+                                    size = Size(colWidth, rowHeight),
+                                    cornerRadius = cellCornerRadius
+                                )
+
+                                val dayLayouts = if (slot.isCurrentMonth) {
+                                    textCache.activeDayLayouts
+                                } else {
+                                    textCache.dimmedDayLayouts
+                                }
+                                val dayLayout = dayLayouts.getOrNull(slot.dayOfMonth - 1)
+                                if (dayLayout != null) {
+                                    val textX = cellLeft + cellPadStart + (dayColWidth - dayLayout.size.width) / 2f
+                                    val textY = cellTop + (rowHeight - dayLayout.size.height) / 2f
+                                    drawText(
+                                        textLayoutResult = dayLayout,
+                                        topLeft = Offset(textX, textY)
+                                    )
+                                }
+
+                                val shapes = slot.shapes
+                                val count = shapes.size
+                                if (count > 0) {
+                                    val shapeAreaLeft = cellLeft + cellPadStart + dayColWidth + dayToShapeGap
+                                    val shapeAreaTop = cellTop + cellPadV
+                                    val shapeAreaWidth = (cellLeft + colWidth - cellPadEnd - shapeAreaLeft)
+                                        .coerceAtLeast(0f)
+                                    val shapeAreaHeight = (rowHeight - cellPadV * 2f).coerceAtLeast(0f)
+
+                                    if (shapeAreaWidth > 0f && shapeAreaHeight > 0f) {
+                                        val (gridCols, gridRows) = resolveLandscapeShapeGrid(count)
+                                        val slotW = (shapeAreaWidth - shapeGap * (gridCols - 1)) / gridCols
+                                        val slotH = (shapeAreaHeight - shapeGap * (gridRows - 1)) / gridRows
+                                        val maxSingle = minOf(shapeAreaWidth, shapeAreaHeight) * 0.82f
+                                        val shapeSize = minOf(slotW, slotH, maxSingle).coerceAtLeast(0f)
+
+                                        if (shapeSize > 0f) {
+                                            val actualRows = minOf(count, gridRows)
+                                            val actualCols = (count + gridRows - 1) / gridRows
+                                            val totalW = actualCols * shapeSize + (actualCols - 1) * shapeGap
+                                            val totalH = actualRows * shapeSize + (actualRows - 1) * shapeGap
+                                            val startX = shapeAreaLeft + (shapeAreaWidth - totalW) / 2f
+                                            val startY = shapeAreaTop + (shapeAreaHeight - totalH) / 2f
+                                            val shapeAlpha = if (slot.isCurrentMonth) 1f else 0.45f
+
+                                            for (i in 0 until count) {
+                                                val item = shapes[i]
+                                                val unitPath = unitPolygonPaths[item.shape] ?: continue
+                                                val c = i / gridRows
+                                                val r = i % gridRows
+                                                val x = startX + c * (shapeSize + shapeGap)
+                                                val y = startY + r * (shapeSize + shapeGap)
+
+                                                transformedPath.rewind()
+                                                transformedPath.addPath(unitPath)
+                                                scaleMatrix.reset()
+                                                scaleMatrix.scale(x = shapeSize, y = shapeSize)
+                                                transformedPath.transform(scaleMatrix)
+                                                val bounds = transformedPath.getBounds()
+                                                val offsetCenter = Offset(shapeSize / 2f, shapeSize / 2f) - bounds.center
+                                                transformedPath.translate(offsetCenter)
+
+                                                translate(left = x, top = y) {
+                                                    drawPath(
+                                                        path = transformedPath,
+                                                        color = item.color.copy(alpha = shapeAlpha),
+                                                        style = Fill
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+        )
+    }
+}
+
+/**
+ * 竖屏格内最多 3 列 x 5 行，根据当天打卡习惯数量动态计算行列数，使数量较少时形状更大。
+ */
+private fun resolvePortraitShapeGrid(count: Int): Pair<Int, Int> = when {
+    count <= 1 -> 1 to 1
+    count == 2 -> 1 to 2
+    count <= 4 -> 2 to 2
+    count <= 6 -> 2 to 3
+    count <= 9 -> 3 to 3
+    count <= 12 -> 3 to 4
+    else -> 3 to 5
+}
+
+/**
+ * 横屏格内最多 5 列 x 3 行（与竖屏 3x5 调换），根据数量动态计算行列数。
+ */
+private fun resolveLandscapeShapeGrid(count: Int): Pair<Int, Int> = when {
+    count <= 1 -> 1 to 1
+    count == 2 -> 2 to 1
+    count <= 4 -> 2 to 2
+    count <= 6 -> 3 to 2
+    count <= 9 -> 3 to 3
+    count <= 12 -> 4 to 3
+    else -> 5 to 3
 }
 
 @Preview
 @Composable
 private fun Preview() {
+    val today = LocalDate.now()
+    val sampleCards = listOf(
+        RoutineCardsAndLogs(
+            card = RoutineCard(id = 1, cardColor = 0xFFE57373, cardShape = PresetShape.HEART.shapeName),
+            logs = listOf(
+                RoutineDailyLog(cardId = 1, recordDate = today, isCompleted = true),
+                RoutineDailyLog(cardId = 1, recordDate = today.minusDays(1), isCompleted = true),
+            )
+        ),
+        RoutineCardsAndLogs(
+            card = RoutineCard(id = 2, cardColor = 0xFF64B5F6, cardShape = PresetShape.SUNNY.shapeName),
+            logs = listOf(
+                RoutineDailyLog(cardId = 2, recordDate = today, isCompleted = true),
+            )
+        ),
+        RoutineCardsAndLogs(
+            card = RoutineCard(id = 3, cardColor = 0xFF81C784, cardShape = PresetShape.CLOVER_4_LEAF.shapeName),
+            logs = listOf(
+                RoutineDailyLog(cardId = 3, recordDate = today, isCompleted = true),
+            )
+        )
+    )
     AppTheme {
-        CalendarScreen()
+        CalendarScreen(
+            uiState = CalendarContract.UiState(cardsAndLogs = sampleCards)
+        )
     }
 }
