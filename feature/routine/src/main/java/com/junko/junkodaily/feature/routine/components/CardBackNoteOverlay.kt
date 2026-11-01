@@ -505,7 +505,7 @@ private fun NoteAndImageSection(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.close_24px),
+                                painter = painterResource(R.drawable.remove_24px),
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                                 tint = Color.White

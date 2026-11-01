@@ -827,7 +827,7 @@ fun CardGrid(
                             text = { Text(stringResource(R.string.cancel_check_in)) },
                             leadingIcon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.refresh_24px),
+                                    painter = painterResource(R.drawable.undo),
                                     contentDescription = stringResource(R.string.cancel_check_in),
                                     tint = OnSurface
                                 )

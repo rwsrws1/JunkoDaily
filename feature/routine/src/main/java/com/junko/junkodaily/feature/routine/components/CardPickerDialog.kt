@@ -66,6 +66,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,6 +123,20 @@ fun FullscreenCustomOverlay(
     showGuide: Boolean = false,
     onDismiss: () -> Unit
 ) {
+    var pickerSessionId by rememberSaveable { mutableIntStateOf(0) }
+    var wasShowing by rememberSaveable { mutableStateOf(false) }
+    var activeEditingCard by remember { mutableStateOf(editingCard) }
+    var activeShowGuide by remember { mutableStateOf(showGuide) }
+
+    if (isShowCardPicker) {
+        if (!wasShowing || activeEditingCard?.cardId != editingCard?.cardId) {
+            pickerSessionId++
+        }
+        activeEditingCard = editingCard
+        activeShowGuide = showGuide
+    }
+    wasShowing = isShowCardPicker
+
     if (isShowCardPicker) {
         Box(
             modifier = Modifier
@@ -167,18 +182,20 @@ fun FullscreenCustomOverlay(
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 )
     ) {
-        BackHandler {
+        BackHandler(enabled = isShowCardPicker) {
             onDismiss()
         }
         Box(
             Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            CardPickerDialog(
-                editingCard = editingCard,
-                showGuide = showGuide,
-                onDismiss = onDismiss
-            )
+            key(pickerSessionId) {
+                CardPickerDialog(
+                    editingCard = activeEditingCard,
+                    showGuide = activeShowGuide,
+                    onDismiss = onDismiss
+                )
+            }
         }
     }
 }

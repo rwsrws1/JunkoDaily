@@ -23,7 +23,7 @@ object AppIcons {
 
     val import = R.drawable.download_24px
 
-    val delete = R.drawable.mop_24px
+    val delete = R.drawable.delete_forever
 
     val edit = R.drawable.edit_24px
 }
