@@ -18,6 +18,8 @@ val LocalOverlayPortalState = compositionLocalOf<OverlayPortalState?> { null }
 class RoutineFabState {
     var isVisible by mutableStateOf(true)
     var onClick by mutableStateOf({})
+    var isChartVisible by mutableStateOf(false)
+    var onChartClick by mutableStateOf({})
 }
 
 val LocalRoutineFabState = compositionLocalOf<RoutineFabState?> { null }

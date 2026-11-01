@@ -56,7 +56,9 @@ import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -90,6 +92,7 @@ import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
+import com.junko.junkodaily.core.designsystem.components.LocalRoutineFabState
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
@@ -189,6 +192,23 @@ fun ChartScreen(
 
     var isShowWithYear by rememberSaveable { mutableStateOf(false) }
     var clickCardId by rememberSaveable { mutableLongStateOf(0) }
+
+    val routineFabState = LocalRoutineFabState.current
+    val isDetailedChartVisible = isShowWithYear && cardsAndLogs.any { it.card.id == clickCardId }
+    SideEffect {
+        routineFabState?.isChartVisible = isDetailedChartVisible
+        routineFabState?.onChartClick = {
+            if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
+                onDismissReturnFromYearChartHint()
+            }
+            isShowWithYear = false
+        }
+    }
+    DisposableEffect(routineFabState) {
+        onDispose {
+            routineFabState?.isChartVisible = false
+        }
+    }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var firstMonthCardBounds by remember { mutableStateOf(Rect.Zero) }
     val spatialSpecRect = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()

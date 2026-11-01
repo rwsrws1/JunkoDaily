@@ -73,6 +73,7 @@ import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.navigation.Navigator
 import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
+import com.junko.junkodaily.navigation.ChartKey
 import com.junko.junkodaily.navigation.NAV_INDEX_KEY
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
@@ -139,9 +140,26 @@ fun MainScreen(modifier: Modifier = Modifier) {
     }
     val entries = navigationState.toEntries(entryProvider)
 
-    val isFabVisible = isInitialFabEntered &&
-        navigationState.currentTopLevelKey == RoutineKey &&
-        routineFabState.isVisible
+    val isFabVisible = isInitialFabEntered && when (navigationState.currentTopLevelKey) {
+        RoutineKey -> routineFabState.isVisible
+        ChartKey -> routineFabState.isChartVisible
+        else -> false
+    }
+
+    var fabIconRes by remember { mutableStateOf(AppIcons.add) }
+    var fabOnClick by remember { mutableStateOf<() -> Unit>({}) }
+    if (isFabVisible) {
+        when (navigationState.currentTopLevelKey) {
+            RoutineKey -> {
+                fabIconRes = AppIcons.add
+                fabOnClick = routineFabState.onClick
+            }
+            ChartKey -> {
+                fabIconRes = AppIcons.back
+                fabOnClick = routineFabState.onChartClick
+            }
+        }
+    }
 
     CompositionLocalProvider(
         LocalOverlayPortalState provides portalState,
@@ -215,13 +233,13 @@ fun MainScreen(modifier: Modifier = Modifier) {
                                 .navigationBarsPadding()
                                 .padding(bottom = 18.dp)
                         },
-                        onClick = { routineFabState.onClick() },
+                        onClick = { fabOnClick() },
                         containerColor = ContainerLowest,
                         contentColor = OnSurface,
                         shape = CircleShape
                     ) {
                         Icon(
-                            painter = painterResource(AppIcons.add),
+                            painter = painterResource(fabIconRes),
                             contentDescription = null,
                             tint = OnSurface
                         )
