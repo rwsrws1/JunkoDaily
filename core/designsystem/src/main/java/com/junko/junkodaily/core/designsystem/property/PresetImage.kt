@@ -1,7 +1,20 @@
 package com.junko.junkodaily.core.designsystem.property
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import com.junko.junkodaily.core.designsystem.R
 
 enum class PresetImageCategory(
@@ -58,12 +71,44 @@ enum class PresetImage(
             entries.associateBy { it.resName }
         }
 
+        // 应用级全局位图缓存，避免页面切换 Composition 销毁后重复在主线程解码 1024x1024 WebP 大图
+        private val bitmapPainterCache = object : LruCache<Int, BitmapPainter>(40) {}
+
         /**
          * 数据库恢复场景：根据存储的字符串名称查找枚举
          * 如果未找到，默认返回第一个图片（如 BRUSH）
          */
         fun fromResName(name: String?): PresetImage {
             return nameMap[name] ?: BRUSH
+        }
+
+        /**
+         * 获取或解码降采样后的缓存 BitmapPainter（1024x1024 -> 512x512，内存降低 75% 且跨页面复用）
+         */
+        fun getOrDecodePainter(context: Context, @DrawableRes resId: Int): BitmapPainter? {
+            bitmapPainterCache.get(resId)?.let { return it }
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = 2
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val bitmap = BitmapFactory.decodeResource(context.resources, resId, options) ?: return null
+            val imageBitmap: ImageBitmap = bitmap.asImageBitmap()
+            imageBitmap.prepareToDraw()
+            val painter = BitmapPainter(imageBitmap)
+            bitmapPainterCache.put(resId, painter)
+            return painter
+        }
+
+        /**
+         * 后台预热习惯图片资源并上传准备绘制，避免进入 ChartScreen 时主线程同步解码
+         */
+        fun preloadImages(context: Context, resNames: Iterable<String>) {
+            for (name in resNames) {
+                val resId = fromResName(name).resId
+                if (bitmapPainterCache.get(resId) == null) {
+                    getOrDecodePainter(context, resId)
+                }
+            }
         }
 
         /**
@@ -89,4 +134,15 @@ enum class PresetImage(
 
         val defaultImage = BRUSH
     }
+}
+
+@Composable
+fun rememberPresetImagePainter(@DrawableRes resId: Int): Painter {
+    if (LocalInspectionMode.current) {
+        return painterResource(resId)
+    }
+    val context = LocalContext.current
+    return remember(context, resId) {
+        PresetImage.getOrDecodePainter(context.applicationContext, resId)
+    } ?: painterResource(resId)
 }

@@ -38,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,6 +46,7 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetImageCategory
+import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -129,7 +129,7 @@ fun ImagePickPage(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painterResource(images[page].resId),
+                        rememberPresetImagePainter(images[page].resId),
                         null,
                         Modifier
                             .fillMaxHeight()

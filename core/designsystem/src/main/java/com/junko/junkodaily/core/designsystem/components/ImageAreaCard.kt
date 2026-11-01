@@ -35,16 +35,14 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import com.junko.junkodaily.core.designsystem.property.PresetImage
+import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
 import kotlinx.coroutines.launch
 
 @Composable
@@ -63,18 +61,45 @@ fun ImageAreaCard(
     val morph = remember(currentShape, targetShape) { Morph(currentShape.normalized(), targetShape.normalized()) }
 
     val path = remember { Path() }
+    val clipPath = remember { Path() }
     val scaleMatrix = remember { Matrix() }
+    val clipScaleMatrix = remember { Matrix() }
+
+    val morphClipShape = remember(morph) {
+        object : Shape {
+            override fun createOutline(
+                size: Size,
+                layoutDirection: LayoutDirection,
+                density: Density
+            ): Outline {
+                // 创建动态的 Morph Outline
+                val morphedPath = processPath(
+                    path = morph.toPath(
+                        progress = morphProgress.value,
+                        path = clipPath,
+                        startAngle = 0
+                    ),
+                    size = size,
+                    scaleFactor = 1.0f,
+                    scaleMatrix = clipScaleMatrix
+                )
+                return Outline.Generic(morphedPath)
+            }
+        }
+    }
 
     LaunchedEffect(targetShape) {
-        val morphAnimationSpec = spring<Float>(dampingRatio = 0.6f, stiffness = 200f)
-        launch {
-            val animationResult = morphProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = morphAnimationSpec
-            )
-            if (animationResult.endReason == AnimationEndReason.Finished) {
-                currentShape = targetShape
-                morphProgress.snapTo(0f)
+        if (currentShape != targetShape) {
+            val morphAnimationSpec = spring<Float>(dampingRatio = 0.6f, stiffness = 200f)
+            launch {
+                val animationResult = morphProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = morphAnimationSpec
+                )
+                if (animationResult.endReason == AnimationEndReason.Finished) {
+                    currentShape = targetShape
+                    morphProgress.snapTo(0f)
+                }
             }
         }
 //        launch {
@@ -87,8 +112,9 @@ fun ImageAreaCard(
 //        }
     }
 
-    var targetSize by remember { mutableStateOf(Size.Zero) }
     val contentFill = 0.9f
+    val imageResId = remember(selectImage) { PresetImage.fromResName(selectImage).resId }
+    val imagePainter = rememberPresetImagePainter(imageResId)
 
 // 主卡片容器
     Box(
@@ -98,9 +124,6 @@ fun ImageAreaCard(
         Box(
             modifier = Modifier
                 .fillMaxSize(contentFill)
-                .onGloballyPositioned { coordinates ->
-                    targetSize = coordinates.size.toSize() // 将尺寸存入状态
-                }
                 .align(Alignment.Center)
                 .drawWithCache {
                     onDrawBehind {
@@ -140,36 +163,16 @@ fun ImageAreaCard(
 
         // 2. 限制层：底部与两侧被动态 Shape 严格裁剪的图片部分
         Image(
-            painter = painterResource(PresetImage.fromResName(selectImage).resId),
+            painter = imagePainter,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize(contentFill)
                 .align(Alignment.Center)
-
                 .graphicsLayer {
                     // 使用图形图层和混合模式，将裁剪范围严格限制在底部及两侧
                     clip = true
-                    shape = object : Shape {
-                        override fun createOutline(
-                            size: Size,
-                            layoutDirection: LayoutDirection,
-                            density: Density
-                        ): Outline {
-                            // 创建动态的 Morph Outline
-                            val morphedPath = processPath(
-                                path = morph.toPath(
-                                    progress = morphProgress.value,
-                                    path = path,
-                                    startAngle = 0
-                                ),
-                                size = size,
-                                scaleFactor = 1.0f,
-                                scaleMatrix = scaleMatrix
-                            )
-                            return Outline.Generic(morphedPath)
-                        }
-                    }
+                    shape = morphClipShape
                 }
                 .drawWithContent {
                     // 利用 Canvas 裁切：只绘制顶部 0~100% 以外（即中下区域）的内容，避免与顶层重叠
@@ -180,13 +183,12 @@ fun ImageAreaCard(
 
         // 3. 溢出层：顶部不受 Shape 约束、允许透出的图片部分
         Image(
-            painter = painterResource(PresetImage.fromResName(selectImage).resId),
+            painter = imagePainter,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize(contentFill)
                 .align(Alignment.Center)
-
                 .drawWithContent {
                     // 仅绘制顶部超出/上半部分区域，避免底部溢出
                     clipRect(

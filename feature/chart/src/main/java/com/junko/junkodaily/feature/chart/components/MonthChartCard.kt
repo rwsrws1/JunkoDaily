@@ -7,15 +7,10 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,29 +21,84 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
+import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.RoundedPolygon
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
+import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.feature.chart.R
+
+/**
+ * 页面级共享的日历文字预测量缓存，避免列表中的每张卡片重复测量 7 个星期标题和 31 个日期数字。
+ */
+@Immutable
+class MonthCalendarTextCache(
+    val weekdayLayouts: List<TextLayoutResult>,
+    val dayLayouts: List<TextLayoutResult>,
+    val headerHeightPx: Float
+)
+
+@Composable
+fun rememberMonthCalendarTextCache(): MonthCalendarTextCache {
+    val weekdays = stringArrayResource(R.array.weekday_headers)
+    val textMeasurer = rememberTextMeasurer(cacheSize = 48)
+    val density = LocalDensity.current
+    val weekdayStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 10.sp,
+        textAlign = TextAlign.Center,
+        color = OnSurface.copy(alpha = 0.6f),
+        letterSpacing = 0.sp
+    )
+    val dayStyle = MaterialTheme.typography.labelSmall.copy(
+        textAlign = TextAlign.Center,
+        color = ContainerLowest,
+        letterSpacing = 0.sp
+    )
+    return remember(weekdays, density, weekdayStyle, dayStyle) {
+        val weekdayResults = weekdays.map { label ->
+            textMeasurer.measure(text = label, style = weekdayStyle, maxLines = 1)
+        }
+        val dayResults = List(31) { index ->
+            textMeasurer.measure(text = "${index + 1}", style = dayStyle, maxLines = 1)
+        }
+        val headerHeight = weekdayResults.maxOfOrNull { it.size.height }?.toFloat() ?: 0f
+        MonthCalendarTextCache(
+            weekdayLayouts = weekdayResults,
+            dayLayouts = dayResults,
+            headerHeightPx = headerHeight
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -57,21 +107,29 @@ fun MonthChartCard(
     cardAndLog: RoutineCardsAndLogs = RoutineCardsAndLogs(),
     daysInMonths: Int = 31,
     firstDayOffset: Int = 0,
-    completedDays: Set<Int> = setOf(1),
+    completedDaysMask: Int = 2,
+    textCache: MonthCalendarTextCache = rememberMonthCalendarTextCache(),
     onChartClick: () -> Unit = {},
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     boundsTransform: BoundsTransform,
     cardId: Long,
 ) {
-    val boxShape = PresetShape.fromName(cardAndLog.card.cardShape).polygon.toShape()
-    val imageId = PresetImage.fromResName(cardAndLog.card.cardImage).resId
-    val cardColor = cardAndLog.card.cardColor.toComposeColor()
-    val cardText = cardAndLog.card.cardText
+    val card = cardAndLog.card
+    val unitPolygonPath = remember(card.cardShape) {
+        PresetShape.fromName(card.cardShape).polygon.normalized()
+    }.toPath()
+    val imageId = remember(card.cardImage) {
+        PresetImage.fromResName(card.cardImage).resId
+    }
+    val imagePainter = rememberPresetImagePainter(imageId)
+    val cardColor = card.cardColor.toComposeColor()
+    val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val cardText = card.cardText
+    val completedCount = completedDaysMask.countOneBits()
+
     Card(
-        onClick = {
-            onChartClick()
-        },
+        onClick = onChartClick,
         modifier = modifier.aspectRatio(1f / 1.3f),
         colors = CardDefaults.cardColors(
             containerColor = ContainerLowest
@@ -80,7 +138,9 @@ fun MonthChartCard(
         Spacer(Modifier.height(10.dp))
         Text(
             cardText,
-            Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 10.dp),
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(horizontal = 10.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -94,20 +154,25 @@ fun MonthChartCard(
             MonthCalendarGrid(
                 daysInMonths = daysInMonths,
                 firstDayOffset = firstDayOffset,
-                completedDays = completedDays,
+                completedDaysMask = completedDaysMask,
                 activeColor = cardColor,
-                modifier = Modifier.fillMaxSize(),
-                boxShape = boxShape
+                inactiveColor = inactiveColor,
+                unitPolygonPath = unitPolygonPath,
+                textCache = textCache,
+                modifier = Modifier.fillMaxSize()
             )
             with(sharedTransitionScope) {
                 Image(
-                    painterResource(imageId), null,
-                    Modifier.align(Alignment.Center).sharedBounds(
-                        sharedContentState = rememberSharedContentState("card_bounds${cardId}"),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = boundsTransform,
-                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
-                    ),
+                    painter = imagePainter,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .sharedBounds(
+                            sharedContentState = rememberSharedContentState("card_bounds${cardId}"),
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            boundsTransform = boundsTransform,
+                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
+                        ),
                     alpha = 0.2f
                 )
             }
@@ -115,144 +180,149 @@ fun MonthChartCard(
 
         Spacer(Modifier.height(5.dp))
         Row(
-            Modifier
-                .fillMaxWidth()
-                .height(intrinsicSize = IntrinsicSize.Min),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Spacer(Modifier.weight(1f))
 
-            Box(
+            Spacer(
                 Modifier
                     .size(15.dp)
-                    .clip(boxShape)
-                    .background(cardColor)
+                    .drawPolygonShape(unitPolygonPath, cardColor)
             )
             Spacer(Modifier.weight(0.05f))
             Box {
                 Text("00", Modifier.alpha(0f))
-                Text("${completedDays.size}")
+                Text("$completedCount")
             }
             Spacer(Modifier.weight(0.1f))
 
-            Box(
+            Spacer(
                 Modifier
                     .size(15.dp)
-                    .clip(boxShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .drawPolygonShape(unitPolygonPath, inactiveColor)
             )
             Spacer(Modifier.weight(0.05f))
             Box {
                 Text("00", Modifier.alpha(0f))
-                Text("${daysInMonths - completedDays.size}")
+                Text("${daysInMonths - completedCount}")
             }
             Spacer(Modifier.weight(0.1f))
-
-//            VerticalDivider(Modifier.fillMaxHeight(0.6f))
-//            Spacer(Modifier.weight(0.1f))
-//            Text("${completedDays.size * 100 / daysInMonths}%")
-//            Spacer(Modifier.weight(0.1f))
         }
         Spacer(Modifier.height(5.dp))
     }
 }
 
 /**
- * 替代内层 LazyVerticalGrid 的轻量级日历网格组件
+ * 单节点 Canvas 绘制的轻量级月历网格，将原先 ~115 个 LayoutNode、38 个 Text 和 31 次复杂 Path 裁剪合并为 1 个绘制节点。
  */
 @Composable
 private fun MonthCalendarGrid(
     daysInMonths: Int,
     firstDayOffset: Int,
-    completedDays: Set<Int>,
+    completedDaysMask: Int,
     activeColor: Color,
+    inactiveColor: Color,
+    unitPolygonPath: Path,
+    textCache: MonthCalendarTextCache,
     modifier: Modifier = Modifier,
-    boxShape: Shape
 ) {
-    val weekdays = stringArrayResource(R.array.weekday_headers)
     val totalSlots = firstDayOffset + daysInMonths
     val rows = (totalSlots + 6) / 7
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(1.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            weekdays.forEach { dayLabel ->
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = dayLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        textAlign = TextAlign.Center,
-                        color = OnSurface.copy(alpha = 0.6f),
-                        maxLines = 1,
-                        letterSpacing = 0.sp
+    Spacer(
+        modifier = modifier.drawWithCache {
+            val colSpacing = 1.dp.toPx()
+            val rowSpacing = 3.dp.toPx()
+            val colWidth = (size.width - colSpacing * 6f) / 7f
+            val headerHeight = textCache.headerHeightPx
+            val availableGridHeight = (size.height - headerHeight - rowSpacing * rows).coerceAtLeast(0f)
+            val rowHeight = if (rows > 0) availableGridHeight / rows else 0f
+            val boxSize = minOf(colWidth, rowHeight).coerceAtLeast(0f)
+
+            val dayShapePath = Path()
+            if (boxSize > 0f) {
+                dayShapePath.addPath(unitPolygonPath)
+                val matrix = Matrix().apply {
+                    scale(x = boxSize, y = boxSize)
+                }
+                dayShapePath.transform(matrix)
+                val targetCenter = Offset(boxSize / 2f, boxSize / 2f)
+                dayShapePath.translate(targetCenter - dayShapePath.getBounds().center)
+            }
+
+            onDrawBehind {
+                // 1. 绘制顶部星期栏
+                val weekdays = textCache.weekdayLayouts
+                for (col in 0 until minOf(7, weekdays.size)) {
+                    val layout = weekdays[col]
+                    val colLeft = col * (colWidth + colSpacing)
+                    val textX = colLeft + (colWidth - layout.size.width) / 2f
+                    val textY = (headerHeight - layout.size.height) / 2f
+                    drawText(
+                        textLayoutResult = layout,
+                        topLeft = Offset(textX, textY)
                     )
                 }
-            }
-        }
 
-        for (rowIndex in 0 until rows) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(1.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                for (columnIndex in 0 until 7) {
-                    val slotIndex = rowIndex * 7 + columnIndex
-                    val dayNumber = slotIndex - firstDayOffset + 1
+                if (boxSize <= 0f) return@onDrawBehind
 
-                    if (slotIndex in firstDayOffset until totalSlots) {
-                        val isCompleted = completedDays.contains(dayNumber)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            DayBox(
-                                modifier = Modifier
-                                    .aspectRatio(1f / 1f)
-//                                    .clip(MaterialTheme.shapes.extraSmall)
-                                    .clip(boxShape)
-                                    .background(
-                                        if (isCompleted) activeColor
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                                    ),
-                                number = dayNumber,
-                            )
-                        }
-                    } else {
-                        // 空白的填充格
-                        Spacer(modifier = Modifier.weight(1f))
+                // 2. 绘制每日多边形背景与日期数字
+                val dayLayouts = textCache.dayLayouts
+                for (dayNumber in 1..daysInMonths) {
+                    val slotIndex = firstDayOffset + dayNumber - 1
+                    val rowIndex = slotIndex / 7
+                    val colIndex = slotIndex % 7
+
+                    val colLeft = colIndex * (colWidth + colSpacing)
+                    val rowTop = headerHeight + rowSpacing + rowIndex * (rowHeight + rowSpacing)
+
+                    val squareLeft = colLeft + (colWidth - boxSize) / 2f
+                    val squareTop = rowTop + (rowHeight - boxSize) / 2f
+
+                    val isCompleted = (completedDaysMask and (1 shl dayNumber)) != 0
+                    val bgColor = if (isCompleted) activeColor else inactiveColor
+
+                    translate(left = squareLeft, top = squareTop) {
+                        drawPath(
+                            path = dayShapePath,
+                            color = bgColor,
+                            style = Fill
+                        )
+                    }
+
+                    val dayLayout = dayLayouts.getOrNull(dayNumber - 1)
+                    if (dayLayout != null) {
+                        val textX = colLeft + (colWidth - dayLayout.size.width) / 2f
+                        val textY = rowTop + (rowHeight - dayLayout.size.height) / 2f
+                        drawText(
+                            textLayoutResult = dayLayout,
+                            topLeft = Offset(textX, textY)
+                        )
                     }
                 }
             }
         }
-    }
+    )
 }
 
-@Composable
-fun DayBox(modifier: Modifier = Modifier, number: Int) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "$number",
-            style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.Center,
-            color = ContainerLowest,
-            letterSpacing = 0.sp,
+private fun Modifier.drawPolygonShape(
+    unitPolygonPath: Path,
+    color: Color
+): Modifier = this.drawWithCache {
+    val shapePath = Path()
+    shapePath.addPath(unitPolygonPath)
+    val matrix = Matrix().apply {
+        scale(x = size.width, y = size.height)
+    }
+    shapePath.transform(matrix)
+    shapePath.translate(size.center - shapePath.getBounds().center)
+
+    onDrawBehind {
+        drawPath(
+            path = shapePath,
+            color = color,
+            style = Fill
         )
     }
 }

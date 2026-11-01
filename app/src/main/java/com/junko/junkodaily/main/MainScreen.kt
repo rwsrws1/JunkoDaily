@@ -124,10 +124,18 @@ fun MainScreen(modifier: Modifier = Modifier) {
     val isPhoneLandscape = adaptiveInfo.isPhoneLandscape()
 
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
-    val entryProvider = entryProvider {
-        routineEntry(navigator)
-        chartEntry(navigator)
-        calendarEntry()
+    val sceneStrategies = remember(listDetailStrategy) {
+        listOf(
+            listDetailStrategy,
+            SinglePaneSceneStrategy()
+        )
+    }
+    val entryProvider = remember(navigator) {
+        entryProvider {
+            routineEntry(navigator)
+            chartEntry(navigator)
+            calendarEntry()
+        }
     }
     val entries = navigationState.toEntries(entryProvider)
 
@@ -149,10 +157,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     .fillMaxSize()
                     .background(Container),
                 entries = entries,
-                sceneStrategies = listOf(
-                    listDetailStrategy,
-                    SinglePaneSceneStrategy()
-                ),
+                sceneStrategies = sceneStrategies,
                 onBack = { navigator.goBack() },
                 transitionSpec = { topLevelSlideTransition() },
                 popTransitionSpec = { topLevelSlideTransition() },

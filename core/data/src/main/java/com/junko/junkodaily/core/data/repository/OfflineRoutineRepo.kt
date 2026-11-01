@@ -20,6 +20,8 @@ import com.junko.junkodaily.core.model.UserUsageData
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -47,7 +49,10 @@ class OfflineRoutineRepo @Inject constructor(
     }
 
     override fun getAllCards(): Flow<List<RoutineCard>> {
-        return userDataDao.getAllCards().map { list -> list.map { it.asRoutineCard() } }
+        return userDataDao.getAllCards()
+            .map { list -> list.map { it.asRoutineCard() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun deleteCardById(cardId: Long) {
@@ -64,10 +69,14 @@ class OfflineRoutineRepo @Inject constructor(
 
     override fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>> {
         return userDataDao.getCardsWithLogsByDate(date)
+            .distinctUntilChanged()
     }
 
     override fun getCardsAllDailyLog(cardId: Long): Flow<List<RoutineDailyLog>> {
-        return userDataDao.getCardsAllDailyLog(cardId).map { list -> list.map { it.asRoutineDailyLog() } }
+        return userDataDao.getCardsAllDailyLog(cardId)
+            .map { list -> list.map { it.asRoutineDailyLog() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun getDailyLog(
@@ -82,9 +91,12 @@ class OfflineRoutineRepo @Inject constructor(
     }
 
     override fun getCardsWithLogs(): Flow<List<RoutineCardsAndLogs>> {
-        return userDataDao.getCardsWithLogs().map { list ->
-            list.map { it.asRoutineCardsAndLogs() }
-        }
+        return userDataDao.getCardsWithLogs()
+            .map { list ->
+                list.map { it.asRoutineCardsAndLogs() }
+            }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun exportCardsAndLogsToJson(): String = withContext(Dispatchers.IO) {

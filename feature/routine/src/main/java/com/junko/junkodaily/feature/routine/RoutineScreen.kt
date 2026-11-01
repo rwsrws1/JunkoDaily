@@ -76,8 +76,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -86,6 +89,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.packInts
+import androidx.compose.ui.util.unpackInt1
+import androidx.compose.ui.util.unpackInt2
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.junko.junkodaily.core.common.rememberSoundManager
 import com.junko.junkodaily.core.designsystem.Black
@@ -102,6 +108,7 @@ import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
@@ -110,7 +117,9 @@ import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
 import com.junko.junkodaily.feature.routine.components.FullscreenCustomOverlay
 import com.junko.junkodaily.feature.routine.components.ScratchMaskCard
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -124,6 +133,13 @@ val LocalHandler = compositionLocalOf<(RoutineContract.Intent) -> Unit> {
 }
 
 private val MONTH_DAY_FORMATTER = DateTimeFormatter.ofPattern("MM-dd")
+
+private class CoordinatesHolder(var coordinates: LayoutCoordinates? = null) {
+    fun currentBoundsInRoot(): Rect {
+        val coords = coordinates
+        return if (coords != null && coords.isAttached) coords.boundsInRoot() else Rect.Zero
+    }
+}
 
 @Composable
 fun RoutineViewModelScreen(
@@ -156,6 +172,7 @@ fun RoutineScreen(
 ) {
     val handler = LocalHandler.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val adaptiveInfo = currentWindowAdaptiveInfo()
     var isShowCardPicker by rememberSaveable { mutableStateOf(false) }
     var editingCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
@@ -167,13 +184,14 @@ fun RoutineScreen(
     var activeBackCardDate by remember { mutableStateOf(LocalDate.now()) }
     var activeBackCardOriginBounds by remember { mutableStateOf(Rect.Zero) }
 
+    val containerCoordinatesHolder = remember { CoordinatesHolder() }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var dateBtnBounds by remember { mutableStateOf(Rect.Zero) }
     var settingBtnBounds by remember { mutableStateOf(Rect.Zero) }
     var firstCardBounds by remember { mutableStateOf(Rect.Zero) }
 
     val pageSize = remember { 30 }
-    val tabList = List(pageSize) { it }
+    val tabList = remember { List(pageSize) { it } }
     var selectPage by rememberSaveable { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
@@ -203,6 +221,22 @@ fun RoutineScreen(
     }
     LaunchedEffect(currentDate) {
         handler(RoutineContract.Intent.SelectDate(currentDate))
+    }
+
+    // 后台预热当前用户所有习惯的图标缓存，使切换到 ChartScreen 时 0ms 命中内存缓存
+    LaunchedEffect(uiState.cardWithLogsMap) {
+        val imageNames = uiState.cardWithLogsMap.values
+            .asSequence()
+            .flatten()
+            .map { it.cardImage }
+            .distinct()
+            .toList()
+        if (imageNames.isNotEmpty()) {
+            val appContext = context.applicationContext
+            withContext(Dispatchers.Default) {
+                PresetImage.preloadImages(appContext, imageNames)
+            }
+        }
     }
 
     val routineFabState = LocalRoutineFabState.current
@@ -241,12 +275,29 @@ fun RoutineScreen(
     }
 
     val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val usage = uiState.usageData
+    val canShowOnboarding = hasCards && usage.hasAddedFirstCard &&
+        !isShowCardPicker && !isShowBackupDialog && !isShowDeleteDialog && !isAnyCardMenuOpen && activeBackCard == null
+    val needOnboardingBounds = canShowOnboarding && (
+        !usage.hasClickedCardToCheckIn ||
+            !usage.hasClickedDateHeaderButton ||
+            !usage.hasSwipedPreviousDate ||
+            !usage.hasClickedBackupTitleButton ||
+            !usage.hasLongPressedCard
+        )
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Container)
-            .onGloballyPositioned { containerBounds = it.boundsInRoot() }
+            .onPlaced { containerCoordinatesHolder.coordinates = it }
+            .then(
+                if (needOnboardingBounds) {
+                    Modifier.onGloballyPositioned { containerBounds = it.boundsInRoot() }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         if (isShowDeleteDialog) {
             DeleteCardDialog(
@@ -285,11 +336,16 @@ fun RoutineScreen(
                                 modifier = Modifier
                                     .padding(start = 10.dp)
                                     .size(50.dp)
-                                    .onGloballyPositioned { dateBtnBounds = it.boundsInRoot() }
+                                    .then(
+                                        if (needOnboardingBounds && !usage.hasClickedDateHeaderButton) {
+                                            Modifier.onGloballyPositioned { dateBtnBounds = it.boundsInRoot() }
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                                     .clickable(
                                         onClick = {
                                             isShowHeader = !isShowHeader
-                                            val usage = uiState.usageData
                                             if (usage.hasClickedCardToCheckIn && !usage.hasClickedDateHeaderButton) {
                                                 handler(RoutineContract.Intent.DismissDateHeaderHint)
                                             }
@@ -301,8 +357,13 @@ fun RoutineScreen(
                                     containerColor = ContainerLowest
                                 )
                             ) {
-                                Box(Modifier.fillMaxWidth().weight(1f).background(Black)
-                                    , contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .background(Black),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     AnimatedContent(
                                         targetState = isShowHeader
                                     ) { isShow ->
@@ -317,8 +378,13 @@ fun RoutineScreen(
                                     targetState = isShowHeader
                                 ) { isShow ->
                                     if (!isShow) {
-                                        Box(Modifier.fillMaxWidth().aspectRatio(1.5f/1f).background(ContainerLowest),
-                                            contentAlignment = Alignment.Center) {
+                                        Box(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .aspectRatio(1.5f / 1f)
+                                                .background(ContainerLowest),
+                                            contentAlignment = Alignment.Center
+                                        ) {
                                             Text("$monthDayStr", style = MaterialTheme.typography.titleLarge.copy(color = OnSurface))
                                         }
                                     }
@@ -331,10 +397,13 @@ fun RoutineScreen(
                     },
                     actions = {
                         IconButton(
-                            modifier = Modifier.onGloballyPositioned { settingBtnBounds = it.boundsInRoot() },
+                            modifier = if (needOnboardingBounds && !usage.hasClickedBackupTitleButton) {
+                                Modifier.onGloballyPositioned { settingBtnBounds = it.boundsInRoot() }
+                            } else {
+                                Modifier
+                            },
                             onClick = {
                                 isShowBackupDialog = true
-                                val usage = uiState.usageData
                                 if (usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton) {
                                     handler(RoutineContract.Intent.DismissBackupTitleHint)
                                 }
@@ -371,7 +440,7 @@ fun RoutineScreen(
                         minTabWidth = 0.dp,
                         containerColor = Container,
                     ) {
-                        tabList.forEachIndexed { index, i ->
+                        tabList.forEachIndexed { index, _ ->
                             val isSelected = pagerState.currentPage == index
                             val tabDate = today.minusDays((tabList.lastIndex - index).toLong())
 
@@ -439,8 +508,13 @@ fun RoutineScreen(
                             var previousIndex = lazyGridState.firstVisibleItemIndex
                             var previousScrollOffset = lazyGridState.firstVisibleItemScrollOffset
                             snapshotFlow {
-                                Pair(lazyGridState.firstVisibleItemIndex, lazyGridState.firstVisibleItemScrollOffset)
-                            }.collect { (currentIndex, currentOffset) ->
+                                packInts(
+                                    lazyGridState.firstVisibleItemIndex,
+                                    lazyGridState.firstVisibleItemScrollOffset
+                                )
+                            }.collect { packed ->
+                                val currentIndex = unpackInt1(packed)
+                                val currentOffset = unpackInt2(packed)
                                 if (currentIndex > previousIndex) {
                                     isFabShow = false
                                 } else if (currentIndex < previousIndex) {
@@ -467,7 +541,9 @@ fun RoutineScreen(
                                     cardWithLogs = cardWithLogsForThisPage,
                                     currentDate = pageDate,
                                     activeBackCardId = if (activeBackCardDate == pageDate) activeBackCard?.cardId else null,
+                                    trackFirstCardBounds = needOnboardingBounds && page == pagerState.currentPage,
                                     onCompletedCardClick = { card, date, bounds ->
+                                        containerBounds = containerCoordinatesHolder.currentBoundsInRoot()
                                         activeBackCard = card
                                         activeBackCardDate = date
                                         activeBackCardOriginBounds = bounds
@@ -497,10 +573,6 @@ fun RoutineScreen(
                 }
             }
         }
-
-        val usage = uiState.usageData
-        val canShowOnboarding = hasCards && usage.hasAddedFirstCard &&
-            !isShowCardPicker && !isShowBackupDialog && !isShowDeleteDialog && !isAnyCardMenuOpen && activeBackCard == null
 
         if (canShowOnboarding) {
             when {
@@ -653,6 +725,7 @@ fun CardGrid(
     cardWithLogs: List<RoutineCardWithLog>,
     currentDate: LocalDate,
     activeBackCardId: Long? = null,
+    trackFirstCardBounds: Boolean = false,
     onCompletedCardClick: (RoutineCardWithLog, LocalDate, Rect) -> Unit = { _, _, _ -> },
     onEditClick: (RoutineCardWithLog) -> Unit = {},
     onDeleteClick: (Long) -> Unit = {},
@@ -680,12 +753,16 @@ fun CardGrid(
         verticalArrangement = Arrangement.spacedBy(20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        itemsIndexed(items = cardWithLogs, key = { index, item -> item.cardId }) { index, item ->
+        itemsIndexed(
+            items = cardWithLogs,
+            key = { _, item -> item.cardId },
+            contentType = { _, _ -> "routine_card" }
+        ) { index, item ->
             var isShowConfetti by remember(item.cardId) { mutableStateOf(false) }
             var isMenuExpanded by remember(item.cardId) { mutableStateOf(false) }
             var isScratching by remember(item.cardId) { mutableStateOf(false) }
             var uncheckTrigger by remember(item.cardId) { mutableIntStateOf(0) }
-            var cardBounds by remember(item.cardId) { mutableStateOf(Rect.Zero) }
+            val cardCoordinatesHolder = remember(item.cardId) { CoordinatesHolder() }
             val latestItem by rememberUpdatedState(item)
             val onFrontFaceClick = remember(item.cardId) {
                 {
@@ -734,13 +811,17 @@ fun CardGrid(
                 }
             )
             Box(
-                modifier = Modifier.onGloballyPositioned {
-                    val bounds = it.boundsInRoot()
-                    cardBounds = bounds
-                    if (index == 0) {
-                        onFirstCardPositioned(bounds)
-                    }
-                }
+                modifier = Modifier
+                    .onPlaced { cardCoordinatesHolder.coordinates = it }
+                    .then(
+                        if (index == 0 && trackFirstCardBounds) {
+                            Modifier.onGloballyPositioned {
+                                onFirstCardPositioned(it.boundsInRoot())
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 ScratchMaskCard(
                     modifier = Modifier.graphicsLayer {
@@ -751,7 +832,11 @@ fun CardGrid(
                     onFrontFaceClick = onFrontFaceClick,
                     onBackFaceClick = onBackFaceClick,
                     onCompletedCardClick = {
-                        onCompletedCardClick(latestItem, currentDate, cardBounds)
+                        onCompletedCardClick(
+                            latestItem,
+                            currentDate,
+                            cardCoordinatesHolder.currentBoundsInRoot()
+                        )
                     },
                     onLongClick = {
                         isMenuExpanded = true

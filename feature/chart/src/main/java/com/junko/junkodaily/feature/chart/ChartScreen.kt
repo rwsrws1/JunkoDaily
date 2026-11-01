@@ -11,8 +11,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,9 +40,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -72,7 +67,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,6 +98,7 @@ import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.feature.chart.components.DetailedChartCard
 import com.junko.junkodaily.feature.chart.components.MonthChartCard
+import com.junko.junkodaily.feature.chart.components.rememberMonthCalendarTextCache
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -167,7 +162,7 @@ fun ChartScreen(
     val cardsAndLogs = uiState.cardsAndLogs
 
     val pageSize = remember { 12 }
-    val tabList = List(pageSize) { it }
+    val tabList = remember { List(pageSize) { it } }
     var selectPage by remember { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
@@ -198,17 +193,29 @@ fun ChartScreen(
     var firstMonthCardBounds by remember { mutableStateOf(Rect.Zero) }
     val spatialSpecRect = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val effectSpecFloat = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
-    val customBoundsTransform = BoundsTransform { initialBounds, targetBounds ->
-        spatialSpecRect
+    val customBoundsTransform = remember(spatialSpecRect) {
+        BoundsTransform { _, _ -> spatialSpecRect }
     }
 
     val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val usage = uiState.usageData
+    val needOnboardingBounds = cardsAndLogs.isNotEmpty() &&
+        !isShowBackupDialog &&
+        !isShowDeleteDialog &&
+        !isShowWithYear &&
+        !usage.hasClickedMonthCardForYearChart
 
     Box(
         modifier
             .fillMaxSize()
             .background(Container)
-            .onGloballyPositioned { containerBounds = it.boundsInRoot() }
+            .then(
+                if (needOnboardingBounds) {
+                    Modifier.onGloballyPositioned { containerBounds = it.boundsInRoot() }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         if (isShowDeleteDialog) {
             DeleteCardDialog(
@@ -267,11 +274,13 @@ fun ChartScreen(
                                 containerColor = ContainerLowest
                             )
                         ) {
-                            Box(Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .background(Black),
-                                contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .background(Black),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 AnimatedContent(
                                     targetState = isShowWithYear || isShowHeader
                                 ) { isShow ->
@@ -286,11 +295,13 @@ fun ChartScreen(
                                 targetState = isShowWithYear || isShowHeader
                             ) { isShow ->
                                 if (!isShow) {
-                                    Box(Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(1.5f / 1f)
-                                        .background(ContainerLowest),
-                                        contentAlignment = Alignment.Center) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(1.5f / 1f)
+                                            .background(ContainerLowest),
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         Text("$monthStr", style = MaterialTheme.typography.titleLarge.copy(color = OnSurface))
                                     }
                                 }
@@ -335,7 +346,7 @@ fun ChartScreen(
                         minTabWidth = 0.dp,
                         containerColor = Container,
                     ) {
-                        tabList.forEachIndexed { index, i ->
+                        tabList.forEachIndexed { index, _ ->
                             val isSelected = pagerState.currentPage == index
                             val tabDate = today.minusMonths((tabList.lastIndex - index).toLong())
 
@@ -423,6 +434,7 @@ fun ChartScreen(
                             }
                             HorizontalPager(
                                 state = pagerState,
+                                key = { it },
                                 pageSize = PageSize.Fill,
                                 beyondViewportPageCount = 0,
                                 pageSpacing = 10.dp,
@@ -430,7 +442,7 @@ fun ChartScreen(
                                     .fillMaxSize()
                                     .background(Container)
                             ) { page ->
-                                val currentDay = remember(page, today) {
+                                val pageDay = remember(page, today) {
                                     today.minusMonths((tabList.lastIndex - page).toLong())
                                 }
 
@@ -438,10 +450,11 @@ fun ChartScreen(
 
                                 MonthChartPage(
                                     cardsAndLogs = cardsAndLogs,
-                                    currentYear = currentDay.year,
-                                    currentMonth = currentDay.monthValue,
+                                    currentYear = pageDay.year,
+                                    currentMonth = pageDay.monthValue,
                                     adaptiveInfo = adaptiveInfo,
                                     state = lazyGridState,
+                                    trackFirstCardBounds = needOnboardingBounds && page == pagerState.currentPage,
                                     onChartClick = { cardId ->
                                         if (!uiState.usageData.hasClickedMonthCardForYearChart) {
                                             onDismissYearChartHint()
@@ -468,17 +481,14 @@ fun ChartScreen(
 
         }
 
-        val usage = uiState.usageData
-        if (cardsAndLogs.isNotEmpty() && !isShowBackupDialog && !isShowDeleteDialog) {
-            if (!isShowWithYear && !usage.hasClickedMonthCardForYearChart) {
-                OnboardingBubble(
-                    visible = true,
-                    text = stringResource(R.string.hint_click_month_card_for_year),
-                    targetBounds = firstMonthCardBounds,
-                    containerBounds = containerBounds,
-                    showArrow = true
-                )
-            }
+        if (needOnboardingBounds) {
+            OnboardingBubble(
+                visible = true,
+                text = stringResource(R.string.hint_click_month_card_for_year),
+                targetBounds = firstMonthCardBounds,
+                containerBounds = containerBounds,
+                showArrow = true
+            )
         }
 
         PortalOverlay(key = "chart_overlays") {
@@ -500,6 +510,7 @@ private fun MonthChartPage(
     currentMonth: Int,
     adaptiveInfo: WindowAdaptiveInfo,
     state: LazyGridState,
+    trackFirstCardBounds: Boolean = false,
     onChartClick: (Long) -> Unit = {},
     onFirstCardPositioned: (Rect) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope,
@@ -527,6 +538,8 @@ private fun MonthChartPage(
     val firstDayOffset = yearMonth.atDay(1).dayOfWeek.value % 7
 
     CompositionLocalProvider(LocalDensity provides scaledDensity) {
+        val textCache = rememberMonthCalendarTextCache()
+
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
             columns = GridCells.Adaptive(minSize),
@@ -540,18 +553,32 @@ private fun MonthChartPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            itemsIndexed(items = cardsAndLogs, key = { _, item -> item.card.id }) { index, item ->
-                val completedDays = remember(item.logs, currentYear, currentMonth) {
-                    item.logs.asSequence()
-                        .filter { it.isCompleted && it.recordDate != null }
-                        .filter { it.recordDate!!.year == currentYear && it.recordDate!!.monthValue == currentMonth }
-                        .mapTo(HashSet()) { it.recordDate!!.dayOfMonth }
+            itemsIndexed(
+                items = cardsAndLogs,
+                key = { _, item -> item.card.id },
+                contentType = { _, _ -> "month_chart_card" }
+            ) { index, item ->
+                val completedDaysMask = remember(item.logs, currentYear, currentMonth) {
+                    var mask = 0
+                    val logs = item.logs
+                    for (i in logs.indices) {
+                        val log = logs[i]
+                        val recordDate = log.recordDate
+                        if (log.isCompleted &&
+                            recordDate != null &&
+                            recordDate.year == currentYear &&
+                            recordDate.monthValue == currentMonth
+                        ) {
+                            mask = mask or (1 shl recordDate.dayOfMonth)
+                        }
+                    }
+                    mask
                 }
                 with(sharedTransitionScope) {
                     MonthChartCard(
                         modifier = modifier
                             .then(
-                                if (index == 0) {
+                                if (index == 0 && trackFirstCardBounds) {
                                     Modifier.onGloballyPositioned { onFirstCardPositioned(it.boundsInRoot()) }
                                 } else {
                                     Modifier
@@ -566,7 +593,8 @@ private fun MonthChartPage(
                         cardAndLog = item,
                         daysInMonths = daysInMonths,
                         firstDayOffset = firstDayOffset,
-                        completedDays = completedDays,
+                        completedDaysMask = completedDaysMask,
+                        textCache = textCache,
                         onChartClick = { onChartClick(item.card.id) },
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
@@ -596,15 +624,20 @@ private fun YearChartPage(
 //    ) {
 //        items(items = cardsAndLogs, key = { it.card.id }) { item ->
 
-    val validLogs = remember(item.logs, currentYear) {
-        item.logs.asSequence()
-            .filter { it.isCompleted && it.recordDate != null }
-            .filter { it.recordDate!!.year == currentYear }
-            .toList()
-    }
-
-    val completedMonthDays = List(12) { index ->
-        validLogs.count { it.recordDate!!.monthValue == index + 1 }.toFloat()
+    val completedMonthDays = remember(item.logs, currentYear) {
+        val counts = IntArray(12)
+        val logs = item.logs
+        for (i in logs.indices) {
+            val log = logs[i]
+            val date = log.recordDate
+            if (log.isCompleted && date != null && date.year == currentYear) {
+                val monthIdx = date.monthValue - 1
+                if (monthIdx in 0..11) {
+                    counts[monthIdx]++
+                }
+            }
+        }
+        List(12) { index -> counts[index].toFloat() }
     }
 
     DetailedChartCard(
