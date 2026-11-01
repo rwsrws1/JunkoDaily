@@ -15,9 +15,9 @@ object AppIcons {
 
     val chartFilled = R.drawable.insert_chart_24px_filled
 
-    val spend = R.drawable.savings_24px
+    val calendar = R.drawable.calendar_month
 
-    val spendFilled = R.drawable.savings_24px_filled
+    val calendarFilled = R.drawable.calendar_month_filled
 
     val export = R.drawable.upload_24px
 

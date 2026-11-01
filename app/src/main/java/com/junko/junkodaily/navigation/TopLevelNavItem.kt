@@ -26,8 +26,8 @@ val CHART = TopLevelNavItem(
 )
 
 val SPEND = TopLevelNavItem(
-    selectIconId = AppIcons.spendFilled,
-    unSelectIconId = AppIcons.spend,
+    selectIconId = AppIcons.calendarFilled,
+    unSelectIconId = AppIcons.calendar,
     iconTextId = R.string.spend,
     titleTextId = R.string.spend,
 )
