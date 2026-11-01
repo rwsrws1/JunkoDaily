@@ -658,9 +658,9 @@ private fun EmptyRoutineContent(
             Image(
                 painter = painterResource(R.drawable.empty),
                 contentDescription = stringResource(R.string.routine_empty_title),
-                modifier = Modifier.size(if (isLandscape) 140.dp else 220.dp)
+                modifier = Modifier.size(if (isLandscape) 90.dp else 150.dp)
             )
-            Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 16.dp))
+            Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 32.dp))
             Text(
                 text = stringResource(R.string.routine_empty_title),
                 style = MaterialTheme.typography.titleMedium.copy(
