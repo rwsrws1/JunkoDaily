@@ -391,6 +391,13 @@ fun ChartScreen(
                     }
                 }
 
+                BackHandler(enabled = isDetailedChartVisible) {
+                    if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
+                        onDismissReturnFromYearChartHint()
+                    }
+                    isShowWithYear = false
+                }
+
                 SharedTransitionLayout {
                     AnimatedContent(
                         targetState = isShowWithYear,
@@ -422,19 +429,7 @@ fun ChartScreen(
                                     clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
                                 )
                             )
-                            BackHandler {
-                                if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
-                                    onDismissReturnFromYearChartHint()
-                                }
-                                isShowWithYear = false
-                            }
                         } else {
-                            BackHandler(
-                                enabled = uiState.usageData.hasReturnedFromYearChart && !uiState.usageData.hasReturnedFromMonthChart
-                            ) {
-                                onDismissReturnFromMonthChartHint()
-                                goBack()
-                            }
                             if (isShow) {
                                 LaunchedEffect(Unit) {
                                     isShowWithYear = false
