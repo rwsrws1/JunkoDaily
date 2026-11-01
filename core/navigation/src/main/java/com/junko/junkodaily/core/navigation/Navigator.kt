@@ -49,7 +49,7 @@ class Navigator(val state: NavigationState) {
 //                state.topLevelStack.removeLastOrNull()
             }
             state.currentTopLevelKey -> {
-                state.topLevelStack.removeLastOrNull()
+//                state.topLevelStack.removeLastOrNull()
             }
             else -> state.currentSubStack.removeLastOrNull()
         }
