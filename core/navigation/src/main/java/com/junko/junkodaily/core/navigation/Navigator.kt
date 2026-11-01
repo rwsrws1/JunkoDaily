@@ -46,7 +46,7 @@ class Navigator(val state: NavigationState) {
         println("currentKey: ${state.currentKey}")
         when (state.currentKey) {
             state.startKey -> {
-                // error("You cannot go back from the start route")
+//                state.topLevelStack.removeLastOrNull()
             }
             state.currentTopLevelKey -> {
                 state.topLevelStack.removeLastOrNull()
@@ -72,8 +72,8 @@ class Navigator(val state: NavigationState) {
      */
     private fun goToTopLevel(key: NavKey) {
         state.topLevelStack.apply {
-//            clear()
-            remove(key)
+            clear()
+//            remove(key)
             add(key)
         }
     }

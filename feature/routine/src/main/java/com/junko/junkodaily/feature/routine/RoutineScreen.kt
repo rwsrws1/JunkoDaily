@@ -7,6 +7,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +26,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +41,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -44,6 +49,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,7 +63,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -103,7 +108,6 @@ import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
-import com.junko.junkodaily.core.designsystem.components.LocalRoutineFabState
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
@@ -239,14 +243,10 @@ fun RoutineScreen(
         }
     }
 
-    val routineFabState = LocalRoutineFabState.current
     var isFabShow by remember { mutableStateOf(true) }
-    SideEffect {
-        routineFabState?.isVisible = isFabShow
-        routineFabState?.onClick = {
-            editingCard = null
-            isShowCardPicker = true
-        }
+    var isInitialFabEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        isInitialFabEntered = true
     }
 
     val hasCards = remember(uiState.cardWithLogsMap) {
@@ -570,6 +570,55 @@ fun RoutineScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Box(
+            modifier = if (isLandscape) {
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(y = 126.dp)
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+                    .padding(start = 18.dp)
+            } else {
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(x = 126.dp)
+            }
+        ) {
+            AnimatedVisibility(
+                visible = isInitialFabEntered && isFabShow,
+                enter = slideInVertically(
+                    initialOffsetY = { if (isLandscape) it * 2 else it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
+                exit = slideOutVertically(
+                    targetOffsetY = { if (isLandscape) it * 2 else it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
+            ) {
+                FloatingActionButton(
+                    modifier = if (isLandscape) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .navigationBarsPadding()
+                            .padding(bottom = 18.dp)
+                    },
+                    onClick = {
+                        editingCard = null
+                        isShowCardPicker = true
+                    },
+                    containerColor = ContainerLowest,
+                    contentColor = OnSurface,
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        painter = painterResource(AppIcons.add),
+                        contentDescription = null,
+                        tint = OnSurface
+                    )
                 }
             }
         }
