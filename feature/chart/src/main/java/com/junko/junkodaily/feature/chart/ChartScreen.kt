@@ -97,6 +97,7 @@ import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
+import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
@@ -508,7 +509,7 @@ fun ChartScreen(
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
             ) {
-                FloatingActionButton(
+                FloatingActionButtonPrimary(
                     modifier = if (isLandscape) {
                         Modifier
                     } else {

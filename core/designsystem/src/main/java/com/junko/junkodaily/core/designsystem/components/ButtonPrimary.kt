@@ -9,9 +9,12 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,9 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.junko.junkodaily.core.designsystem.ContainerLowest
+import com.junko.junkodaily.core.designsystem.OnSurface
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -118,6 +124,68 @@ fun ButtonPrimary(
     ) {
         content()
     }
+}
+
+@Composable
+fun FloatingActionButtonPrimary(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: Shape = CircleShape,
+    containerColor: Color = ContainerLowest,
+    contentColor: Color = OnSurface,
+    content: @Composable () -> Unit
+) {
+    val scale = remember { Animatable(1f) }
+    val interactionSource = remember { MutableInteractionSource() }
+
+    LaunchedEffect(interactionSource) {
+        var animJob: Job? = null
+
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    animJob?.cancel()
+                    animJob = launch {
+                        scale.animateTo(0.95f, tween(durationMillis = 80))
+                    }
+                }
+
+                is PressInteraction.Release -> {
+                    val previousPressJob = animJob
+                    animJob = launch {
+                        previousPressJob?.join()
+                        scale.animateTo(1.05f, spring(stiffness = Spring.StiffnessHigh))
+                        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                    }
+                }
+
+                is PressInteraction.Cancel -> {
+                    animJob?.cancel()
+                    animJob = launch { scale.animateTo(1f, spring()) }
+                }
+            }
+        }
+    }
+
+    FloatingActionButton(
+        modifier = modifier
+            .graphicsLayer(
+                scaleX = scale.value,
+                scaleY = scale.value
+            ),
+        onClick = rememberDebounce { onClick() },
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        interactionSource = interactionSource,
+        elevation = FloatingActionButtonDefaults.elevation(
+            defaultElevation = 6.dp,
+            pressedElevation = 0.dp,
+            hoveredElevation = 6.dp,
+            focusedElevation = 6.dp
+        ),
+        content = content
+    )
 }
 
 @Composable
