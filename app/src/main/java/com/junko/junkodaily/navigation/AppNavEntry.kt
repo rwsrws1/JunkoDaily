@@ -8,12 +8,8 @@ import com.junko.junkodaily.feature.calendar.CalendarScreen
 import com.junko.junkodaily.feature.chart.ChartViewModelScreen
 import com.junko.junkodaily.feature.routine.RoutineViewModelScreen
 
-const val NAV_INDEX_KEY = "nav_index"
-
 fun EntryProviderScope<NavKey>.routineEntry(navigator: Navigator) {
-    entry<RoutineKey>(
-        metadata = mapOf(NAV_INDEX_KEY to 0)
-    ) {
+    entry<RoutineKey> {
         RoutineViewModelScreen(
             viewModel = hiltViewModel(),
             naviToChartScreen = {
@@ -24,9 +20,7 @@ fun EntryProviderScope<NavKey>.routineEntry(navigator: Navigator) {
 }
 
 fun EntryProviderScope<NavKey>.chartEntry(navigator: Navigator) {
-    entry<ChartKey>(
-        metadata = mapOf(NAV_INDEX_KEY to 1)
-    ) {
+    entry<ChartKey> {
         ChartViewModelScreen(
             viewModel = hiltViewModel(),
             goBack = {
@@ -37,9 +31,7 @@ fun EntryProviderScope<NavKey>.chartEntry(navigator: Navigator) {
 }
 
 fun EntryProviderScope<NavKey>.calendarEntry() {
-    entry<CalendarKey>(
-        metadata = mapOf(NAV_INDEX_KEY to 2)
-    ) {
+    entry<CalendarKey> {
         CalendarScreen()
     }
 }

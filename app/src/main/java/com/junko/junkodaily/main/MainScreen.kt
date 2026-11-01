@@ -1,12 +1,11 @@
 package com.junko.junkodaily.main
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,11 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.junko.junkodaily.core.designsystem.Black
@@ -58,38 +55,18 @@ import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.navigation.Navigator
 import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
-import com.junko.junkodaily.navigation.NAV_INDEX_KEY
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
 import com.junko.junkodaily.navigation.calendarEntry
 import com.junko.junkodaily.navigation.chartEntry
 import com.junko.junkodaily.navigation.routineEntry
 
-private fun AnimatedContentTransitionScope<Scene<NavKey>>.topLevelSlideTransition(): ContentTransform {
-    val initialIndex = initialState.entries.lastOrNull()?.metadata?.get(NAV_INDEX_KEY) as? Int ?: 0
-    val targetIndex = targetState.entries.lastOrNull()?.metadata?.get(NAV_INDEX_KEY) as? Int ?: 0
-    val isForward = targetIndex >= initialIndex
-    val slideSpec = tween<IntOffset>(
-        durationMillis = 350,
+private fun topLevelFadeTransition(): ContentTransform {
+    val fadeSpec = tween<Float>(
+        durationMillis = 300,
         easing = FastOutSlowInEasing
     )
-    return if (isForward) {
-        slideInHorizontally(
-            animationSpec = slideSpec,
-            initialOffsetX = { it }
-        ) togetherWith slideOutHorizontally(
-            animationSpec = slideSpec,
-            targetOffsetX = { -it }
-        )
-    } else {
-        slideInHorizontally(
-            animationSpec = slideSpec,
-            initialOffsetX = { -it }
-        ) togetherWith slideOutHorizontally(
-            animationSpec = slideSpec,
-            targetOffsetX = { it }
-        )
-    }
+    return fadeIn(animationSpec = fadeSpec) togetherWith fadeOut(animationSpec = fadeSpec)
 }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -133,9 +110,9 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 entries = entries,
                 sceneStrategies = sceneStrategies,
                 onBack = { navigator.goBack() },
-                transitionSpec = { topLevelSlideTransition() },
-                popTransitionSpec = { topLevelSlideTransition() },
-                predictivePopTransitionSpec = { topLevelSlideTransition() }
+                transitionSpec = { topLevelFadeTransition() },
+                popTransitionSpec = { topLevelFadeTransition() },
+                predictivePopTransitionSpec = { topLevelFadeTransition() }
             )
 
             FloatingNavigationBar(
