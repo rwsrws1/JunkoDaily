@@ -1,5 +1,7 @@
 package com.junko.junkodaily.main
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -30,11 +32,8 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,9 +41,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.junko.junkodaily.core.designsystem.Black
@@ -58,11 +59,39 @@ import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.navigation.Navigator
 import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
+import com.junko.junkodaily.navigation.NAV_INDEX_KEY
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
 import com.junko.junkodaily.navigation.calendarEntry
 import com.junko.junkodaily.navigation.chartEntry
 import com.junko.junkodaily.navigation.routineEntry
+
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.topLevelSlideTransition(): ContentTransform {
+    val initialIndex = initialState.entries.lastOrNull()?.metadata?.get(NAV_INDEX_KEY) as? Int ?: 0
+    val targetIndex = targetState.entries.lastOrNull()?.metadata?.get(NAV_INDEX_KEY) as? Int ?: 0
+    val isForward = targetIndex >= initialIndex
+    val slideSpec = tween<IntOffset>(
+        durationMillis = 350,
+        easing = FastOutSlowInEasing
+    )
+    return if (isForward) {
+        slideInHorizontally(
+            animationSpec = slideSpec,
+            initialOffsetX = { it }
+        ) togetherWith slideOutHorizontally(
+            animationSpec = slideSpec,
+            targetOffsetX = { -it }
+        )
+    } else {
+        slideInHorizontally(
+            animationSpec = slideSpec,
+            initialOffsetX = { -it }
+        ) togetherWith slideOutHorizontally(
+            animationSpec = slideSpec,
+            targetOffsetX = { it }
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -73,14 +102,6 @@ fun MainScreen(modifier: Modifier = Modifier) {
 
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isPhoneLandscape = adaptiveInfo.isPhoneLandscape()
-
-    val topLevelOrder = remember { TOP_LEVEL_NAV_ITEMS.keys.toList() }
-    var lastTopLevelIndex by remember { mutableIntStateOf(0) }
-    val currentTopLevelIndex = topLevelOrder.indexOf(navigationState.currentTopLevelKey).coerceAtLeast(0)
-    val isForward = currentTopLevelIndex >= lastTopLevelIndex
-    SideEffect {
-        lastTopLevelIndex = currentTopLevelIndex
-    }
 
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val entryProvider = entryProvider {
@@ -106,75 +127,9 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     SinglePaneSceneStrategy()
                 ),
                 onBack = { navigator.goBack() },
-                transitionSpec = {
-                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
-                        durationMillis = 350,
-                        easing = FastOutSlowInEasing
-                    )
-                    if (isForward) {
-                        slideInHorizontally(
-                            animationSpec = slideSpec,
-                            initialOffsetX = { it }
-                        ) togetherWith slideOutHorizontally(
-                            animationSpec = slideSpec,
-                            targetOffsetX = { -it }
-                        )
-                    } else {
-                        slideInHorizontally(
-                            animationSpec = slideSpec,
-                            initialOffsetX = { -it }
-                        ) togetherWith slideOutHorizontally(
-                            animationSpec = slideSpec,
-                            targetOffsetX = { it }
-                        )
-                    }
-                },
-                popTransitionSpec = {
-                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
-                        durationMillis = 350,
-                        easing = FastOutSlowInEasing
-                    )
-                    if (isForward) {
-                        slideInHorizontally(
-                            animationSpec = slideSpec,
-                            initialOffsetX = { it }
-                        ) togetherWith slideOutHorizontally(
-                            animationSpec = slideSpec,
-                            targetOffsetX = { -it }
-                        )
-                    } else {
-                        slideInHorizontally(
-                            animationSpec = slideSpec,
-                            initialOffsetX = { -it }
-                        ) togetherWith slideOutHorizontally(
-                            animationSpec = slideSpec,
-                            targetOffsetX = { it }
-                        )
-                    }
-                },
-                predictivePopTransitionSpec = {
-                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
-                        durationMillis = 350,
-                        easing = FastOutSlowInEasing
-                    )
-                    if (isForward) {
-                        slideInHorizontally(
-                            animationSpec = slideSpec,
-                            initialOffsetX = { it }
-                        ) togetherWith slideOutHorizontally(
-                            animationSpec = slideSpec,
-                            targetOffsetX = { -it }
-                        )
-                    } else {
-                        slideInHorizontally(
-                            animationSpec = slideSpec,
-                            initialOffsetX = { -it }
-                        ) togetherWith slideOutHorizontally(
-                            animationSpec = slideSpec,
-                            targetOffsetX = { it }
-                        )
-                    }
-                }
+                transitionSpec = { topLevelSlideTransition() },
+                popTransitionSpec = { topLevelSlideTransition() },
+                predictivePopTransitionSpec = { topLevelSlideTransition() }
             )
 
             FloatingNavigationBar(
@@ -186,6 +141,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 modifier = if (isPhoneLandscape) {
                     Modifier
                         .align(Alignment.CenterStart)
+                        .offset(y = (-34).dp)
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
                         .padding(start = 16.dp)
                 } else {
