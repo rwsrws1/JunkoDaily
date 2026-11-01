@@ -1,107 +1,288 @@
 package com.junko.junkodaily.main
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
-import androidx.window.core.layout.WindowSizeClass
+import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
+import com.junko.junkodaily.core.designsystem.ContainerLowest
+import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.White
+import com.junko.junkodaily.core.designsystem.components.LocalOverlayPortalState
+import com.junko.junkodaily.core.designsystem.components.OverlayPortalState
+import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.navigation.Navigator
 import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
-//import com.junko.junkodaily.navigation.experimentEntry
-//import com.junko.junkodaily.navigation.spendDetailEntry
+import com.junko.junkodaily.navigation.calendarEntry
 import com.junko.junkodaily.navigation.chartEntry
 import com.junko.junkodaily.navigation.routineEntry
-//import com.junko.junkodaily.navigation.spendEntry
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun MainScreen(modifier: Modifier = Modifier) {
     val navigationState = rememberNavigationState(RoutineKey, TOP_LEVEL_NAV_ITEMS.keys)
     val navigator = remember { Navigator(navigationState) }
-    val isInTopLevel = navigationState.currentKey in navigationState.topLevelKeys
+    val portalState = remember { OverlayPortalState() }
 
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    val defaultLayoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
-    // 2. 检查是否为手机横屏（高度紧凑 + 宽度非紧凑）
-    val isPhoneLandscape = !adaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND) &&
-            adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    // 3. 如果是手机横屏，强行覆盖为 NavigationRail
-    val customLayoutType = if (isPhoneLandscape) {
-        NavigationSuiteType.NavigationRail
-    } else {
-        defaultLayoutType
+    val isPhoneLandscape = adaptiveInfo.isPhoneLandscape()
+
+    val topLevelOrder = remember { TOP_LEVEL_NAV_ITEMS.keys.toList() }
+    var lastTopLevelIndex by remember { mutableIntStateOf(0) }
+    val currentTopLevelIndex = topLevelOrder.indexOf(navigationState.currentTopLevelKey).coerceAtLeast(0)
+    val isForward = currentTopLevelIndex >= lastTopLevelIndex
+    SideEffect {
+        lastTopLevelIndex = currentTopLevelIndex
     }
 
-    val defaultItemColors = NavigationSuiteDefaults.itemColors(
-        navigationBarItemColors = NavigationBarItemDefaults.colors(),
-        navigationRailItemColors = NavigationRailItemDefaults.colors(),
-        navigationDrawerItemColors = NavigationDrawerItemDefaults.colors(),
+    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
+    val entryProvider = entryProvider {
+        routineEntry(navigator)
+        chartEntry(navigator)
+        calendarEntry()
+    }
+    val entries = navigationState.toEntries(entryProvider)
+
+    CompositionLocalProvider(LocalOverlayPortalState provides portalState) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Container)
+        ) {
+            NavDisplay(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Container),
+                entries = entries,
+                sceneStrategies = listOf(
+                    listDetailStrategy,
+                    SinglePaneSceneStrategy()
+                ),
+                onBack = { navigator.goBack() },
+                transitionSpec = {
+                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
+                        durationMillis = 350,
+                        easing = FastOutSlowInEasing
+                    )
+                    if (isForward) {
+                        slideInHorizontally(
+                            animationSpec = slideSpec,
+                            initialOffsetX = { it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = slideSpec,
+                            targetOffsetX = { -it }
+                        )
+                    } else {
+                        slideInHorizontally(
+                            animationSpec = slideSpec,
+                            initialOffsetX = { -it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = slideSpec,
+                            targetOffsetX = { it }
+                        )
+                    }
+                },
+                popTransitionSpec = {
+                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
+                        durationMillis = 350,
+                        easing = FastOutSlowInEasing
+                    )
+                    if (isForward) {
+                        slideInHorizontally(
+                            animationSpec = slideSpec,
+                            initialOffsetX = { it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = slideSpec,
+                            targetOffsetX = { -it }
+                        )
+                    } else {
+                        slideInHorizontally(
+                            animationSpec = slideSpec,
+                            initialOffsetX = { -it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = slideSpec,
+                            targetOffsetX = { it }
+                        )
+                    }
+                },
+                predictivePopTransitionSpec = {
+                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
+                        durationMillis = 350,
+                        easing = FastOutSlowInEasing
+                    )
+                    if (isForward) {
+                        slideInHorizontally(
+                            animationSpec = slideSpec,
+                            initialOffsetX = { it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = slideSpec,
+                            targetOffsetX = { -it }
+                        )
+                    } else {
+                        slideInHorizontally(
+                            animationSpec = slideSpec,
+                            initialOffsetX = { -it }
+                        ) togetherWith slideOutHorizontally(
+                            animationSpec = slideSpec,
+                            targetOffsetX = { it }
+                        )
+                    }
+                }
+            )
+
+            FloatingNavigationBar(
+                isLandscape = isPhoneLandscape,
+                currentKey = navigationState.currentTopLevelKey,
+                onNavigate = { navKey ->
+                    navigator.navigate(navKey)
+                },
+                modifier = if (isPhoneLandscape) {
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+                        .padding(start = 16.dp)
+                } else {
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp)
+                }
+            )
+
+            portalState.overlays.values.forEach { overlayContent ->
+                overlayContent()
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingNavigationBar(
+    isLandscape: Boolean,
+    currentKey: NavKey,
+    onNavigate: (NavKey) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = ContainerLowest,
+        shadowElevation = 6.dp
+    ) {
+        if (isLandscape) {
+            Column(
+                modifier = Modifier.padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
+                    FloatingNavItemButton(
+                        selected = navKey == currentKey,
+                        selectIconId = navItem.selectIconId,
+                        unSelectIconId = navItem.unSelectIconId,
+                        contentDescription = stringResource(navItem.iconTextId),
+                        onClick = { onNavigate(navKey) }
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
+                    FloatingNavItemButton(
+                        selected = navKey == currentKey,
+                        selectIconId = navItem.selectIconId,
+                        unSelectIconId = navItem.unSelectIconId,
+                        contentDescription = stringResource(navItem.iconTextId),
+                        onClick = { onNavigate(navKey) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingNavItemButton(
+    selected: Boolean,
+    selectIconId: Int,
+    unSelectIconId: Int,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) Black else Color.Transparent,
+        label = "nav_item_bg"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) White else OnSurface,
+        label = "nav_item_tint"
     )
 
-//    NavigationSuiteScaffold(
-//        navigationSuiteItems = {
-//            TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
-//                item(
-//                    selected = navKey == navigationState.currentTopLevelKey,
-//                    onClick = {
-//                        navigator.navigate(navKey)
-//                    },
-//                    icon = {
-//                        Icon(
-//                            painter = if (navKey == navigationState.currentTopLevelKey) {
-//                                painterResource(navItem.selectIconId)
-//                            } else {
-//                                painterResource(navItem.unSelectIconId)
-//                            },
-//                            contentDescription = ""
-//                        )
-//                    },
-//                    label = { Text(stringResource(navItem.iconTextId)) },
-//                    colors = defaultItemColors
-//                )
-//            }
-//        },
-//        layoutType = customLayoutType,
-//        navigationSuiteColors = NavigationSuiteDefaults.colors()
-//    ) {
-        val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
-        val entryProvider = entryProvider {
-            chartEntry(navigator)
-            routineEntry(navigator)
-//            spendEntry(navigator)
-//            spendDetailEntry(navigator)
-//            experimentEntry(navigator)
-        }
-        val entries = navigationState.toEntries(entryProvider)
-        println("Current entries$entries, size: ${entries.size}")
-        NavDisplay(
-            modifier = Modifier.background(Container),
-            entries = entries,
-            sceneStrategies = listOf(
-                listDetailStrategy,
-                SinglePaneSceneStrategy()
-            ),
-            onBack = { navigator.goBack() },
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(bgColor)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(if (selected) selectIconId else unSelectIconId),
+            contentDescription = contentDescription,
+            tint = iconTint,
+            modifier = Modifier.size(24.dp)
         )
-//    }
+    }
 }
 
 @PreviewScreenSizes

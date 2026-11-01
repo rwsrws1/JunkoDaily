@@ -98,6 +98,7 @@ import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
+import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
@@ -154,6 +155,7 @@ fun RoutineScreen(
 ) {
     val handler = LocalHandler.current
     val scope = rememberCoroutineScope()
+    val adaptiveInfo = currentWindowAdaptiveInfo()
     var isShowCardPicker by rememberSaveable { mutableStateOf(false) }
     var editingCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
     var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
@@ -166,8 +168,7 @@ fun RoutineScreen(
 
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var dateBtnBounds by remember { mutableStateOf(Rect.Zero) }
-    var titleBtnBounds by remember { mutableStateOf(Rect.Zero) }
-    var chartBtnBounds by remember { mutableStateOf(Rect.Zero) }
+    var settingBtnBounds by remember { mutableStateOf(Rect.Zero) }
     var firstCardBounds by remember { mutableStateOf(Rect.Zero) }
 
     val pageSize = remember { 30 }
@@ -251,7 +252,7 @@ fun RoutineScreen(
         }
 
         Scaffold(
-            floatingActionButtonPosition = FabPosition.Center,
+            floatingActionButtonPosition = FabPosition.End,
             modifier = Modifier
                 .fillMaxSize(),
             topBar = {
@@ -271,7 +272,7 @@ fun RoutineScreen(
                                         onClick = {
                                             isShowHeader = !isShowHeader
                                             val usage = uiState.usageData
-                                            if (usage.hasReturnedFromMonthChart && !usage.hasClickedDateHeaderButton) {
+                                            if (usage.hasClickedCardToCheckIn && !usage.hasClickedDateHeaderButton) {
                                                 handler(RoutineContract.Intent.DismissDateHeaderHint)
                                             }
                                         },
@@ -308,38 +309,20 @@ fun RoutineScreen(
                         }
                     },
                     title = {
-                        Box(
-                            modifier = Modifier.onGloballyPositioned { titleBtnBounds = it.boundsInRoot() }
-                        ) {
-                            AppBarBackupTitle(
-                                onClick = {
-                                    isShowBackupDialog = true
-                                    val usage = uiState.usageData
-                                    if (usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton) {
-                                        handler(RoutineContract.Intent.DismissBackupTitleHint)
-                                    }
-                                }
-                            )
-                        }
+                        AppBarBackupTitle()
                     },
                     actions = {
-                        AnimatedVisibility(
-                            visible = hasCards,
-                            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec()),
-                            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec())
-                        ) {
-                            IconButton(
-                                modifier = Modifier.onGloballyPositioned { chartBtnBounds = it.boundsInRoot() },
-                                onClick = {
-                                    val usage = uiState.usageData
-                                    if (usage.hasClickedCardToCheckIn && !usage.hasClickedChartButton) {
-                                        handler(RoutineContract.Intent.DismissChartButtonHint)
-                                    }
-                                    naviToChartScreen()
+                        IconButton(
+                            modifier = Modifier.onGloballyPositioned { settingBtnBounds = it.boundsInRoot() },
+                            onClick = {
+                                isShowBackupDialog = true
+                                val usage = uiState.usageData
+                                if (usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton) {
+                                    handler(RoutineContract.Intent.DismissBackupTitleHint)
                                 }
-                            ) {
-                                Icon(painterResource(R.drawable.bar_chart_24px), null)
                             }
+                        ) {
+                            Icon(painterResource(AppIcons.settings), null)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -362,7 +345,9 @@ fun RoutineScreen(
                     ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
                 ) {
                     FloatingActionButton(
-                        modifier = Modifier.padding(bottom = 10.dp),
+                        modifier = Modifier.padding(
+                            bottom = if (adaptiveInfo.isPhoneLandscape()) 10.dp else 76.dp
+                        ),
                         onClick = {
                             editingCard = null
                             isShowCardPicker = true
@@ -540,17 +525,7 @@ fun RoutineScreen(
                     )
                 }
 
-                !usage.hasClickedChartButton -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_top_right_chart_button),
-                        targetBounds = chartBtnBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
-                    )
-                }
-
-                usage.hasReturnedFromMonthChart && !usage.hasClickedDateHeaderButton -> {
+                !usage.hasClickedDateHeaderButton -> {
                     OnboardingBubble(
                         visible = true,
                         text = stringResource(R.string.hint_top_left_date_button),
@@ -585,7 +560,7 @@ fun RoutineScreen(
                     OnboardingBubble(
                         visible = true,
                         text = stringResource(R.string.hint_top_title_backup_button),
-                        targetBounds = titleBtnBounds,
+                        targetBounds = settingBtnBounds,
                         containerBounds = containerBounds,
                         showArrow = true
                     )
@@ -603,38 +578,41 @@ fun RoutineScreen(
             }
         }
 
-
-        FullscreenCustomOverlay(
-            isShowCardPicker = isShowCardPicker,
-            editingCard = editingCard,
-            showGuide = !uiState.usageData.hasAddedFirstCard && editingCard == null,
-            onDismiss = {
-                isShowCardPicker = false
-                editingCard = null
-            }
-        )
-
-        DataBackupOverlay(
-            isVisible = isShowBackupDialog,
-            onDismiss = { isShowBackupDialog = false },
-            onExportData = onExportData,
-            onImportData = onImportData
-        )
-
         val latestActiveBackCard = remember(activeBackCard, activeBackCardDate, uiState.cardWithLogsMap) {
             val target = activeBackCard ?: return@remember null
             uiState.cardWithLogsMap[activeBackCardDate]?.find { it.cardId == target.cardId } ?: target
         }
 
-        CardBackNoteOverlay(
-            activeCard = latestActiveBackCard,
-            recordDate = activeBackCardDate,
-            originBounds = activeBackCardOriginBounds,
-            containerBounds = containerBounds,
-            onDismiss = {
-                activeBackCard = null
+        PortalOverlay(key = "routine_overlays") {
+            CompositionLocalProvider(LocalHandler provides handler) {
+                FullscreenCustomOverlay(
+                    isShowCardPicker = isShowCardPicker,
+                    editingCard = editingCard,
+                    showGuide = !uiState.usageData.hasAddedFirstCard && editingCard == null,
+                    onDismiss = {
+                        isShowCardPicker = false
+                        editingCard = null
+                    }
+                )
+
+                DataBackupOverlay(
+                    isVisible = isShowBackupDialog,
+                    onDismiss = { isShowBackupDialog = false },
+                    onExportData = onExportData,
+                    onImportData = onImportData
+                )
+
+                CardBackNoteOverlay(
+                    activeCard = latestActiveBackCard,
+                    recordDate = activeBackCardDate,
+                    originBounds = activeBackCardOriginBounds,
+                    containerBounds = containerBounds,
+                    onDismiss = {
+                        activeBackCard = null
+                    }
+                )
             }
-        )
+        }
 
     }
 }
@@ -699,11 +677,17 @@ fun CardGrid(
     val currentInstant by rememberUpdatedState(Instant.now())
     val currentDate by rememberUpdatedState(currentDate)
     val adaptiveInfo = currentWindowAdaptiveInfo()
+    val isLandscape = adaptiveInfo.isPhoneLandscape()
     LazyVerticalGrid(
         modifier = Modifier.fillMaxSize(),
-        columns = GridCells.Fixed(if (adaptiveInfo.isPhoneLandscape()) 5 else 3),
+        columns = GridCells.Fixed(if (isLandscape) 5 else 3),
         state = state,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(
+            start = if (isLandscape) 88.dp else 20.dp,
+            end = 20.dp,
+            top = 10.dp,
+            bottom = if (isLandscape) 10.dp else 90.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {

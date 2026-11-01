@@ -12,7 +12,7 @@
     <string name="hint_swipe_previous_date">左滑查看之前日期</string>
     <string name="hint_click_card_to_check_in">点击卡片完成打卡</string>
     <string name="hint_top_left_date_button">点击左上角展开日期栏</string>
-    <string name="hint_top_title_backup_button">点击顶部标题备份或恢复数据</string>
+    <string name="hint_top_title_backup_button">点击右上角备份或恢复数据</string>
     <string name="hint_top_right_chart_button">点击右上角查看统计图表</string>
     <string name="hint_long_press_card">长按卡片可编辑或删除卡片</string>
     <string name="hint_picker_click_image">点击选择打卡图片</string>

@@ -25,15 +25,15 @@ val CHART = TopLevelNavItem(
     titleTextId = R.string.chart,
 )
 
-val SPEND = TopLevelNavItem(
+val CALENDAR = TopLevelNavItem(
     selectIconId = AppIcons.calendarFilled,
     unSelectIconId = AppIcons.calendar,
-    iconTextId = R.string.spend,
-    titleTextId = R.string.spend,
+    iconTextId = R.string.calendar,
+    titleTextId = R.string.calendar,
 )
 
-val TOP_LEVEL_NAV_ITEMS = mapOf (
+val TOP_LEVEL_NAV_ITEMS = mapOf(
     RoutineKey to ROUTINE,
     ChartKey to CHART,
-//    SpendKey to SPEND
+    CalendarKey to CALENDAR
 )

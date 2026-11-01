@@ -44,7 +44,7 @@ dependencies {
 //    implementation(projects.feature.experiment)
     implementation(projects.feature.chart)
     implementation(projects.feature.routine)
-//    implementation(projects.feature.spend)
+    implementation(projects.feature.calendar)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)

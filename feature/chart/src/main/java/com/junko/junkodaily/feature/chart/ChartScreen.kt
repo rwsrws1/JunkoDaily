@@ -44,9 +44,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -93,7 +92,7 @@ import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
-import com.junko.junkodaily.core.designsystem.components.rememberDebounce
+import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.model.RoutineCard
@@ -188,16 +187,10 @@ fun ChartScreen(
         }
     }
 
-    var isFabShow by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        isFabShow = true
-    }
-
     var isShowWithYear by rememberSaveable { mutableStateOf(false) }
     var clickCardId by rememberSaveable { mutableLongStateOf(0) }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var firstMonthCardBounds by remember { mutableStateOf(Rect.Zero) }
-    var backFabBounds by remember { mutableStateOf(Rect.Zero) }
     val spatialSpecRect = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val effectSpecFloat = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     val customBoundsTransform = BoundsTransform { initialBounds, targetBounds ->
@@ -223,7 +216,6 @@ fun ChartScreen(
         }
 
         Scaffold(
-            floatingActionButtonPosition = FabPosition.Center,
             modifier = Modifier.fillMaxSize(),
             topBar = {
                 CenterAlignedTopAppBar(
@@ -242,7 +234,12 @@ fun ChartScreen(
                                     onClick = if (!isShowWithYear) {
                                         { isShowHeader = !isShowHeader }
                                     } else {
-                                        {}
+                                        {
+                                            if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
+                                                onDismissReturnFromYearChartHint()
+                                            }
+                                            isShowWithYear = false
+                                        }
                                     },
                                     indication = null,
                                     interactionSource = null
@@ -282,53 +279,21 @@ fun ChartScreen(
                         }
                     },
                     title = {
-                        AppBarBackupTitle(
+                        AppBarBackupTitle()
+                    },
+                    actions = {
+                        IconButton(
                             onClick = {
                                 isShowBackupDialog = true
                             }
-                        )
+                        ) {
+                            Icon(painterResource(AppIcons.settings), null)
+                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Container
                     )
                 )
-            },
-            floatingActionButton = {
-                AnimatedVisibility(
-                    visible = isFabShow,
-                    enter = slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
-                ) {
-                    FloatingActionButton(
-                        modifier = Modifier
-                            .padding(bottom = 10.dp)
-                            .onGloballyPositioned { backFabBounds = it.boundsInRoot() },
-                        onClick = rememberDebounce {
-                            if (isShowWithYear) {
-                                if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
-                                    onDismissReturnFromYearChartHint()
-                                }
-                                isShowWithYear = false
-                            } else {
-                                if (uiState.usageData.hasReturnedFromYearChart && !uiState.usageData.hasReturnedFromMonthChart) {
-                                    onDismissReturnFromMonthChartHint()
-                                }
-                                goBack()
-                            }
-                        },
-                        containerColor = ContainerLowest,
-                        contentColor = OnSurface,
-                        shape = CircleShape
-                    ) {
-                        Icon(painterResource(AppIcons.back), null)
-                    }
-                }
             }
         ) { paddingValues ->
             Column(
@@ -451,27 +416,6 @@ fun ChartScreen(
                                 }
 
                                 val lazyGridState = rememberLazyGridState()
-                                LaunchedEffect(lazyGridState) {
-                                    var previousIndex = lazyGridState.firstVisibleItemIndex
-                                    var previousScrollOffset = lazyGridState.firstVisibleItemScrollOffset
-                                    snapshotFlow {
-                                        Pair(lazyGridState.firstVisibleItemIndex, lazyGridState.firstVisibleItemScrollOffset)
-                                    }.collect { (currentIndex, currentOffset) ->
-                                        if (currentIndex > previousIndex) {
-                                            isFabShow = false
-                                        } else if (currentIndex < previousIndex) {
-                                            isFabShow = true
-                                        } else {
-                                            if (currentOffset > previousScrollOffset + 6) {
-                                                isFabShow = false
-                                            } else if (currentOffset < previousScrollOffset - 6) {
-                                                isFabShow = true
-                                            }
-                                        }
-                                        previousIndex = currentIndex
-                                        previousScrollOffset = currentOffset
-                                    }
-                                }
 
                                 MonthChartPage(
                                     cardsAndLogs = cardsAndLogs,
@@ -507,45 +451,25 @@ fun ChartScreen(
 
         val usage = uiState.usageData
         if (cardsAndLogs.isNotEmpty() && !isShowBackupDialog && !isShowDeleteDialog) {
-            when {
-                !isShowWithYear && !usage.hasClickedMonthCardForYearChart -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_click_month_card_for_year),
-                        targetBounds = firstMonthCardBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
-                    )
-                }
-
-                isShowWithYear && usage.hasClickedMonthCardForYearChart && !usage.hasReturnedFromYearChart -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_return_to_month_chart),
-                        targetBounds = backFabBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
-                    )
-                }
-
-                !isShowWithYear && usage.hasReturnedFromYearChart && !usage.hasReturnedFromMonthChart -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_return_to_routine_page),
-                        targetBounds = backFabBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
-                    )
-                }
+            if (!isShowWithYear && !usage.hasClickedMonthCardForYearChart) {
+                OnboardingBubble(
+                    visible = true,
+                    text = stringResource(R.string.hint_click_month_card_for_year),
+                    targetBounds = firstMonthCardBounds,
+                    containerBounds = containerBounds,
+                    showArrow = true
+                )
             }
         }
 
-        DataBackupOverlay(
-            isVisible = isShowBackupDialog,
-            onDismiss = { isShowBackupDialog = false },
-            onExportData = onExportData,
-            onImportData = onImportData
-        )
+        PortalOverlay(key = "chart_overlays") {
+            DataBackupOverlay(
+                isVisible = isShowBackupDialog,
+                onDismiss = { isShowBackupDialog = false },
+                onExportData = onExportData,
+                onImportData = onImportData
+            )
+        }
     }
 }
 
@@ -563,8 +487,8 @@ private fun MonthChartPage(
     animatedVisibilityScope: AnimatedVisibilityScope,
     boundsTransform: BoundsTransform,
 ) {
-
-    val scaleFactor = if (adaptiveInfo.isPhoneLandscape()) 1f else 1f
+    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val scaleFactor = if (isLandscape) 1f else 1f
 
     val currentDensity = LocalDensity.current
     // 创建调整过 density 的 LocalDensity 作用域
@@ -575,7 +499,7 @@ private fun MonthChartPage(
         )
     }
 
-    val minSize = if (adaptiveInfo.isPhoneLandscape()) 150.dp else 150.dp
+    val minSize = if (isLandscape) 150.dp else 150.dp
     val yearMonth = remember(currentYear, currentMonth) {
         YearMonth.of(currentYear, currentMonth)
     }
@@ -588,7 +512,12 @@ private fun MonthChartPage(
             modifier = Modifier.fillMaxSize(),
             columns = GridCells.Adaptive(minSize),
             state = state,
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(
+                start = if (isLandscape) 88.dp else 20.dp,
+                end = 20.dp,
+                top = 10.dp,
+                bottom = if (isLandscape) 10.dp else 90.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {

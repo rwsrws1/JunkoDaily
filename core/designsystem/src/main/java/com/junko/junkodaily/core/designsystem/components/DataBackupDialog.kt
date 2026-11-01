@@ -60,13 +60,19 @@ import java.time.LocalDate
 @Composable
 fun AppBarBackupTitle(
     title: String = stringResource(R.string.app_bar_title),
-    onClick: () -> Unit
+    onClick: (() -> Unit)? = null
 ) {
     Text(
         text = title,
         modifier = Modifier
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 12.dp, vertical = 6.dp)
     )
 }
@@ -182,7 +188,7 @@ fun DataBackupOverlay(
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 )
     ) {
-        BackHandler {
+        BackHandler(enabled = isVisible) {
             onDismiss()
         }
         Box(

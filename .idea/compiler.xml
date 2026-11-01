@@ -6,6 +6,7 @@
       <module name="JunkoDaily.arithmetic_lib.main" target="17" />
       <module name="JunkoDaily.arithmetic_lib.test" target="17" />
       <module name="JunkoDaily.feature.experiment" target="21" />
+      <module name="JunkoDaily.feature.spend" target="21" />
     </bytecodeTargetLevel>
   </component>
 </project>

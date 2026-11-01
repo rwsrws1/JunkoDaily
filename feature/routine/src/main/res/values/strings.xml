@@ -12,7 +12,7 @@
     <string name="hint_swipe_previous_date">Swipe to view previous dates</string>
     <string name="hint_click_card_to_check_in">Tap card to check in</string>
     <string name="hint_top_left_date_button">Tap top-left to toggle date bar</string>
-    <string name="hint_top_title_backup_button">Tap top title to backup/restore</string>
+    <string name="hint_top_title_backup_button">Tap top-right to backup/restore</string>
     <string name="hint_top_right_chart_button">Tap top-right to view charts</string>
     <string name="hint_long_press_card">Long press card to edit or delete</string>
     <string name="hint_picker_click_image">Tap to select routine image</string>

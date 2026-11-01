@@ -26,4 +26,6 @@ object AppIcons {
     val delete = R.drawable.delete_forever
 
     val edit = R.drawable.edit_24px
+
+    val settings = R.drawable.settings_24px
 }

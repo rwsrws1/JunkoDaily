@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.junko.junkodaily.feature.spend"
+    namespace = "com.junko.junkodaily.feature.calendar"
 }
 
 dependencies {
