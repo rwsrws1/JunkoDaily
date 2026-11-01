@@ -20,14 +20,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -197,9 +202,12 @@ fun ChartScreen(
         spatialSpecRect
     }
 
+    val isLandscape = adaptiveInfo.isPhoneLandscape()
+
     Box(
         modifier
             .fillMaxSize()
+            .background(Container)
             .onGloballyPositioned { containerBounds = it.boundsInRoot() }
     ) {
         if (isShowDeleteDialog) {
@@ -216,7 +224,18 @@ fun ChartScreen(
         }
 
         Scaffold(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Container)
+                .then(
+                    if (isLandscape) {
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+                            .padding(start = 84.dp)
+                    } else {
+                        Modifier
+                    }
+                ),
             topBar = {
                 CenterAlignedTopAppBar(
                     navigationIcon = {
@@ -513,7 +532,7 @@ private fun MonthChartPage(
             columns = GridCells.Adaptive(minSize),
             state = state,
             contentPadding = PaddingValues(
-                start = if (isLandscape) 88.dp else 20.dp,
+                start = 20.dp,
                 end = 20.dp,
                 top = 10.dp,
                 bottom = if (isLandscape) 10.dp else 90.dp

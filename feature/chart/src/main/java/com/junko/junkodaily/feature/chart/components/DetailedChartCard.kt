@@ -332,7 +332,7 @@ fun DetailedChartCard(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(start = 76.dp, top = 12.dp, bottom = 12.dp),
+                .padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

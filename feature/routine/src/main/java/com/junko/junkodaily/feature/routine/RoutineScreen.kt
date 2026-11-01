@@ -17,14 +17,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -34,6 +41,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -234,9 +242,12 @@ fun RoutineScreen(
         }
     }
 
+    val isLandscape = adaptiveInfo.isPhoneLandscape()
+
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(Container)
             .onGloballyPositioned { containerBounds = it.boundsInRoot() }
     ) {
         if (isShowDeleteDialog) {
@@ -252,9 +263,18 @@ fun RoutineScreen(
         }
 
         Scaffold(
-            floatingActionButtonPosition = FabPosition.End,
             modifier = Modifier
-                .fillMaxSize(),
+                .fillMaxSize()
+                .background(Container)
+                .then(
+                    if (isLandscape) {
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+                            .padding(start = 84.dp)
+                    } else {
+                        Modifier
+                    }
+                ),
             topBar = {
                 CenterAlignedTopAppBar(
                     navigationIcon = {
@@ -330,35 +350,6 @@ fun RoutineScreen(
                     )
                 )
 
-            },
-
-            floatingActionButton = {
-                AnimatedVisibility(
-                    visible = isFabShow,
-                    enter = slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
-                ) {
-                    FloatingActionButton(
-                        modifier = Modifier.padding(
-                            bottom = if (adaptiveInfo.isPhoneLandscape()) 10.dp else 76.dp
-                        ),
-                        onClick = {
-                            editingCard = null
-                            isShowCardPicker = true
-                        },
-                        containerColor = ContainerLowest,
-                        contentColor = OnSurface
-                    ) {
-                        Icon(painterResource(R.drawable.add_24px), contentDescription = ""
-                        , tint = OnSurface)
-                    }
-                }
             }
         ) { paddingValues ->
             Column(
@@ -505,6 +496,50 @@ fun RoutineScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Box(
+            modifier = if (isLandscape) {
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(y = 120.dp)
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+                    .padding(start = 18.dp)
+            } else {
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(x = 126.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 18.dp)
+            }
+        ) {
+            AnimatedVisibility(
+                visible = isFabShow,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
+            ) {
+                FloatingActionButton(
+                    onClick = {
+                        editingCard = null
+                        isShowCardPicker = true
+                    },
+                    containerColor = ContainerLowest,
+                    contentColor = OnSurface,
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        painterResource(R.drawable.add_24px),
+                        contentDescription = "",
+                        tint = OnSurface
+                    )
                 }
             }
         }
@@ -683,7 +718,7 @@ fun CardGrid(
         columns = GridCells.Fixed(if (isLandscape) 5 else 3),
         state = state,
         contentPadding = PaddingValues(
-            start = if (isLandscape) 88.dp else 20.dp,
+            start = 20.dp,
             end = 20.dp,
             top = 10.dp,
             bottom = if (isLandscape) 10.dp else 90.dp
