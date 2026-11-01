@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -80,6 +81,7 @@ import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.feature.chart.R
 import com.junko.junkodaily.feature.chart.composeColor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -310,6 +312,7 @@ fun DetailedChartCard(
                         val isLast = index == recentYearLogs.lastIndex
 
                         CheckInTimelineRow(
+                            index = index,
                             cardId = log.cardId,
                             recordDate = recordDate,
                             timeText = timeText,
@@ -364,6 +367,7 @@ fun DetailedChartCard(
 
 @Composable
 private fun CheckInTimelineRow(
+    index: Int,
     cardId: Long,
     recordDate: LocalDate,
     timeText: String,
@@ -381,11 +385,25 @@ private fun CheckInTimelineRow(
     var iconCenterY by remember { mutableFloatStateOf(0f) }
     var remainingWidthPx by remember { mutableIntStateOf(0) }
     val remainingWidthDp = with(density) { remainingWidthPx.toDp() }
+    val appearProgress = remember(cardId, recordDate) { Animatable(0f) }
+
+    LaunchedEffect(cardId, recordDate, index) {
+        appearProgress.snapTo(0f)
+        delay(index * 60L)
+        appearProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+        )
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                alpha = appearProgress.value
+            }
             .drawBehind {
+                val progress = appearProgress.value
                 val lineX = 15.dp.toPx() / 2f
                 val centerY = if (iconCenterY > 0f) iconCenterY else size.height / 2f
                 val strokeWidth = 2.dp.toPx()
@@ -393,7 +411,7 @@ private fun CheckInTimelineRow(
                     drawLine(
                         color = lineColor,
                         start = Offset(lineX, 0f),
-                        end = Offset(lineX, centerY),
+                        end = Offset(lineX, centerY * progress),
                         strokeWidth = strokeWidth
                     )
                 }
@@ -401,7 +419,7 @@ private fun CheckInTimelineRow(
                     drawLine(
                         color = lineColor,
                         start = Offset(lineX, centerY),
-                        end = Offset(lineX, size.height),
+                        end = Offset(lineX, centerY + (size.height - centerY) * progress),
                         strokeWidth = strokeWidth
                     )
                 }
