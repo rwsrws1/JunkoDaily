@@ -66,6 +66,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -105,6 +106,7 @@ import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.components.LocalRoutineFabState
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
@@ -212,9 +214,17 @@ fun RoutineScreen(
         handler(RoutineContract.Intent.SelectDate(currentDate))
     }
 
-    var isFabShow by remember { mutableStateOf(false) }
+    val routineFabState = LocalRoutineFabState.current
+    var isFabShow by remember { mutableStateOf(routineFabState != null) }
     LaunchedEffect(Unit) {
         isFabShow = true
+    }
+    SideEffect {
+        routineFabState?.isVisible = isFabShow
+        routineFabState?.onClick = {
+            editingCard = null
+            isShowCardPicker = true
+        }
     }
 
     val hasCards = remember(uiState.cardWithLogsMap) {
@@ -500,46 +510,53 @@ fun RoutineScreen(
             }
         }
 
-        Box(
-            modifier = if (isLandscape) {
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(y = 120.dp)
-                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                    .padding(start = 18.dp)
-            } else {
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(x = 126.dp)
-                    .navigationBarsPadding()
-                    .padding(bottom = 18.dp)
-            }
-        ) {
-            AnimatedVisibility(
-                visible = isFabShow,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
+        if (routineFabState == null) {
+            Box(
+                modifier = if (isLandscape) {
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .offset(y = 120.dp)
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+                        .padding(start = 18.dp)
+                } else {
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset(x = 126.dp)
+                }
             ) {
-                FloatingActionButton(
-                    onClick = {
-                        editingCard = null
-                        isShowCardPicker = true
-                    },
-                    containerColor = ContainerLowest,
-                    contentColor = OnSurface,
-                    shape = CircleShape
+                AnimatedVisibility(
+                    visible = isFabShow,
+                    enter = slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it },
+                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
                 ) {
-                    Icon(
-                        painterResource(R.drawable.add_24px),
-                        contentDescription = "",
-                        tint = OnSurface
-                    )
+                    FloatingActionButton(
+                        modifier = if (isLandscape) {
+                            Modifier
+                        } else {
+                            Modifier
+                                .navigationBarsPadding()
+                                .padding(bottom = 18.dp)
+                        },
+                        onClick = {
+                            editingCard = null
+                            isShowCardPicker = true
+                        },
+                        containerColor = ContainerLowest,
+                        contentColor = OnSurface,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.add_24px),
+                            contentDescription = "",
+                            tint = OnSurface
+                        )
+                    }
                 }
             }
         }

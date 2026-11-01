@@ -5,13 +5,22 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 
 class OverlayPortalState {
     val overlays = mutableStateMapOf<Any, @Composable () -> Unit>()
 }
 
 val LocalOverlayPortalState = compositionLocalOf<OverlayPortalState?> { null }
+
+class RoutineFabState {
+    var isVisible by mutableStateOf(true)
+    var onClick by mutableStateOf({})
+}
+
+val LocalRoutineFabState = compositionLocalOf<RoutineFabState?> { null }
 
 @Composable
 fun PortalOverlay(
