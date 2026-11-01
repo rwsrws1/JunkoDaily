@@ -168,7 +168,6 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 modifier = if (isPhoneLandscape) {
                     Modifier
                         .align(Alignment.CenterStart)
-                        .offset(y = (-34).dp)
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
                         .padding(start = 16.dp)
                 } else {
@@ -183,7 +182,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 modifier = if (isPhoneLandscape) {
                     Modifier
                         .align(Alignment.CenterStart)
-                        .offset(y = 120.dp)
+                        .offset(y = 126.dp)
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
                         .padding(start = 18.dp)
                 } else {
@@ -195,11 +194,11 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 AnimatedVisibility(
                     visible = isFabVisible,
                     enter = slideInVertically(
-                        initialOffsetY = { it },
+                        initialOffsetY = { if (isPhoneLandscape) it * 2 else it },
                         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                     ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
                     exit = slideOutVertically(
-                        targetOffsetY = { it },
+                        targetOffsetY = { if (isPhoneLandscape) it * 2 else it },
                         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                     ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
                 ) {

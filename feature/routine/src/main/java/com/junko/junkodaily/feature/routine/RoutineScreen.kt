@@ -7,8 +7,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,8 +24,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,9 +37,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -51,8 +44,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -215,10 +206,7 @@ fun RoutineScreen(
     }
 
     val routineFabState = LocalRoutineFabState.current
-    var isFabShow by remember { mutableStateOf(routineFabState != null) }
-    LaunchedEffect(Unit) {
-        isFabShow = true
-    }
+    var isFabShow by remember { mutableStateOf(true) }
     SideEffect {
         routineFabState?.isVisible = isFabShow
         routineFabState?.onClick = {
@@ -505,57 +493,6 @@ fun RoutineScreen(
                                 )
                             }
                         }
-                    }
-                }
-            }
-        }
-
-        if (routineFabState == null) {
-            Box(
-                modifier = if (isLandscape) {
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(y = 120.dp)
-                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                        .padding(start = 18.dp)
-                } else {
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .offset(x = 126.dp)
-                }
-            ) {
-                AnimatedVisibility(
-                    visible = isFabShow,
-                    enter = slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
-                ) {
-                    FloatingActionButton(
-                        modifier = if (isLandscape) {
-                            Modifier
-                        } else {
-                            Modifier
-                                .navigationBarsPadding()
-                                .padding(bottom = 18.dp)
-                        },
-                        onClick = {
-                            editingCard = null
-                            isShowCardPicker = true
-                        },
-                        containerColor = ContainerLowest,
-                        contentColor = OnSurface,
-                        shape = CircleShape
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.add_24px),
-                            contentDescription = "",
-                            tint = OnSurface
-                        )
                     }
                 }
             }
