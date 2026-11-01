@@ -1,20 +1,20 @@
 package com.junko.junkodaily.main
 
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,19 +23,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
@@ -141,6 +146,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FloatingNavigationBar(
     isLandscape: Boolean,
@@ -148,6 +154,11 @@ private fun FloatingNavigationBar(
     onNavigate: (NavKey) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val navEntries = remember { TOP_LEVEL_NAV_ITEMS.entries.toList() }
+    val interactionSources = remember { List(navEntries.size) { MutableInteractionSource() } }
+    val contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+    val layoutDirection = LocalLayoutDirection.current
+
     Surface(
         modifier = modifier,
         shape = CircleShape,
@@ -160,29 +171,56 @@ private fun FloatingNavigationBar(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
+                navEntries.forEachIndexed { index, (navKey, navItem) ->
+                    val shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        navEntries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    }
                     FloatingNavItemButton(
                         selected = navKey == currentKey,
                         selectIconId = navItem.selectIconId,
                         unSelectIconId = navItem.unSelectIconId,
                         contentDescription = stringResource(navItem.iconTextId),
+                        interactionSource = interactionSources[index],
+                        shapes = shapes,
+                        contentPadding = contentPadding,
                         onClick = { onNavigate(navKey) }
                     )
                 }
             }
         } else {
-            Row(
+            ButtonGroup(
                 modifier = Modifier.padding(6.dp),
+                overflowIndicator = {},
+                expandedRatio = ButtonGroupDefaults.ExpandedRatio,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
-                    FloatingNavItemButton(
-                        selected = navKey == currentKey,
-                        selectIconId = navItem.selectIconId,
-                        unSelectIconId = navItem.unSelectIconId,
-                        contentDescription = stringResource(navItem.iconTextId),
-                        onClick = { onNavigate(navKey) }
+                navEntries.forEachIndexed { index, (navKey, navItem) ->
+                    customItem(
+                        buttonGroupContent = {
+                            val shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                navEntries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            }
+                            FloatingNavItemButton(
+                                modifier = Modifier.animateWidth(
+                                    interactionSource = interactionSources[index],
+                                    compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
+                                ),
+                                selected = navKey == currentKey,
+                                selectIconId = navItem.selectIconId,
+                                unSelectIconId = navItem.unSelectIconId,
+                                contentDescription = stringResource(navItem.iconTextId),
+                                interactionSource = interactionSources[index],
+                                shapes = shapes,
+                                contentPadding = contentPadding,
+                                onClick = { onNavigate(navKey) }
+                            )
+                        },
+                        menuContent = {}
                     )
                 }
             }
@@ -190,35 +228,37 @@ private fun FloatingNavigationBar(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FloatingNavItemButton(
     selected: Boolean,
     selectIconId: Int,
     unSelectIconId: Int,
     contentDescription: String,
-    onClick: () -> Unit
+    interactionSource: MutableInteractionSource,
+    shapes: ToggleButtonShapes,
+    contentPadding: PaddingValues,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) Black else Color.Transparent,
-        label = "nav_item_bg"
-    )
-    val iconTint by animateColorAsState(
-        targetValue = if (selected) White else OnSurface,
-        label = "nav_item_tint"
-    )
-
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(bgColor)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+    ToggleButton(
+        modifier = modifier,
+        checked = selected,
+        onCheckedChange = { onClick() },
+        interactionSource = interactionSource,
+        shapes = shapes,
+        colors = ToggleButtonDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = OnSurface,
+            checkedContainerColor = Black,
+            checkedContentColor = White
+        ),
+        contentPadding = contentPadding
     ) {
         Icon(
             painter = painterResource(if (selected) selectIconId else unSelectIconId),
             contentDescription = contentDescription,
-            tint = iconTint,
+            tint = if (selected) White else OnSurface,
             modifier = Modifier.size(24.dp)
         )
     }
