@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -39,7 +38,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -193,8 +195,8 @@ private fun FloatingNavigationBar(
             ButtonGroup(
                 modifier = Modifier.padding(6.dp),
                 overflowIndicator = {},
-                expandedRatio = ButtonGroupDefaults.ExpandedRatio,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                expandedRatio = 0.07f,
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 navEntries.forEachIndexed { index, (navKey, navItem) ->
@@ -255,11 +257,14 @@ private fun FloatingNavItemButton(
         ),
         contentPadding = contentPadding
     ) {
-        Icon(
-            painter = painterResource(if (selected) selectIconId else unSelectIconId),
-            contentDescription = contentDescription,
-            tint = if (selected) White else OnSurface,
-            modifier = Modifier.size(24.dp)
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .paint(
+                    painter = painterResource(if (selected) selectIconId else unSelectIconId),
+                    contentScale = ContentScale.FillBounds,
+                    colorFilter = ColorFilter.tint(if (selected) White else OnSurface)
+                )
         )
     }
 }
