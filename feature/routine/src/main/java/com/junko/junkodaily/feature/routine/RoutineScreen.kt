@@ -86,6 +86,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -109,7 +110,6 @@ import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
-import com.junko.junkodaily.core.designsystem.components.OnboardingCenterHint
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
@@ -141,6 +141,13 @@ val LocalHandler = compositionLocalOf<(RoutineContract.Intent) -> Unit> {
 }
 
 private val MONTH_DAY_FORMATTER = DateTimeFormatter.ofPattern("MM-dd")
+
+private fun Rect.centerAnchor(yOffsetPx: Float = 0f): Rect {
+    if (this == Rect.Zero) return Rect.Zero
+    val point = center
+    val y = point.y + yOffsetPx
+    return Rect(point.x, y, point.x, y)
+}
 
 private class CoordinatesHolder(var coordinates: LayoutCoordinates? = null) {
     fun currentBoundsInRoot(): Rect {
@@ -683,17 +690,23 @@ fun RoutineScreen(
             }
 
             showCloseHint -> {
-                OnboardingCenterHint(
+                val closeHintDownwardPx = with(LocalDensity.current) { 120.dp.toPx() }
+                OnboardingBubble(
                     visible = true,
-                    text = stringResource(R.string.hint_tap_anywhere_to_close)
+                    text = stringResource(R.string.hint_tap_anywhere_to_close),
+                    targetBounds = containerBounds.centerAnchor(yOffsetPx = closeHintDownwardPx),
+                    containerBounds = containerBounds,
+                    showArrow = false
                 )
             }
 
             step == OnboardingStep.ExpandDates && !routineHintBlocked && !isAnyCardMenuOpen -> {
-                OnboardingCenterHint(
+                OnboardingBubble(
                     visible = true,
-                    text = stringResource(R.string.hint_swipe_down_dates),
-                    showDownArrow = true
+                    text = "${stringResource(R.string.hint_swipe_down_dates)} ↓",
+                    targetBounds = containerBounds.centerAnchor(),
+                    containerBounds = containerBounds,
+                    showArrow = false
                 )
             }
 
@@ -742,12 +755,10 @@ fun RoutineScreen(
                     originBounds = activeBackCardOriginBounds,
                     containerBounds = containerBounds,
                     showCompleteHint = step == OnboardingStep.AddNote,
-                    onNoteSaved = {
+                    onDismiss = {
                         if (step == OnboardingStep.AddNote) {
                             handler(RoutineContract.Intent.DismissNoteHint)
                         }
-                    },
-                    onDismiss = {
                         activeBackCard = null
                     }
                 )

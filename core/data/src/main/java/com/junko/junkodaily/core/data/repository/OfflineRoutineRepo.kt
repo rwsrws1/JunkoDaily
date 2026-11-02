@@ -253,6 +253,10 @@ class OfflineRoutineRepo @Inject constructor(
         userUsageDataSource.setHasDismissedCardMenu(value)
     }
 
+    override suspend fun setHasClickedCalendarButton(value: Boolean) {
+        userUsageDataSource.setHasClickedCalendarButton(value)
+    }
+
     override suspend fun setCardMenuGuideCompleted() {
         userUsageDataSource.setCardMenuGuideCompleted()
     }

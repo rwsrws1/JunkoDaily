@@ -13,6 +13,7 @@ data class UserUsageData(
     val hasClickedBackupTitleButton: Boolean = false,
     val hasLongPressedCard: Boolean = false,
     val hasDismissedCardMenu: Boolean = false,
+    val hasClickedCalendarButton: Boolean = false,
 ) {
     val onboardingStep: OnboardingStep
         get() {
@@ -22,7 +23,7 @@ data class UserUsageData(
                 hasClickedMonthCardForYearChart &&
                 !hasCompletedNote &&
                 !hasDismissedCardMenu
-            if (hasReturnedFromYearChart || hasReturnedFromMonthChart || legacyFinished) {
+            if (hasClickedCalendarButton || legacyFinished) {
                 return OnboardingStep.Done
             }
             if (!hasAddedFirstCard) return OnboardingStep.AddCard
@@ -46,7 +47,8 @@ data class UserUsageData(
             if (!hasSwipedPreviousDate) return OnboardingStep.SwipePreviousDate
             if (!hasClickedChartButton && !hasClickedMonthCardForYearChart) return OnboardingStep.OpenMonthlyChart
             if (!hasClickedMonthCardForYearChart) return OnboardingStep.OpenDetailRecord
-            return OnboardingStep.ReturnFromDetail
+            if (!hasReturnedFromYearChart) return OnboardingStep.ReturnFromDetail
+            return OnboardingStep.OpenCalendar
         }
 }
 
@@ -61,5 +63,6 @@ enum class OnboardingStep {
     OpenMonthlyChart,
     OpenDetailRecord,
     ReturnFromDetail,
+    OpenCalendar,
     Done,
 }

@@ -56,7 +56,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -119,7 +118,6 @@ fun CardBackNoteOverlay(
     originBounds: Rect,
     containerBounds: Rect,
     showCompleteHint: Boolean = false,
-    onNoteSaved: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     if (activeCard == null) return
@@ -157,7 +155,11 @@ fun CardBackNoteOverlay(
     var overlayBounds by remember { mutableStateOf(Rect.Zero) }
     var saveButtonBounds by remember { mutableStateOf(Rect.Zero) }
     var wasImeVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(isImeVisible) {
+    var keyboardWasShown by remember(activeCard.cardId, recordDate) { mutableStateOf(false) }
+    LaunchedEffect(isImeVisible, isTextFieldFocused) {
+        if (isImeVisible || isTextFieldFocused) {
+            keyboardWasShown = true
+        }
         if (wasImeVisible && !isImeVisible && isTextFieldFocused) {
             focusManager.clearFocus()
         }
@@ -307,14 +309,13 @@ fun CardBackNoteOverlay(
     val rotationYDeg = flipProgress.value * 180f
     val isShowingBack = rotationYDeg > 90f
     val backContentAlpha = ((expand - 0.2f) / 0.8f).coerceIn(0f, 1f)
-    val hasNoteInput = noteTextFieldValue.text.isNotBlank() || noteImage.isNotBlank()
     val inputFinished = showCompleteHint &&
-        hasNoteInput &&
-        !isTextFieldFocused &&
-        !isImeVisible &&
+        !isClosing &&
         expand > 0.85f &&
-        !isClosing
-    val blockScrimDismiss by rememberUpdatedState(inputFinished)
+        isShowingBack &&
+        !isImeVisible &&
+        !isTextFieldFocused &&
+        (keyboardWasShown || noteTextFieldValue.text.isNotBlank() || noteImage.isNotBlank())
 
     Box(
         modifier = Modifier
@@ -329,7 +330,7 @@ fun CardBackNoteOverlay(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = {
-                            if (expandProgress.value > 0.8f && !blockScrimDismiss) {
+                            if (expandProgress.value > 0.8f) {
                                 triggerClose(false)
                             }
                         }
@@ -430,7 +431,6 @@ fun CardBackNoteOverlay(
                             onRemoveImageClick = { noteImage = "" },
                             onSaveButtonPositioned = { saveButtonBounds = it },
                             onSaveClick = {
-                                onNoteSaved()
                                 triggerClose(true)
                             }
                         )
@@ -440,11 +440,19 @@ fun CardBackNoteOverlay(
         }
 
         if (inputFinished) {
+            val buttonHeightPx = with(density) { 48.dp.toPx() }
+            val outerPadPx = with(density) { 14.dp.toPx() }
+            val fallbackButtonBounds = Rect(
+                left = containerBounds.left + targetLeftPx + outerPadPx,
+                top = containerBounds.top + targetTopPx + targetHeightPx - outerPadPx - buttonHeightPx,
+                right = containerBounds.left + targetLeftPx + targetWidthPx - outerPadPx,
+                bottom = containerBounds.top + targetTopPx + targetHeightPx - outerPadPx,
+            )
             OnboardingBubble(
                 visible = true,
                 text = stringResource(R.string.hint_note_tap_complete),
-                targetBounds = saveButtonBounds,
-                containerBounds = overlayBounds,
+                targetBounds = if (saveButtonBounds.width > 0f) saveButtonBounds else fallbackButtonBounds,
+                containerBounds = if (overlayBounds.width > 0f) overlayBounds else containerBounds,
                 showArrow = true,
                 preferAbove = true
             )

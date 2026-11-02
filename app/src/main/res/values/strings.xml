@@ -4,4 +4,5 @@
     <string name="chart">Chart</string>
     <string name="calendar">Calendar</string>
     <string name="hint_open_monthly_chart">Tap to view monthly statistics</string>
+    <string name="hint_open_calendar">Tap to view the check-in calendar</string>
 </resources>

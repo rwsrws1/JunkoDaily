@@ -22,7 +22,8 @@ fun AppScreen(
     if (readyUsage != null) {
         MainScreen(
             usageData = readyUsage,
-            onDismissChartNavHint = viewModel::dismissChartNavHint
+            onDismissChartNavHint = viewModel::dismissChartNavHint,
+            onDismissCalendarHint = viewModel::dismissCalendarHint
         )
     }
 }

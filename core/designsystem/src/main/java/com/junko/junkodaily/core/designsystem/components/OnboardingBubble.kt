@@ -11,13 +11,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,75 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.White
 import kotlin.math.roundToInt
-
-@Composable
-fun OnboardingCenterHint(
-    visible: Boolean,
-    text: String,
-    modifier: Modifier = Modifier,
-    showDownArrow: Boolean = false,
-    backgroundColor: Color = Black,
-    contentColor: Color = White,
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "onboarding_center_float")
-    val arrowOffsetDp by infiniteTransition.animateFloat(
-        initialValue = -8f,
-        targetValue = 10f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 700, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "arrow_float"
-    )
-
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.85f),
-            exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.85f)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = text,
-                    modifier = Modifier
-                        .drawBehind {
-                            val radius = 12.dp.toPx()
-                            drawRoundRect(
-                                color = backgroundColor,
-                                cornerRadius = CornerRadius(radius, radius)
-                            )
-                            drawRoundRect(
-                                color = contentColor.copy(alpha = 0.25f),
-                                cornerRadius = CornerRadius(radius, radius),
-                                style = Stroke(width = 1.dp.toPx())
-                            )
-                        }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.labelLarge.copy(color = contentColor)
-                )
-                if (showDownArrow) {
-                    Canvas(
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .offset(y = arrowOffsetDp.dp)
-                            .size(width = 22.dp, height = 14.dp)
-                    ) {
-                        val path = Path().apply {
-                            moveTo(size.width / 2f, size.height)
-                            lineTo(0f, 0f)
-                            lineTo(size.width, 0f)
-                            close()
-                        }
-                        drawPath(path = path, color = backgroundColor)
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun OnboardingBubble(
@@ -154,8 +80,10 @@ fun OnboardingBubble(
     val containerWidth = containerBounds.width
     val containerHeight = containerBounds.height
     val targetCenterX = targetBounds.center.x - containerBounds.left
+    val targetCenterY = targetBounds.center.y - containerBounds.top
     val targetBottomY = targetBounds.bottom - containerBounds.top
     val targetTopY = targetBounds.top - containerBounds.top
+    val centerOnTarget = !showArrow && targetBounds.width == 0f && targetBounds.height == 0f
 
     val canFitAbove = targetTopY - gapPx - bubbleSize.height > marginPx
     val canFitBelow = targetBottomY + gapPx + bubbleSize.height <= containerHeight - marginPx
@@ -167,7 +95,9 @@ fun OnboardingBubble(
     val baseBubbleX = (targetCenterX - bubbleSize.width / 2f).coerceIn(marginPx, maxX)
     val bubbleX = baseBubbleX + if (animateHorizontal) floatOffsetPx else 0f
 
-    val baseBubbleY = if (placeAbove) {
+    val baseBubbleY = if (centerOnTarget) {
+        targetCenterY - bubbleSize.height / 2f
+    } else if (placeAbove) {
         targetTopY - gapPx - bubbleSize.height
     } else {
         targetBottomY + gapPx

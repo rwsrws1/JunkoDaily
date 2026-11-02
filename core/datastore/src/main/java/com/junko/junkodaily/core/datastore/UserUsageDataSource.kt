@@ -27,6 +27,7 @@ class UserUsageDataSource @Inject constructor(
         val HAS_CLICKED_BACKUP_TITLE_BUTTON = booleanPreferencesKey("has_clicked_backup_title_button")
         val HAS_LONG_PRESSED_CARD = booleanPreferencesKey("has_long_pressed_card")
         val HAS_DISMISSED_CARD_MENU = booleanPreferencesKey("has_dismissed_card_menu")
+        val HAS_CLICKED_CALENDAR_BUTTON = booleanPreferencesKey("has_clicked_calendar_button")
     }
 
     val userUsageData: Flow<UserUsageData> = dataStore.data.map { preferences ->
@@ -43,6 +44,7 @@ class UserUsageDataSource @Inject constructor(
             hasClickedBackupTitleButton = preferences[Keys.HAS_CLICKED_BACKUP_TITLE_BUTTON] ?: false,
             hasLongPressedCard = preferences[Keys.HAS_LONG_PRESSED_CARD] ?: false,
             hasDismissedCardMenu = preferences[Keys.HAS_DISMISSED_CARD_MENU] ?: false,
+            hasClickedCalendarButton = preferences[Keys.HAS_CLICKED_CALENDAR_BUTTON] ?: false,
         )
     }
 
@@ -92,6 +94,10 @@ class UserUsageDataSource @Inject constructor(
 
     suspend fun setHasDismissedCardMenu(value: Boolean = true) {
         dataStore.edit { it[Keys.HAS_DISMISSED_CARD_MENU] = value }
+    }
+
+    suspend fun setHasClickedCalendarButton(value: Boolean = true) {
+        dataStore.edit { it[Keys.HAS_CLICKED_CALENDAR_BUTTON] = value }
     }
 
     suspend fun setCardMenuGuideCompleted() {

@@ -81,6 +81,7 @@ import com.junko.junkodaily.core.model.UserUsageData
 import com.junko.junkodaily.core.navigation.Navigator
 import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
+import com.junko.junkodaily.navigation.CalendarKey
 import com.junko.junkodaily.navigation.ChartKey
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.SettingKey
@@ -124,6 +125,7 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     usageData: UserUsageData = UserUsageData(hasAddedFirstCard = true),
     onDismissChartNavHint: () -> Unit = {},
+    onDismissCalendarHint: () -> Unit = {},
 ) {
     val navigationState = rememberNavigationState(RoutineKey, TOP_LEVEL_NAV_ITEMS.keys)
     val navigator = remember { Navigator(navigationState) }
@@ -150,8 +152,14 @@ fun MainScreen(
     val entries = navigationState.toEntries(entryProvider)
     val showNavigationBar = usageData.hasAddedFirstCard && navigationState.currentKey != SettingKey
     val showChartHint = showNavigationBar && usageData.onboardingStep == OnboardingStep.OpenMonthlyChart
+    val showCalendarHint = showNavigationBar && usageData.onboardingStep == OnboardingStep.OpenCalendar
+    val trackedNavKey = when {
+        showChartHint -> ChartKey
+        showCalendarHint -> CalendarKey
+        else -> null
+    }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
-    var chartNavBounds by remember { mutableStateOf(Rect.Zero) }
+    var trackedNavBounds by remember { mutableStateOf(Rect.Zero) }
 
     CompositionLocalProvider(
         LocalOverlayPortalState provides portalState
@@ -193,25 +201,29 @@ fun MainScreen(
                 FloatingNavigationBar(
                     isLandscape = isPhoneLandscape,
                     currentKey = navigationState.currentTopLevelKey,
-                    onChartPositioned = if (showChartHint) {
-                        { chartNavBounds = it.boundsInRoot() }
-                    } else {
-                        null
-                    },
+                    trackedNavKey = trackedNavKey,
+                    onTrackedNavPositioned = { trackedNavBounds = it.boundsInRoot() },
                     onNavigate = { navKey ->
-                        if (navKey == ChartKey && usageData.onboardingStep == OnboardingStep.OpenMonthlyChart) {
-                            onDismissChartNavHint()
+                        when {
+                            navKey == ChartKey && usageData.onboardingStep == OnboardingStep.OpenMonthlyChart -> {
+                                onDismissChartNavHint()
+                            }
+                            navKey == CalendarKey && usageData.onboardingStep == OnboardingStep.OpenCalendar -> {
+                                onDismissCalendarHint()
+                            }
                         }
                         navigator.navigate(navKey)
                     }
                 )
             }
 
-            if (showChartHint) {
+            if (showChartHint || showCalendarHint) {
                 OnboardingBubble(
                     visible = true,
-                    text = stringResource(R.string.hint_open_monthly_chart),
-                    targetBounds = chartNavBounds,
+                    text = stringResource(
+                        if (showChartHint) R.string.hint_open_monthly_chart else R.string.hint_open_calendar
+                    ),
+                    targetBounds = trackedNavBounds,
                     containerBounds = containerBounds,
                     showArrow = true,
                     preferAbove = !isPhoneLandscape
@@ -231,7 +243,8 @@ private fun FloatingNavigationBar(
     isLandscape: Boolean,
     currentKey: NavKey,
     onNavigate: (NavKey) -> Unit,
-    onChartPositioned: ((LayoutCoordinates) -> Unit)? = null,
+    trackedNavKey: NavKey? = null,
+    onTrackedNavPositioned: ((LayoutCoordinates) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val navEntries = remember { TOP_LEVEL_NAV_ITEMS.entries.toList() }
@@ -258,8 +271,8 @@ private fun FloatingNavigationBar(
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     }
                     FloatingNavItemButton(
-                        modifier = if (navKey == ChartKey && onChartPositioned != null) {
-                            Modifier.onGloballyPositioned(onChartPositioned)
+                        modifier = if (navKey == trackedNavKey && onTrackedNavPositioned != null) {
+                            Modifier.onGloballyPositioned(onTrackedNavPositioned)
                         } else {
                             Modifier
                         },
@@ -293,8 +306,8 @@ private fun FloatingNavigationBar(
                             FloatingNavItemButton(
                                 modifier = Modifier
                                     .then(
-                                        if (navKey == ChartKey && onChartPositioned != null) {
-                                            Modifier.onGloballyPositioned(onChartPositioned)
+                                        if (navKey == trackedNavKey && onTrackedNavPositioned != null) {
+                                            Modifier.onGloballyPositioned(onTrackedNavPositioned)
                                         } else {
                                             Modifier
                                         }

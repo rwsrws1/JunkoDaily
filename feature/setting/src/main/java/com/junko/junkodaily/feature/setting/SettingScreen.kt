@@ -27,10 +27,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +55,7 @@ import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.R
+import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
@@ -165,118 +169,136 @@ fun SettingScreen(
         showBackButton = true
     }
 
-    Box(
+    Scaffold(
         modifier = modifier
             .fillMaxSize()
-            .background(Container)
-    ) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .width(if (isLandscape) 360.dp else 300.dp)
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.app_version_format, versionName),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = OnSurface.copy(alpha = 0.6f)
+            .background(Container),
+        containerColor = Container,
+        contentWindowInsets = WindowInsets(0.dp),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    AppBarTitle()
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Container
                 )
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            ButtonPrimary(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                isEnabled = !uiState.isProcessing,
-                onClick = {
-                    val fileName = "junko_daily_backup_${LocalDate.now()}.json"
-                    exportLauncher.launch(fileName)
-                }
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        painter = painterResource(AppIcons.export),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.export_routine_data),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            ButtonPrimary(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                isEnabled = !uiState.isProcessing,
-                onClick = {
-                    importLauncher.launch(arrayOf("application/json", "*/*"))
-                }
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        painter = painterResource(AppIcons.import),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.import_routine_data),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-            }
         }
-
+    ) { paddingValues ->
         Box(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
-                .navigationBarsPadding()
-                .padding(end = 18.dp, bottom = 18.dp)
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
-            AnimatedVisibility(
-                visible = showBackButton,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) + fadeIn(
-                    animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-                    initialAlpha = 0.5f
-                ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) + fadeOut(
-                    animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-                    targetAlpha = 0f
-                )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .width(if (isLandscape) 360.dp else 300.dp)
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                FloatingActionButtonPrimary(
-                    onClick = goBack,
-                    containerColor = ContainerLowest,
-                    contentColor = OnSurface,
-                    shape = CircleShape
+                ButtonPrimary(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    isEnabled = !uiState.isProcessing,
+                    onClick = {
+                        val fileName = "junko_daily_backup_${LocalDate.now()}.json"
+                        exportLauncher.launch(fileName)
+                    }
                 ) {
-                    Icon(
-                        painter = painterResource(AppIcons.back),
-                        contentDescription = null,
-                        tint = OnSurface
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(AppIcons.export),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.export_routine_data),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                ButtonPrimary(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    isEnabled = !uiState.isProcessing,
+                    onClick = {
+                        importLauncher.launch(arrayOf("application/json", "*/*"))
+                    }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(AppIcons.import),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.import_routine_data),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = stringResource(R.string.app_version_format, versionName),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = OnSurface.copy(alpha = 0.6f)
                     )
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+                    .navigationBarsPadding()
+                    .padding(end = 18.dp, bottom = 18.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = showBackButton,
+                    enter = slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                    ) + fadeIn(
+                        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+                        initialAlpha = 0.5f
+                    ),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it },
+                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                    ) + fadeOut(
+                        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+                        targetAlpha = 0f
+                    )
+                ) {
+                    FloatingActionButtonPrimary(
+                        onClick = goBack,
+                        containerColor = ContainerLowest,
+                        contentColor = OnSurface,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            painter = painterResource(AppIcons.back),
+                            contentDescription = null,
+                            tint = OnSurface
+                        )
+                    }
                 }
             }
         }
