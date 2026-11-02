@@ -1,8 +1,12 @@
 package com.junko.junkodaily.feature.routine.components
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -34,6 +38,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,6 +61,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -69,7 +78,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -118,11 +130,30 @@ fun CardBackNoteOverlay(
 
     var isClosing by remember(activeCard.cardId, recordDate) { mutableStateOf(false) }
 
-    var noteText by rememberSaveable(activeCard.cardId, recordDate.toString()) {
-        mutableStateOf(activeCard.noteText)
+    var noteTextFieldValue by rememberSaveable(
+        activeCard.cardId,
+        recordDate.toString(),
+        stateSaver = TextFieldValue.Saver
+    ) {
+        mutableStateOf(
+            TextFieldValue(
+                text = activeCard.noteText,
+                selection = TextRange(activeCard.noteText.length)
+            )
+        )
     }
     var noteImage by rememberSaveable(activeCard.cardId, recordDate.toString()) {
         mutableStateOf(activeCard.noteImage)
+    }
+
+    val focusRequester = remember(activeCard.cardId, recordDate) { FocusRequester() }
+    var isTextFieldFocused by remember { mutableStateOf(false) }
+    var wasImeVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(isImeVisible) {
+        if (wasImeVisible && !isImeVisible && isTextFieldFocused) {
+            focusManager.clearFocus()
+        }
+        wasImeVisible = isImeVisible
     }
 
     val sinkProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
@@ -162,7 +193,7 @@ fun CardBackNoteOverlay(
                         recordDate = recordDate,
                         isCompleted = true,
                         completedAt = activeCard.completedAt ?: Instant.now(),
-                        noteText = noteText.trim(),
+                        noteText = noteTextFieldValue.text.trim(),
                         noteImage = noteImage
                     )
                 )
@@ -360,8 +391,14 @@ fun CardBackNoteOverlay(
                     if (expand > 0.2f) {
                         CardBackEditContent(
                             cardTitle = activeCard.cardText,
-                            noteText = noteText,
-                            onNoteTextChange = { noteText = it },
+                            noteTextFieldValue = noteTextFieldValue,
+                            onNoteTextFieldValueChange = { noteTextFieldValue = it },
+                            focusRequester = focusRequester,
+                            onFocusChanged = { isTextFieldFocused = it },
+                            onDone = {
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            },
                             noteImageBitmap = noteImageBitmap,
                             onPickImageClick = {
                                 focusManager.clearFocus()
@@ -385,8 +422,11 @@ fun CardBackNoteOverlay(
 @Composable
 private fun CardBackEditContent(
     cardTitle: String,
-    noteText: String,
-    onNoteTextChange: (String) -> Unit,
+    noteTextFieldValue: TextFieldValue,
+    onNoteTextFieldValueChange: (TextFieldValue) -> Unit,
+    focusRequester: FocusRequester,
+    onFocusChanged: (Boolean) -> Unit,
+    onDone: () -> Unit,
     noteImageBitmap: ImageBitmap?,
     onPickImageClick: () -> Unit,
     onRemoveImageClick: () -> Unit,
@@ -402,8 +442,11 @@ private fun CardBackEditContent(
                 .fillMaxWidth()
                 .weight(1f),
             cardTitle = cardTitle,
-            noteText = noteText,
-            onNoteTextChange = onNoteTextChange,
+            noteTextFieldValue = noteTextFieldValue,
+            onNoteTextFieldValueChange = onNoteTextFieldValueChange,
+            focusRequester = focusRequester,
+            onFocusChanged = onFocusChanged,
+            onDone = onDone,
             noteImageBitmap = noteImageBitmap,
             onPickImageClick = onPickImageClick,
             onRemoveImageClick = onRemoveImageClick
@@ -420,12 +463,22 @@ private fun CardBackEditContent(
 private fun NoteAndImageSection(
     modifier: Modifier = Modifier,
     cardTitle: String,
-    noteText: String,
-    onNoteTextChange: (String) -> Unit,
+    noteTextFieldValue: TextFieldValue,
+    onNoteTextFieldValueChange: (TextFieldValue) -> Unit,
+    focusRequester: FocusRequester,
+    onFocusChanged: (Boolean) -> Unit,
+    onDone: () -> Unit,
     noteImageBitmap: ImageBitmap?,
     onPickImageClick: () -> Unit,
     onRemoveImageClick: () -> Unit
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -455,18 +508,24 @@ private fun NoteAndImageSection(
             ) {
                 // 备注文字输入区
                 BasicTextField(
-                    value = noteText,
-                    onValueChange = onNoteTextChange,
+                    value = noteTextFieldValue,
+                    onValueChange = onNoteTextFieldValueChange,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { onFocusChanged(it.isFocused) },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { onDone() }
+                    ),
                     decorationBox = { innerTextField ->
                         Box(modifier = Modifier.fillMaxSize()) {
-                            if (noteText.isEmpty()) {
+                            if (noteTextFieldValue.text.isEmpty()) {
                                 Text(
                                     text = stringResource(R.string.card_note_placeholder),
                                     style = MaterialTheme.typography.bodyMedium.copy(
@@ -604,13 +663,119 @@ private suspend fun copyNoteImageToInternalStorage(
         val decodeOptions = BitmapFactory.Options().apply {
             inSampleSize = sampleSize
         }
-        val bitmap = context.contentResolver.openInputStream(sourceUri)?.use { input ->
+        val rawBitmap = context.contentResolver.openInputStream(sourceUri)?.use { input ->
             BitmapFactory.decodeStream(input, null, decodeOptions)
         } ?: return@withContext null
 
+        val mimeType = (boundsOptions.outMimeType ?: context.contentResolver.getType(sourceUri) ?: "").lowercase()
+        val isHeifOrAvif = mimeType.contains("heif") || mimeType.contains("heic") || mimeType.contains("avif")
+        val orientation = readImageOrientation(context, sourceUri)
+        val finalBitmap = applyExifOrientation(rawBitmap, orientation, isHeifOrAvif)
+
         FileOutputStream(destFile).use { out ->
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+            finalBitmap.compress(Bitmap.CompressFormat.JPEG, 82, out)
+        }
+        if (finalBitmap !== rawBitmap) {
+            rawBitmap.recycle()
         }
         destFile.absolutePath
     }.getOrNull()
+}
+
+private fun readImageOrientation(context: Context, sourceUri: Uri): Int {
+    val fdOrientation = runCatching {
+        context.contentResolver.openFileDescriptor(sourceUri, "r")?.use { pfd ->
+            ExifInterface(pfd.fileDescriptor).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_UNDEFINED
+            )
+        } ?: ExifInterface.ORIENTATION_UNDEFINED
+    }.getOrDefault(ExifInterface.ORIENTATION_UNDEFINED)
+
+    if (fdOrientation != ExifInterface.ORIENTATION_UNDEFINED &&
+        fdOrientation != ExifInterface.ORIENTATION_NORMAL
+    ) {
+        return fdOrientation
+    }
+
+    val streamOrientation = runCatching {
+        context.contentResolver.openInputStream(sourceUri)?.use { input ->
+            ExifInterface(input).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_UNDEFINED
+            )
+        } ?: ExifInterface.ORIENTATION_UNDEFINED
+    }.getOrDefault(ExifInterface.ORIENTATION_UNDEFINED)
+
+    if (streamOrientation != ExifInterface.ORIENTATION_UNDEFINED &&
+        streamOrientation != ExifInterface.ORIENTATION_NORMAL
+    ) {
+        return streamOrientation
+    }
+
+    val mediaStoreDegrees = runCatching {
+        context.contentResolver.query(
+            sourceUri,
+            arrayOf(MediaStore.Images.ImageColumns.ORIENTATION),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(MediaStore.Images.ImageColumns.ORIENTATION)
+                if (index >= 0 && !cursor.isNull(index)) cursor.getInt(index) else 0
+            } else {
+                0
+            }
+        } ?: 0
+    }.getOrDefault(0)
+
+    return when ((mediaStoreDegrees % 360 + 360) % 360) {
+        90 -> ExifInterface.ORIENTATION_ROTATE_90
+        180 -> ExifInterface.ORIENTATION_ROTATE_180
+        270 -> ExifInterface.ORIENTATION_ROTATE_270
+        else -> ExifInterface.ORIENTATION_NORMAL
+    }
+}
+
+private fun applyExifOrientation(
+    bitmap: Bitmap,
+    orientation: Int,
+    isHeifOrAvif: Boolean
+): Bitmap {
+    if (isHeifOrAvif) {
+        val isQuarterTurn = orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
+            orientation == ExifInterface.ORIENTATION_ROTATE_270 ||
+            orientation == ExifInterface.ORIENTATION_TRANSPOSE ||
+            orientation == ExifInterface.ORIENTATION_TRANSVERSE
+        // Android 的 HeifDecoder 默认已在解码阶段应用了 irot 旋转；若解码后已是竖图则无需二次旋转
+        if (!isQuarterTurn || bitmap.height >= bitmap.width) {
+            return bitmap
+        }
+    }
+
+    val matrix = Matrix()
+    when (orientation) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+            matrix.setRotate(180f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.setRotate(90f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.setRotate(-90f)
+            matrix.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+        else -> return bitmap
+    }
+
+    return runCatching {
+        Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }.getOrDefault(bitmap)
 }
