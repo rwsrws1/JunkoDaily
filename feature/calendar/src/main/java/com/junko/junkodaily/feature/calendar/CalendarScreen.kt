@@ -780,10 +780,11 @@ private fun MonthCalendarOverviewPage(
  * 竖屏格内最多 3 列 x 5 行，根据当天打卡习惯数量动态计算行列数，使数量较少时形状更大。
  */
 private fun resolvePortraitShapeGrid(count: Int): Pair<Int, Int> = when {
-    count <= 1 -> 1 to 1
-    count == 2 -> 1 to 2
-    count <= 4 -> 2 to 2
+    count <= 1 -> 2 to 3
+    count == 2 -> 2 to 3
+    count <= 4 -> 2 to 3
     count <= 6 -> 2 to 3
+    count <= 8 -> 2 to 4
     count <= 9 -> 3 to 3
     count <= 12 -> 3 to 4
     else -> 3 to 5
@@ -793,11 +794,12 @@ private fun resolvePortraitShapeGrid(count: Int): Pair<Int, Int> = when {
  * 横屏格内最多 5 列 x 3 行（与竖屏 3x5 调换），根据数量动态计算行列数。
  */
 private fun resolveLandscapeShapeGrid(count: Int): Pair<Int, Int> = when {
-    count <= 1 -> 1 to 1
-    count == 2 -> 2 to 1
-    count <= 4 -> 2 to 2
+    count <= 1 -> 3 to 2
+    count == 2 -> 3 to 2
+    count <= 4 -> 3 to 2
     count <= 6 -> 3 to 2
-    count <= 9 -> 3 to 3
+    count <= 8 -> 4 to 2
+    count <= 10 -> 5 to 2
     count <= 12 -> 4 to 3
     else -> 5 to 3
 }
