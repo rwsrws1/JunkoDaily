@@ -50,7 +50,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,12 +94,10 @@ import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
-import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
-import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
+import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
-import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
@@ -131,15 +128,15 @@ val FloatAnimatableSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
 fun ChartViewModelScreen(
     modifier: Modifier = Modifier,
     viewModel: ChartViewModel,
-    goBack: () -> Unit = {}
+    goBack: () -> Unit = {},
+    naviToSettingScreen: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ChartScreen(
         modifier = modifier,
         uiState = uiState,
         goBack = goBack,
-        onExportData = viewModel::exportData,
-        onImportData = viewModel::importData,
+        naviToSettingScreen = naviToSettingScreen,
         onDeleteCard = { cardId ->
             viewModel.handleIntent(ChartContract.Intent.DeleteCardById(cardId))
         },
@@ -161,8 +158,7 @@ fun ChartScreen(
     modifier: Modifier = Modifier,
     uiState: ChartContract.UiState = ChartContract.UiState(),
     goBack: () -> Unit = {},
-    onExportData: suspend () -> String = { "" },
-    onImportData: suspend (String) -> Unit = {},
+    naviToSettingScreen: () -> Unit = {},
     onDeleteCard: (Long) -> Unit = {},
     onDismissYearChartHint: () -> Unit = {},
     onDismissReturnFromYearChartHint: () -> Unit = {},
@@ -178,7 +174,6 @@ fun ChartScreen(
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
-    var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
@@ -212,7 +207,6 @@ fun ChartScreen(
     val isLandscape = adaptiveInfo.isPhoneLandscape()
     val usage = uiState.usageData
     val needOnboardingBounds = cardsAndLogs.isNotEmpty() &&
-        !isShowBackupDialog &&
         !isShowDeleteDialog &&
         !isShowWithYear &&
         !usage.hasClickedMonthCardForYearChart
@@ -321,13 +315,11 @@ fun ChartScreen(
                         }
                     },
                     title = {
-                        AppBarBackupTitle()
+                        AppBarTitle()
                     },
                     actions = {
                         IconButton(
-                            onClick = {
-                                isShowBackupDialog = true
-                            }
+                            onClick = naviToSettingScreen
                         ) {
                             Icon(painterResource(AppIcons.settings), null)
                         }
@@ -556,14 +548,6 @@ fun ChartScreen(
             )
         }
 
-        PortalOverlay(key = "chart_overlays") {
-            DataBackupOverlay(
-                isVisible = isShowBackupDialog,
-                onDismiss = { isShowBackupDialog = false },
-                onExportData = onExportData,
-                onImportData = onImportData
-            )
-        }
     }
 }
 

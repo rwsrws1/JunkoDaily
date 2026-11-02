@@ -1,10 +1,17 @@
 package com.junko.junkodaily.main
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,6 +53,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -63,10 +71,12 @@ import com.junko.junkodaily.core.navigation.Navigator
 import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
 import com.junko.junkodaily.navigation.RoutineKey
+import com.junko.junkodaily.navigation.SettingKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
 import com.junko.junkodaily.navigation.calendarEntry
 import com.junko.junkodaily.navigation.chartEntry
 import com.junko.junkodaily.navigation.routineEntry
+import com.junko.junkodaily.navigation.settingEntry
 
 private fun topLevelFadeTransition(): ContentTransform {
     val fadeSpec = tween<Float>(
@@ -74,6 +84,26 @@ private fun topLevelFadeTransition(): ContentTransform {
         easing = FastOutSlowInEasing
     )
     return fadeIn(animationSpec = fadeSpec) togetherWith fadeOut(animationSpec = fadeSpec)
+}
+
+private fun floatingNavEnter(isLandscape: Boolean): EnterTransition {
+    val fadeSpec = tween<Float>(durationMillis = 300, easing = FastOutSlowInEasing)
+    val offsetSpec = tween<IntOffset>(durationMillis = 300, easing = FastOutSlowInEasing)
+    return if (isLandscape) {
+        slideInHorizontally(animationSpec = offsetSpec, initialOffsetX = { -it }) + fadeIn(fadeSpec)
+    } else {
+        slideInVertically(animationSpec = offsetSpec, initialOffsetY = { it }) + fadeIn(fadeSpec)
+    }
+}
+
+private fun floatingNavExit(isLandscape: Boolean): ExitTransition {
+    val fadeSpec = tween<Float>(durationMillis = 300, easing = FastOutSlowInEasing)
+    val offsetSpec = tween<IntOffset>(durationMillis = 300, easing = FastOutSlowInEasing)
+    return if (isLandscape) {
+        slideOutHorizontally(animationSpec = offsetSpec, targetOffsetX = { -it }) + fadeOut(fadeSpec)
+    } else {
+        slideOutVertically(animationSpec = offsetSpec, targetOffsetY = { it }) + fadeOut(fadeSpec)
+    }
 }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -97,7 +127,8 @@ fun MainScreen(modifier: Modifier = Modifier) {
         entryProvider {
             routineEntry(navigator)
             chartEntry(navigator)
-            calendarEntry()
+            calendarEntry(navigator)
+            settingEntry(navigator)
         }
     }
     val entries = navigationState.toEntries(entryProvider)
@@ -122,12 +153,10 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 predictivePopTransitionSpec = { topLevelFadeTransition() }
             )
 
-            FloatingNavigationBar(
-                isLandscape = isPhoneLandscape,
-                currentKey = navigationState.currentTopLevelKey,
-                onNavigate = { navKey ->
-                    navigator.navigate(navKey)
-                },
+            AnimatedVisibility(
+                visible = navigationState.currentKey != SettingKey,
+                enter = floatingNavEnter(isPhoneLandscape),
+                exit = floatingNavExit(isPhoneLandscape),
                 modifier = if (isPhoneLandscape) {
                     Modifier
                         .align(Alignment.CenterStart)
@@ -139,7 +168,15 @@ fun MainScreen(modifier: Modifier = Modifier) {
                         .navigationBarsPadding()
                         .padding(bottom = 16.dp)
                 }
-            )
+            ) {
+                FloatingNavigationBar(
+                    isLandscape = isPhoneLandscape,
+                    currentKey = navigationState.currentTopLevelKey,
+                    onNavigate = { navKey ->
+                        navigator.navigate(navKey)
+                    }
+                )
+            }
 
             portalState.overlays.values.forEach { overlayContent ->
                 overlayContent()

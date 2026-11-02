@@ -126,10 +126,8 @@ import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
-import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
-import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
+import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
-import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
@@ -240,13 +238,13 @@ private fun rememberCalendarTextCache(): CalendarTextCache {
 fun CalendarViewModelScreen(
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel,
+    naviToSettingScreen: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     CalendarScreen(
         modifier = modifier,
         uiState = uiState,
-        onExportData = viewModel::exportData,
-        onImportData = viewModel::importData
+        naviToSettingScreen = naviToSettingScreen
     )
 }
 
@@ -255,8 +253,7 @@ fun CalendarViewModelScreen(
 fun CalendarScreen(
     modifier: Modifier = Modifier,
     uiState: CalendarContract.UiState = CalendarContract.UiState(),
-    onExportData: suspend () -> String = { "" },
-    onImportData: suspend (String) -> Unit = {},
+    naviToSettingScreen: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -268,7 +265,6 @@ fun CalendarScreen(
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
-    var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
     val currentDay by remember {
@@ -402,13 +398,11 @@ fun CalendarScreen(
                         }
                     },
                     title = {
-                        AppBarBackupTitle()
+                        AppBarTitle()
                     },
                     actions = {
                         IconButton(
-                            onClick = {
-                                isShowBackupDialog = true
-                            }
+                            onClick = naviToSettingScreen
                         ) {
                             Icon(painterResource(AppIcons.settings), null)
                         }
@@ -643,15 +637,6 @@ fun CalendarScreen(
                     )
                 }
             }
-        }
-
-        PortalOverlay(key = "calendar_overlays") {
-            DataBackupOverlay(
-                isVisible = isShowBackupDialog,
-                onDismiss = { isShowBackupDialog = false },
-                onExportData = onExportData,
-                onImportData = onImportData
-            )
         }
     }
 }

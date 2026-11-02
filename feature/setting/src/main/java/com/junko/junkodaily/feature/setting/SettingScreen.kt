@@ -1,54 +1,59 @@
-package com.junko.junkodaily.core.designsystem.components
+package com.junko.junkodaily.feature.setting
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.R
+import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
+import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
@@ -58,36 +63,44 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @Composable
-fun AppBarBackupTitle(
-    title: String = stringResource(R.string.app_bar_title),
-    onClick: (() -> Unit)? = null
+fun SettingViewModelScreen(
+    modifier: Modifier = Modifier,
+    viewModel: SettingViewModel,
+    goBack: () -> Unit = {}
 ) {
-    Text(
-        text = title,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.medium)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                }
-            )
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SettingScreen(
+        modifier = modifier,
+        uiState = uiState,
+        goBack = goBack,
+        onExportData = viewModel::exportData,
+        onImportData = { json ->
+            viewModel.handleIntent(SettingContract.Intent.ImportData(json))
+        }
     )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DataBackupOverlay(
-    isVisible: Boolean,
-    onDismiss: () -> Unit,
-    onExportData: suspend () -> String,
-    onImportData: suspend (String) -> Unit
+fun SettingScreen(
+    modifier: Modifier = Modifier,
+    uiState: SettingContract.UiState = SettingContract.UiState(),
+    goBack: () -> Unit = {},
+    onExportData: suspend () -> String = { "" },
+    onImportData: suspend (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    var showBackButton by remember { mutableStateOf(false) }
+
+    val versionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "1.0"
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -107,7 +120,6 @@ fun DataBackupOverlay(
                         resources.getString(R.string.export_data_success),
                         Toast.LENGTH_SHORT
                     ).show()
-                    onDismiss()
                 }.onFailure { e ->
                     val errMsg = e.localizedMessage ?: resources.getString(R.string.unknown_error)
                     Toast.makeText(
@@ -138,7 +150,6 @@ fun DataBackupOverlay(
                         resources.getString(R.string.import_data_success),
                         Toast.LENGTH_SHORT
                     ).show()
-                    onDismiss()
                 }.onFailure {
                     Toast.makeText(
                         context,
@@ -150,93 +161,19 @@ fun DataBackupOverlay(
         }
     }
 
-    if (isVisible) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(0.4f))
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = { onDismiss() })
-                }
-        )
+    LaunchedEffect(Unit) {
+        showBackButton = true
     }
 
-    AnimatedVisibility(
-        visible = isVisible,
-        enter = fadeIn(
-            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-            initialAlpha = 0.5f
-        ) +
-                slideInVertically(
-                    initialOffsetY = { it / 2 },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) +
-                scaleIn(
-                    initialScale = 0.6f,
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ),
-        exit = fadeOut(
-            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-            targetAlpha = 0f
-        ) +
-                slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) +
-                scaleOut(
-                    targetScale = 0.6f,
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                )
-    ) {
-        BackHandler(enabled = isVisible) {
-            onDismiss()
-        }
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            DataBackupDialog(
-                onExportClick = {
-                    val fileName = "junko_daily_backup_${LocalDate.now()}.json"
-                    exportLauncher.launch(fileName)
-                },
-                onImportClick = {
-                    importLauncher.launch(arrayOf("application/json", "*/*"))
-                },
-                onDismiss = onDismiss
-            )
-        }
-    }
-}
-
-@Composable
-fun DataBackupDialog(
-    modifier: Modifier = Modifier,
-    onExportClick: () -> Unit = {},
-    onImportClick: () -> Unit = {},
-    onDismiss: () -> Unit = {}
-) {
-    val adaptiveInfo = currentWindowAdaptiveInfo()
-    val context = LocalContext.current
-    val versionName = remember(context) {
-        runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull() ?: "1.0"
-    }
-
-    Surface(
+    Box(
         modifier = modifier
-            .width(if (adaptiveInfo.isPhoneLandscape()) 360.dp else 300.dp)
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = {})
-            },
-        shape = MaterialTheme.shapes.extraLarge,
-        color = ContainerLowest,
-        shadowElevation = 12.dp
+            .fillMaxSize()
+            .background(Container)
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .align(Alignment.Center)
+                .width(if (isLandscape) 360.dp else 300.dp)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -253,7 +190,11 @@ fun DataBackupDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                onClick = onExportClick
+                isEnabled = !uiState.isProcessing,
+                onClick = {
+                    val fileName = "junko_daily_backup_${LocalDate.now()}.json"
+                    exportLauncher.launch(fileName)
+                }
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -278,7 +219,10 @@ fun DataBackupDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                onClick = onImportClick
+                isEnabled = !uiState.isProcessing,
+                onClick = {
+                    importLauncher.launch(arrayOf("application/json", "*/*"))
+                }
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -296,17 +240,44 @@ fun DataBackupDialog(
                     )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.cancel),
-                    style = MaterialTheme.typography.bodyMedium.copy(color = OnSurface)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
+                .navigationBarsPadding()
+                .padding(end = 18.dp, bottom = 18.dp)
+        ) {
+            AnimatedVisibility(
+                visible = showBackButton,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeIn(
+                    animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+                    initialAlpha = 0.5f
+                ),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeOut(
+                    animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+                    targetAlpha = 0f
                 )
+            ) {
+                FloatingActionButtonPrimary(
+                    onClick = goBack,
+                    containerColor = ContainerLowest,
+                    contentColor = OnSurface,
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        painter = painterResource(AppIcons.back),
+                        contentDescription = null,
+                        tint = OnSurface
+                    )
+                }
             }
         }
     }
@@ -314,15 +285,8 @@ fun DataBackupDialog(
 
 @Preview
 @Composable
-private fun DataBackupDialogPreview() {
+private fun SettingScreenPreview() {
     AppTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Container),
-            contentAlignment = Alignment.Center
-        ) {
-            DataBackupDialog()
-        }
+        SettingScreen()
     }
 }

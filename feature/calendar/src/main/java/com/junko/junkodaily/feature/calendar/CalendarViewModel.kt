@@ -31,10 +31,6 @@ class CalendarViewModel @Inject constructor(
             initialValue = CalendarContract.UiState(isLoading = true)
         )
 
-    suspend fun exportData(): String = repo.exportCardsAndLogsToJson()
-
-    suspend fun importData(jsonString: String) = repo.importCardsAndLogsFromJson(jsonString)
-
     fun handleIntent(intent: CalendarContract.Intent) {
         when (intent) {
             is CalendarContract.Intent.DeleteCardById -> {

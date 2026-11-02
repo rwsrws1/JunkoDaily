@@ -60,10 +60,6 @@ class RoutineViewModel @Inject constructor(
             initialValue = RoutineContract.UiState(isLoading = true)
         )
 
-    suspend fun exportData(): String = repo.exportCardsAndLogsToJson()
-
-    suspend fun importData(jsonString: String) = repo.importCardsAndLogsFromJson(jsonString)
-
     fun handleIntent(intent: RoutineContract.Intent) {
         when (intent) {
             is RoutineContract.Intent.SelectDate -> {

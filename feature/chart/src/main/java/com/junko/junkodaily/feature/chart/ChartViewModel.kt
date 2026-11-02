@@ -31,10 +31,6 @@ class ChartViewModel @Inject constructor(
             initialValue = ChartContract.UiState(isLoading = true)
         )
 
-    suspend fun exportData(): String = repo.exportCardsAndLogsToJson()
-
-    suspend fun importData(jsonString: String) = repo.importCardsAndLogsFromJson(jsonString)
-
     fun handleIntent(intent: ChartContract.Intent) {
         when (intent) {
             is ChartContract.Intent.DeleteCardById -> {

@@ -10,4 +10,6 @@ data object ChartKey : NavKey
 @Serializable
 data object CalendarKey : NavKey
 @Serializable
+data object SettingKey : NavKey
+@Serializable
 data object ExperimentKey : NavKey

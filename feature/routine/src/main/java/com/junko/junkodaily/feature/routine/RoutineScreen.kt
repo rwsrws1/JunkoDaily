@@ -49,7 +49,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -105,8 +104,7 @@ import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
-import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
-import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
+import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
@@ -153,7 +151,8 @@ private class CoordinatesHolder(var coordinates: LayoutCoordinates? = null) {
 fun RoutineViewModelScreen(
     modifier: Modifier = Modifier,
     viewModel: RoutineViewModel,
-    naviToChartScreen: () -> Unit = {}
+    naviToChartScreen: () -> Unit = {},
+    naviToSettingScreen: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     CompositionLocalProvider(
@@ -163,8 +162,7 @@ fun RoutineViewModelScreen(
             modifier = modifier,
             uiState = uiState,
             naviToChartScreen = naviToChartScreen,
-            onExportData = viewModel::exportData,
-            onImportData = viewModel::importData
+            naviToSettingScreen = naviToSettingScreen
         )
     }
 }
@@ -175,8 +173,7 @@ fun RoutineScreen(
     modifier: Modifier = Modifier,
     uiState: RoutineContract.UiState = RoutineContract.UiState(),
     naviToChartScreen: () -> Unit = {},
-    onExportData: suspend () -> String = { "" },
-    onImportData: suspend (String) -> Unit = {}
+    naviToSettingScreen: () -> Unit = {}
 ) {
     val handler = LocalHandler.current
     val scope = rememberCoroutineScope()
@@ -184,7 +181,6 @@ fun RoutineScreen(
     val adaptiveInfo = currentWindowAdaptiveInfo()
     var isShowCardPicker by rememberSaveable { mutableStateOf(false) }
     var editingCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
-    var isShowBackupDialog by rememberSaveable { mutableStateOf(false) }
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
     var isAnyCardMenuOpen by remember { mutableStateOf(false) }
@@ -281,7 +277,7 @@ fun RoutineScreen(
     val isLandscape = adaptiveInfo.isPhoneLandscape()
     val usage = uiState.usageData
     val canShowOnboarding = hasCards && usage.hasAddedFirstCard &&
-        !isShowCardPicker && !isShowBackupDialog && !isShowDeleteDialog && !isAnyCardMenuOpen && activeBackCard == null
+        !isShowCardPicker && !isShowDeleteDialog && !isAnyCardMenuOpen && activeBackCard == null
     val needOnboardingBounds = canShowOnboarding && (
         !usage.hasClickedCardToCheckIn ||
             !usage.hasClickedDateHeaderButton ||
@@ -397,7 +393,7 @@ fun RoutineScreen(
                         }
                     },
                     title = {
-                        AppBarBackupTitle()
+                        AppBarTitle()
                     },
                     actions = {
                         IconButton(
@@ -407,10 +403,10 @@ fun RoutineScreen(
                                 Modifier
                             },
                             onClick = {
-                                isShowBackupDialog = true
                                 if (usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton) {
                                     handler(RoutineContract.Intent.DismissBackupTitleHint)
                                 }
+                                naviToSettingScreen()
                             }
                         ) {
                             Icon(painterResource(AppIcons.settings), null)
@@ -719,13 +715,6 @@ fun RoutineScreen(
                         isShowCardPicker = false
                         editingCard = null
                     }
-                )
-
-                DataBackupOverlay(
-                    isVisible = isShowBackupDialog,
-                    onDismiss = { isShowBackupDialog = false },
-                    onExportData = onExportData,
-                    onImportData = onImportData
                 )
 
                 CardBackNoteOverlay(
