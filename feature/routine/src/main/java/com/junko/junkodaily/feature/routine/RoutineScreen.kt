@@ -121,6 +121,7 @@ import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCardWithLog
+import com.junko.junkodaily.feature.routine.components.BirthdayBanner
 import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
 import com.junko.junkodaily.feature.routine.components.FullscreenCustomOverlay
@@ -491,6 +492,13 @@ fun RoutineScreen(
                         }
                     }
                 }
+
+                BirthdayBanner(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 8.dp, bottom = 6.dp)
+                )
 
                 if (!hasCards && !uiState.isLoading) {
                     EmptyRoutineContent(
