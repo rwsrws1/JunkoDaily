@@ -39,12 +39,12 @@ dependencies {
     implementation(projects.core.datastore)
     implementation(projects.core.designsystem)
 //    implementation(projects.core.network)
-//    implementation(projects.feature.introduction)
 //    implementation(projects.feature.auth)
 //    implementation(projects.feature.experiment)
     implementation(projects.feature.chart)
     implementation(projects.feature.routine)
     implementation(projects.feature.calendar)
+    implementation(projects.feature.setting)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)

@@ -97,6 +97,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
@@ -129,6 +130,8 @@ import com.junko.junkodaily.core.designsystem.components.AppBarBackupTitle
 import com.junko.junkodaily.core.designsystem.components.DataBackupOverlay
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
+import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
+import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
@@ -418,6 +421,11 @@ fun CalendarScreen(
         ) { paddingValues ->
             val contentScrollState = rememberScrollState()
             var pagerHeightPx by remember { mutableIntStateOf(0) }
+            val headerCollapsibleState = rememberPullCollapsibleHeaderState(
+                expanded = isShowHeader,
+                onExpandedChange = { isShowHeader = it },
+                enabled = !isShowDayDetail
+            )
 
             Column(
                 Modifier
@@ -425,6 +433,7 @@ fun CalendarScreen(
                     .background(Container)
                     .padding(paddingValues)
                     .consumeWindowInsets(paddingValues)
+                    .nestedScroll(headerCollapsibleState.nestedScrollConnection)
                     .layout { measurable, constraints ->
                         pagerHeightPx = constraints.maxHeight
                         val placeable = measurable.measure(constraints)
@@ -433,8 +442,8 @@ fun CalendarScreen(
                         }
                     }
             ) {
-                AnimatedVisibility(
-                    visible = isShowHeader
+                PullCollapsibleHeader(
+                    state = headerCollapsibleState
                 ) {
                     PrimaryScrollableTabRow(
                         modifier = Modifier.fillMaxWidth(),

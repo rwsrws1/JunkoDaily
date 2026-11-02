@@ -81,6 +81,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -111,6 +112,8 @@ import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPri
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
+import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
+import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
@@ -420,16 +423,28 @@ fun RoutineScreen(
 
             }
         ) { paddingValues ->
+            val headerCollapsibleState = rememberPullCollapsibleHeaderState(
+                expanded = isShowHeader,
+                onExpandedChange = { expanded ->
+                    isShowHeader = expanded
+                    if (expanded && usage.hasClickedCardToCheckIn && !usage.hasClickedDateHeaderButton) {
+                        handler(RoutineContract.Intent.DismissDateHeaderHint)
+                    }
+                },
+                enabled = hasCards
+            )
+
             Column(
                 Modifier
                     .fillMaxSize()
                     .background(Container)
                     .padding(paddingValues)
                     .consumeWindowInsets(paddingValues)
+                    .nestedScroll(headerCollapsibleState.nestedScrollConnection)
             ) {
 
-                AnimatedVisibility(
-                    visible = isShowHeader
+                PullCollapsibleHeader(
+                    state = headerCollapsibleState
                 ) {
                     PrimaryScrollableTabRow(
                         modifier = Modifier

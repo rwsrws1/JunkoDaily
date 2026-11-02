@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.junko.junkodaily.feature.Introduction"
+    namespace = "com.junko.junkodaily.feature.setting"
 }
 
 dependencies {

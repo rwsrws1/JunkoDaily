@@ -79,6 +79,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -100,6 +101,8 @@ import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
+import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
+import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.model.RoutineCard
@@ -335,16 +338,23 @@ fun ChartScreen(
                 )
             }
         ) { paddingValues ->
+            val headerCollapsibleState = rememberPullCollapsibleHeaderState(
+                expanded = isShowHeader,
+                onExpandedChange = { isShowHeader = it },
+                enabled = !isShowWithYear
+            )
+
             Column(
                 Modifier
                     .fillMaxSize()
                     .background(Container)
                     .padding(paddingValues)
                     .consumeWindowInsets(paddingValues)
+                    .nestedScroll(headerCollapsibleState.nestedScrollConnection)
             ) {
 
-                AnimatedVisibility(
-                    visible = isShowHeader
+                PullCollapsibleHeader(
+                    state = headerCollapsibleState
                 ) {
                     PrimaryScrollableTabRow(
                         modifier = Modifier.fillMaxWidth(),
