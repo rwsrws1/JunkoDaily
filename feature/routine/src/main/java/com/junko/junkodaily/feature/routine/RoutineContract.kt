@@ -38,6 +38,8 @@ class RoutineContract {
             val noteImage: String = "",
         ) : Intent
         data object DismissCheckInCardHint : Intent
+        data object DismissNoteHint : Intent
+        data object DismissCardMenuHint : Intent
         data object DismissChartButtonHint : Intent
         data object DismissBackupTitleHint : Intent
         data object DismissDateHeaderHint : Intent

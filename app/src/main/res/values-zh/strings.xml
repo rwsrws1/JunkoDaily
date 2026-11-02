@@ -3,4 +3,5 @@
     <string name="routine">日常</string>
     <string name="chart">统计</string>
     <string name="calendar">日历</string>
+    <string name="hint_open_monthly_chart">点击查看月度统计情况</string>
 </resources>

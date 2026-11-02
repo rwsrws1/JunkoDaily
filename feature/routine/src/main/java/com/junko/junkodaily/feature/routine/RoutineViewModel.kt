@@ -117,6 +117,14 @@ class RoutineViewModel @Inject constructor(
                 viewModelScope.launch { repo.setHasClickedCardToCheckIn(true) }
             }
 
+            RoutineContract.Intent.DismissNoteHint -> {
+                viewModelScope.launch { repo.setHasCompletedNote(true) }
+            }
+
+            RoutineContract.Intent.DismissCardMenuHint -> {
+                viewModelScope.launch { repo.setCardMenuGuideCompleted() }
+            }
+
             RoutineContract.Intent.DismissChartButtonHint -> {
                 viewModelScope.launch { repo.setHasClickedChartButton(true) }
             }

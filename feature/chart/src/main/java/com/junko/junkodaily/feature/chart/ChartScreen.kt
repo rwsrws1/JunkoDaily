@@ -102,6 +102,7 @@ import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.feature.chart.components.DetailedChartCard
@@ -198,6 +199,7 @@ fun ChartScreen(
     val isDetailedChartVisible = isShowWithYear && cardsAndLogs.any { it.card.id == clickCardId }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var firstMonthCardBounds by remember { mutableStateOf(Rect.Zero) }
+    var returnBtnBounds by remember { mutableStateOf(Rect.Zero) }
     val spatialSpecRect = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val effectSpecFloat = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     val customBoundsTransform = remember(spatialSpecRect) {
@@ -205,18 +207,24 @@ fun ChartScreen(
     }
 
     val isLandscape = adaptiveInfo.isPhoneLandscape()
-    val usage = uiState.usageData
-    val needOnboardingBounds = cardsAndLogs.isNotEmpty() &&
+    val step = uiState.usageData.onboardingStep
+    val showDetailHint = cardsAndLogs.isNotEmpty() &&
         !isShowDeleteDialog &&
         !isShowWithYear &&
-        !usage.hasClickedMonthCardForYearChart
+        step == OnboardingStep.OpenDetailRecord
+    val showReturnHint = step == OnboardingStep.ReturnFromDetail && isDetailedChartVisible
+    val dismissReturnHint = {
+        if (step == OnboardingStep.ReturnFromDetail) {
+            onDismissReturnFromYearChartHint()
+        }
+    }
 
     Box(
         modifier
             .fillMaxSize()
             .background(Container)
             .then(
-                if (needOnboardingBounds) {
+                if (showDetailHint || showReturnHint) {
                     Modifier.onGloballyPositioned { containerBounds = it.boundsInRoot() }
                 } else {
                     Modifier
@@ -267,9 +275,7 @@ fun ChartScreen(
                                         { isShowHeader = !isShowHeader }
                                     } else {
                                         {
-                                            if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
-                                                onDismissReturnFromYearChartHint()
-                                            }
+                                            dismissReturnHint()
                                             isShowWithYear = false
                                         }
                                     },
@@ -395,9 +401,7 @@ fun ChartScreen(
                 }
 
                 BackHandler(enabled = isDetailedChartVisible) {
-                    if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
-                        onDismissReturnFromYearChartHint()
-                    }
+                    dismissReturnHint()
                     isShowWithYear = false
                 }
 
@@ -460,9 +464,9 @@ fun ChartScreen(
                                     currentMonth = pageDay.monthValue,
                                     adaptiveInfo = adaptiveInfo,
                                     state = lazyGridState,
-                                    trackFirstCardBounds = needOnboardingBounds && page == pagerState.currentPage,
+                                    trackFirstCardBounds = showDetailHint && page == pagerState.currentPage,
                                     onChartClick = { cardId ->
-                                        if (!uiState.usageData.hasClickedMonthCardForYearChart) {
+                                        if (step == OnboardingStep.OpenDetailRecord) {
                                             onDismissYearChartHint()
                                         }
                                         clickCardId = cardId
@@ -512,17 +516,21 @@ fun ChartScreen(
                 ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
             ) {
                 FloatingActionButtonPrimary(
-                    modifier = if (isLandscape) {
+                    modifier = (if (isLandscape) {
                         Modifier
                     } else {
                         Modifier
                             .navigationBarsPadding()
                             .padding(bottom = 18.dp)
-                    },
-                    onClick = {
-                        if (uiState.usageData.hasClickedMonthCardForYearChart && !uiState.usageData.hasReturnedFromYearChart) {
-                            onDismissReturnFromYearChartHint()
+                    }).then(
+                        if (showReturnHint) {
+                            Modifier.onGloballyPositioned { returnBtnBounds = it.boundsInRoot() }
+                        } else {
+                            Modifier
                         }
+                    ),
+                    onClick = {
+                        dismissReturnHint()
                         isShowWithYear = false
                     },
                     containerColor = ContainerLowest,
@@ -538,13 +546,24 @@ fun ChartScreen(
             }
         }
 
-        if (needOnboardingBounds) {
+        if (showDetailHint) {
             OnboardingBubble(
                 visible = true,
                 text = stringResource(R.string.hint_click_month_card_for_year),
                 targetBounds = firstMonthCardBounds,
                 containerBounds = containerBounds,
                 showArrow = true
+            )
+        }
+
+        if (showReturnHint) {
+            OnboardingBubble(
+                visible = true,
+                text = stringResource(R.string.hint_click_return),
+                targetBounds = returnBtnBounds,
+                containerBounds = containerBounds,
+                showArrow = true,
+                preferAbove = true
             )
         }
 

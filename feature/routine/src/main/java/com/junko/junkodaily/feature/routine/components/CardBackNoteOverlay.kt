@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +73,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -89,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
@@ -114,6 +118,8 @@ fun CardBackNoteOverlay(
     recordDate: LocalDate,
     originBounds: Rect,
     containerBounds: Rect,
+    showCompleteHint: Boolean = false,
+    onNoteSaved: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     if (activeCard == null) return
@@ -148,6 +154,8 @@ fun CardBackNoteOverlay(
 
     val focusRequester = remember(activeCard.cardId, recordDate) { FocusRequester() }
     var isTextFieldFocused by remember { mutableStateOf(false) }
+    var overlayBounds by remember { mutableStateOf(Rect.Zero) }
+    var saveButtonBounds by remember { mutableStateOf(Rect.Zero) }
     var wasImeVisible by remember { mutableStateOf(false) }
     LaunchedEffect(isImeVisible) {
         if (wasImeVisible && !isImeVisible && isTextFieldFocused) {
@@ -299,8 +307,20 @@ fun CardBackNoteOverlay(
     val rotationYDeg = flipProgress.value * 180f
     val isShowingBack = rotationYDeg > 90f
     val backContentAlpha = ((expand - 0.2f) / 0.8f).coerceIn(0f, 1f)
+    val hasNoteInput = noteTextFieldValue.text.isNotBlank() || noteImage.isNotBlank()
+    val inputFinished = showCompleteHint &&
+        hasNoteInput &&
+        !isTextFieldFocused &&
+        !isImeVisible &&
+        expand > 0.85f &&
+        !isClosing
+    val blockScrimDismiss by rememberUpdatedState(inputFinished)
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { overlayBounds = it.boundsInRoot() }
+    ) {
         // 半透明遮罩背景（点击遮罩仅关闭不保存）
         Box(
             modifier = Modifier
@@ -309,7 +329,7 @@ fun CardBackNoteOverlay(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = {
-                            if (expandProgress.value > 0.8f) {
+                            if (expandProgress.value > 0.8f && !blockScrimDismiss) {
                                 triggerClose(false)
                             }
                         }
@@ -408,13 +428,26 @@ fun CardBackNoteOverlay(
                                 )
                             },
                             onRemoveImageClick = { noteImage = "" },
+                            onSaveButtonPositioned = { saveButtonBounds = it },
                             onSaveClick = {
+                                onNoteSaved()
                                 triggerClose(true)
                             }
                         )
                     }
                 }
             }
+        }
+
+        if (inputFinished) {
+            OnboardingBubble(
+                visible = true,
+                text = stringResource(R.string.hint_note_tap_complete),
+                targetBounds = saveButtonBounds,
+                containerBounds = overlayBounds,
+                showArrow = true,
+                preferAbove = true
+            )
         }
     }
 }
@@ -430,6 +463,7 @@ private fun CardBackEditContent(
     noteImageBitmap: ImageBitmap?,
     onPickImageClick: () -> Unit,
     onRemoveImageClick: () -> Unit,
+    onSaveButtonPositioned: (Rect) -> Unit,
     onSaveClick: () -> Unit
 ) {
     Column(
@@ -453,7 +487,9 @@ private fun CardBackEditContent(
         )
 
         SaveBackButton(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { onSaveButtonPositioned(it.boundsInRoot()) },
             onSaveClick = onSaveClick
         )
     }

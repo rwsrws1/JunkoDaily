@@ -42,9 +42,16 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -59,17 +66,22 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import com.junko.junkodaily.R
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.LocalOverlayPortalState
+import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.OverlayPortalState
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.model.OnboardingStep
+import com.junko.junkodaily.core.model.UserUsageData
 import com.junko.junkodaily.core.navigation.Navigator
 import com.junko.junkodaily.core.navigation.rememberNavigationState
 import com.junko.junkodaily.core.navigation.toEntries
+import com.junko.junkodaily.navigation.ChartKey
 import com.junko.junkodaily.navigation.RoutineKey
 import com.junko.junkodaily.navigation.SettingKey
 import com.junko.junkodaily.navigation.TOP_LEVEL_NAV_ITEMS
@@ -108,7 +120,11 @@ private fun floatingNavExit(isLandscape: Boolean): ExitTransition {
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun MainScreen(modifier: Modifier = Modifier) {
+fun MainScreen(
+    modifier: Modifier = Modifier,
+    usageData: UserUsageData = UserUsageData(hasAddedFirstCard = true),
+    onDismissChartNavHint: () -> Unit = {},
+) {
     val navigationState = rememberNavigationState(RoutineKey, TOP_LEVEL_NAV_ITEMS.keys)
     val navigator = remember { Navigator(navigationState) }
     val portalState = remember { OverlayPortalState() }
@@ -132,6 +148,10 @@ fun MainScreen(modifier: Modifier = Modifier) {
         }
     }
     val entries = navigationState.toEntries(entryProvider)
+    val showNavigationBar = usageData.hasAddedFirstCard && navigationState.currentKey != SettingKey
+    val showChartHint = showNavigationBar && usageData.onboardingStep == OnboardingStep.OpenMonthlyChart
+    var containerBounds by remember { mutableStateOf(Rect.Zero) }
+    var chartNavBounds by remember { mutableStateOf(Rect.Zero) }
 
     CompositionLocalProvider(
         LocalOverlayPortalState provides portalState
@@ -140,6 +160,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
             modifier = modifier
                 .fillMaxSize()
                 .background(Container)
+                .onGloballyPositioned { containerBounds = it.boundsInRoot() }
         ) {
             NavDisplay(
                 modifier = Modifier
@@ -154,7 +175,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
             )
 
             AnimatedVisibility(
-                visible = navigationState.currentKey != SettingKey,
+                visible = showNavigationBar,
                 enter = floatingNavEnter(isPhoneLandscape),
                 exit = floatingNavExit(isPhoneLandscape),
                 modifier = if (isPhoneLandscape) {
@@ -172,9 +193,28 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 FloatingNavigationBar(
                     isLandscape = isPhoneLandscape,
                     currentKey = navigationState.currentTopLevelKey,
+                    onChartPositioned = if (showChartHint) {
+                        { chartNavBounds = it.boundsInRoot() }
+                    } else {
+                        null
+                    },
                     onNavigate = { navKey ->
+                        if (navKey == ChartKey && usageData.onboardingStep == OnboardingStep.OpenMonthlyChart) {
+                            onDismissChartNavHint()
+                        }
                         navigator.navigate(navKey)
                     }
+                )
+            }
+
+            if (showChartHint) {
+                OnboardingBubble(
+                    visible = true,
+                    text = stringResource(R.string.hint_open_monthly_chart),
+                    targetBounds = chartNavBounds,
+                    containerBounds = containerBounds,
+                    showArrow = true,
+                    preferAbove = !isPhoneLandscape
                 )
             }
 
@@ -191,6 +231,7 @@ private fun FloatingNavigationBar(
     isLandscape: Boolean,
     currentKey: NavKey,
     onNavigate: (NavKey) -> Unit,
+    onChartPositioned: ((LayoutCoordinates) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val navEntries = remember { TOP_LEVEL_NAV_ITEMS.entries.toList() }
@@ -217,6 +258,11 @@ private fun FloatingNavigationBar(
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     }
                     FloatingNavItemButton(
+                        modifier = if (navKey == ChartKey && onChartPositioned != null) {
+                            Modifier.onGloballyPositioned(onChartPositioned)
+                        } else {
+                            Modifier
+                        },
                         selected = navKey == currentKey,
                         selectIconId = navItem.selectIconId,
                         unSelectIconId = navItem.unSelectIconId,
@@ -245,7 +291,15 @@ private fun FloatingNavigationBar(
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             }
                             FloatingNavItemButton(
-                                modifier = Modifier.animateWidth(
+                                modifier = Modifier
+                                    .then(
+                                        if (navKey == ChartKey && onChartPositioned != null) {
+                                            Modifier.onGloballyPositioned(onChartPositioned)
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .animateWidth(
                                     interactionSource = interactionSources[index],
                                     compressionLimit = contentPadding.calculateEndPadding(layoutDirection)
                                 ),

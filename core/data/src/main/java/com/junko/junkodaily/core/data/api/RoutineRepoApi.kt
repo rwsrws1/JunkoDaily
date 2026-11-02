@@ -25,6 +25,7 @@ interface RoutineRepoApi {
     fun getUserUsageData(): Flow<UserUsageData>
     suspend fun setHasAddedFirstCard(value: Boolean = true)
     suspend fun setHasClickedCardToCheckIn(value: Boolean = true)
+    suspend fun setHasCompletedNote(value: Boolean = true)
     suspend fun setHasClickedChartButton(value: Boolean = true)
     suspend fun setHasClickedMonthCardForYearChart(value: Boolean = true)
     suspend fun setHasReturnedFromYearChart(value: Boolean = true)
@@ -33,4 +34,6 @@ interface RoutineRepoApi {
     suspend fun setHasSwipedPreviousDate(value: Boolean = true)
     suspend fun setHasClickedBackupTitleButton(value: Boolean = true)
     suspend fun setHasLongPressedCard(value: Boolean = true)
+    suspend fun setHasDismissedCardMenu(value: Boolean = true)
+    suspend fun setCardMenuGuideCompleted()
 }

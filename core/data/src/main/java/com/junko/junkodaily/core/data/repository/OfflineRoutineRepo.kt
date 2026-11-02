@@ -213,6 +213,10 @@ class OfflineRoutineRepo @Inject constructor(
         userUsageDataSource.setHasClickedCardToCheckIn(value)
     }
 
+    override suspend fun setHasCompletedNote(value: Boolean) {
+        userUsageDataSource.setHasCompletedNote(value)
+    }
+
     override suspend fun setHasClickedChartButton(value: Boolean) {
         userUsageDataSource.setHasClickedChartButton(value)
     }
@@ -243,5 +247,13 @@ class OfflineRoutineRepo @Inject constructor(
 
     override suspend fun setHasLongPressedCard(value: Boolean) {
         userUsageDataSource.setHasLongPressedCard(value)
+    }
+
+    override suspend fun setHasDismissedCardMenu(value: Boolean) {
+        userUsageDataSource.setHasDismissedCardMenu(value)
+    }
+
+    override suspend fun setCardMenuGuideCompleted() {
+        userUsageDataSource.setCardMenuGuideCompleted()
     }
 }

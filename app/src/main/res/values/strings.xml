@@ -3,4 +3,5 @@
     <string name="routine">Routine</string>
     <string name="chart">Chart</string>
     <string name="calendar">Calendar</string>
+    <string name="hint_open_monthly_chart">Tap to view monthly statistics</string>
 </resources>

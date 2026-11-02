@@ -109,6 +109,7 @@ import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
+import com.junko.junkodaily.core.designsystem.components.OnboardingCenterHint
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
@@ -118,6 +119,7 @@ import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
+import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
@@ -190,9 +192,10 @@ fun RoutineScreen(
 
     val containerCoordinatesHolder = remember { CoordinatesHolder() }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
-    var dateBtnBounds by remember { mutableStateOf(Rect.Zero) }
-    var settingBtnBounds by remember { mutableStateOf(Rect.Zero) }
+    var fabBounds by remember { mutableStateOf(Rect.Zero) }
     var firstCardBounds by remember { mutableStateOf(Rect.Zero) }
+    var isCheckInAnimating by remember { mutableStateOf(false) }
+    var guideMenuOpen by remember { mutableStateOf(false) }
 
     val pageSize = remember { 30 }
     val tabList = remember { List(pageSize) { it } }
@@ -258,33 +261,38 @@ fun RoutineScreen(
             isFabShow = true
         }
     }
-    LaunchedEffect(
-        pagerState.currentPage,
-        hasCards,
-        uiState.usageData.hasClickedDateHeaderButton,
-        uiState.usageData.hasSwipedPreviousDate
-    ) {
+    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val usage = uiState.usageData
+    val step = usage.onboardingStep
+    var swipeStepStartPage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(step) {
+        if (step == OnboardingStep.SwipePreviousDate) {
+            swipeStepStartPage = pagerState.currentPage
+        }
+    }
+    LaunchedEffect(step, pagerState.currentPage, swipeStepStartPage) {
+        val startPage = swipeStepStartPage
         if (
-            hasCards &&
-            uiState.usageData.hasClickedDateHeaderButton &&
-            !uiState.usageData.hasSwipedPreviousDate &&
-            pagerState.currentPage != tabList.lastIndex
+            step == OnboardingStep.SwipePreviousDate &&
+            startPage != null &&
+            pagerState.currentPage < startPage
         ) {
             handler(RoutineContract.Intent.DismissSwipeDateHint)
         }
     }
 
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
-    val usage = uiState.usageData
-    val canShowOnboarding = hasCards && usage.hasAddedFirstCard &&
-        !isShowCardPicker && !isShowDeleteDialog && !isAnyCardMenuOpen && activeBackCard == null
-    val needOnboardingBounds = canShowOnboarding && (
-        !usage.hasClickedCardToCheckIn ||
-            !usage.hasClickedDateHeaderButton ||
-            !usage.hasSwipedPreviousDate ||
-            !usage.hasClickedBackupTitleButton ||
-            !usage.hasLongPressedCard
+    val routineHintBlocked = isShowCardPicker || isShowDeleteDialog || activeBackCard != null
+    val showCloseHint = isAnyCardMenuOpen && (guideMenuOpen || step == OnboardingStep.CloseMenu) && !isShowDeleteDialog
+    val trackCardBounds = !routineHintBlocked && !isAnyCardMenuOpen && (
+        step == OnboardingStep.CheckIn ||
+            step == OnboardingStep.AddNote ||
+            step == OnboardingStep.LongPress ||
+            step == OnboardingStep.SwipePreviousDate
         )
+    val trackContainer = step == OnboardingStep.AddCard ||
+        trackCardBounds ||
+        showCloseHint ||
+        (step == OnboardingStep.ExpandDates && !routineHintBlocked && !isAnyCardMenuOpen)
 
     Box(
         modifier = modifier
@@ -292,7 +300,7 @@ fun RoutineScreen(
             .background(Container)
             .onPlaced { containerCoordinatesHolder.coordinates = it }
             .then(
-                if (needOnboardingBounds) {
+                if (trackContainer) {
                     Modifier.onGloballyPositioned { containerBounds = it.boundsInRoot() }
                 } else {
                     Modifier
@@ -336,17 +344,11 @@ fun RoutineScreen(
                                 modifier = Modifier
                                     .padding(start = 10.dp)
                                     .size(50.dp)
-                                    .then(
-                                        if (needOnboardingBounds && !usage.hasClickedDateHeaderButton) {
-                                            Modifier.onGloballyPositioned { dateBtnBounds = it.boundsInRoot() }
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
                                     .clickable(
                                         onClick = {
-                                            isShowHeader = !isShowHeader
-                                            if (usage.hasClickedCardToCheckIn && !usage.hasClickedDateHeaderButton) {
+                                            val expand = !isShowHeader
+                                            isShowHeader = expand
+                                            if (expand && step == OnboardingStep.ExpandDates) {
                                                 handler(RoutineContract.Intent.DismissDateHeaderHint)
                                             }
                                         },
@@ -397,17 +399,7 @@ fun RoutineScreen(
                     },
                     actions = {
                         IconButton(
-                            modifier = if (needOnboardingBounds && !usage.hasClickedBackupTitleButton) {
-                                Modifier.onGloballyPositioned { settingBtnBounds = it.boundsInRoot() }
-                            } else {
-                                Modifier
-                            },
-                            onClick = {
-                                if (usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton) {
-                                    handler(RoutineContract.Intent.DismissBackupTitleHint)
-                                }
-                                naviToSettingScreen()
-                            }
+                            onClick = naviToSettingScreen
                         ) {
                             Icon(painterResource(AppIcons.settings), null)
                         }
@@ -423,7 +415,7 @@ fun RoutineScreen(
                 expanded = isShowHeader,
                 onExpandedChange = { expanded ->
                     isShowHeader = expanded
-                    if (expanded && usage.hasClickedCardToCheckIn && !usage.hasClickedDateHeaderButton) {
+                    if (expanded && step == OnboardingStep.ExpandDates) {
                         handler(RoutineContract.Intent.DismissDateHeaderHint)
                     }
                 },
@@ -553,7 +545,7 @@ fun RoutineScreen(
                                     cardWithLogs = cardWithLogsForThisPage,
                                     currentDate = pageDate,
                                     activeBackCardId = if (activeBackCardDate == pageDate) activeBackCard?.cardId else null,
-                                    trackFirstCardBounds = needOnboardingBounds && page == pagerState.currentPage,
+                                    trackFirstCardBounds = trackCardBounds && page == pagerState.currentPage,
                                     onCompletedCardClick = { card, date, bounds ->
                                         containerBounds = containerCoordinatesHolder.currentBoundsInRoot()
                                         activeBackCard = card
@@ -573,10 +565,17 @@ fun RoutineScreen(
                                             firstCardBounds = bounds
                                         }
                                     },
+                                    onScratchingChange = { isCheckInAnimating = it },
                                     onMenuExpandedChange = { expanded ->
+                                        if (expanded && (step == OnboardingStep.LongPress || step == OnboardingStep.CloseMenu)) {
+                                            guideMenuOpen = true
+                                        }
+                                        if (!expanded && guideMenuOpen) {
+                                            handler(RoutineContract.Intent.DismissCardMenuHint)
+                                            guideMenuOpen = false
+                                        }
                                         isAnyCardMenuOpen = expanded
                                     },
-                                    canDismissLongPressHint = uiState.usageData.hasClickedBackupTitleButton && !uiState.usageData.hasLongPressedCard,
                                     state = lazyGridState
                                 )
                             }
@@ -611,13 +610,19 @@ fun RoutineScreen(
                 ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
             ) {
                 FloatingActionButtonPrimary(
-                    modifier = if (isLandscape) {
+                    modifier = (if (isLandscape) {
                         Modifier
                     } else {
                         Modifier
                             .navigationBarsPadding()
                             .padding(bottom = 18.dp)
-                    },
+                    }).then(
+                        if (step == OnboardingStep.AddCard) {
+                            Modifier.onGloballyPositioned { fabBounds = it.boundsInRoot() }
+                        } else {
+                            Modifier
+                        }
+                    ),
                     onClick = {
                         editingCard = null
                         isShowCardPicker = true
@@ -635,68 +640,82 @@ fun RoutineScreen(
             }
         }
 
-        if (canShowOnboarding) {
-            when {
-                !usage.hasClickedCardToCheckIn -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_click_card_to_check_in),
-                        targetBounds = firstCardBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
-                    )
-                }
+        when {
+            step == OnboardingStep.AddCard && !isShowCardPicker -> {
+                OnboardingBubble(
+                    visible = true,
+                    text = stringResource(R.string.hint_click_add_button),
+                    targetBounds = fabBounds,
+                    containerBounds = containerBounds,
+                    showArrow = true,
+                    preferAbove = true
+                )
+            }
 
-                !usage.hasClickedDateHeaderButton -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_top_left_date_button),
-                        targetBounds = dateBtnBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
-                    )
-                }
+            step == OnboardingStep.CheckIn && !routineHintBlocked && !isAnyCardMenuOpen -> {
+                OnboardingBubble(
+                    visible = true,
+                    text = stringResource(R.string.hint_click_card_to_check_in),
+                    targetBounds = firstCardBounds,
+                    containerBounds = containerBounds,
+                    showArrow = true
+                )
+            }
 
-                usage.hasClickedDateHeaderButton && !usage.hasSwipedPreviousDate -> {
-                    val swipeTargetBounds = if (firstCardBounds != Rect.Zero && containerBounds != Rect.Zero) {
-                        Rect(
-                            left = containerBounds.left,
-                            top = firstCardBounds.top,
-                            right = containerBounds.right,
-                            bottom = firstCardBounds.bottom
-                        )
-                    } else {
-                        Rect.Zero
-                    }
-                    OnboardingBubble(
-                        visible = true,
-                        text = "← ${stringResource(R.string.hint_swipe_previous_date)} →",
-                        targetBounds = swipeTargetBounds,
-                        containerBounds = containerBounds,
-                        showArrow = false,
-                        animateHorizontal = true
-                    )
-                }
+            step == OnboardingStep.AddNote && !routineHintBlocked && !isAnyCardMenuOpen && !isCheckInAnimating -> {
+                OnboardingBubble(
+                    visible = true,
+                    text = stringResource(R.string.hint_click_again_to_add_note),
+                    targetBounds = firstCardBounds,
+                    containerBounds = containerBounds,
+                    showArrow = true
+                )
+            }
 
-                usage.hasSwipedPreviousDate && !usage.hasClickedBackupTitleButton -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_top_title_backup_button),
-                        targetBounds = settingBtnBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
-                    )
-                }
+            step == OnboardingStep.LongPress && !routineHintBlocked && !isAnyCardMenuOpen && !guideMenuOpen -> {
+                OnboardingBubble(
+                    visible = true,
+                    text = stringResource(R.string.hint_long_press_card),
+                    targetBounds = firstCardBounds,
+                    containerBounds = containerBounds,
+                    showArrow = true
+                )
+            }
 
-                usage.hasClickedBackupTitleButton && !usage.hasLongPressedCard -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_long_press_card),
-                        targetBounds = firstCardBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true
+            showCloseHint -> {
+                OnboardingCenterHint(
+                    visible = true,
+                    text = stringResource(R.string.hint_tap_anywhere_to_close)
+                )
+            }
+
+            step == OnboardingStep.ExpandDates && !routineHintBlocked && !isAnyCardMenuOpen -> {
+                OnboardingCenterHint(
+                    visible = true,
+                    text = stringResource(R.string.hint_swipe_down_dates),
+                    showDownArrow = true
+                )
+            }
+
+            step == OnboardingStep.SwipePreviousDate && !routineHintBlocked && !isAnyCardMenuOpen -> {
+                val swipeTargetBounds = if (firstCardBounds != Rect.Zero && containerBounds != Rect.Zero) {
+                    Rect(
+                        left = containerBounds.left,
+                        top = firstCardBounds.top,
+                        right = containerBounds.right,
+                        bottom = firstCardBounds.bottom
                     )
+                } else {
+                    Rect.Zero
                 }
+                OnboardingBubble(
+                    visible = true,
+                    text = "← ${stringResource(R.string.hint_swipe_previous_date)} →",
+                    targetBounds = swipeTargetBounds,
+                    containerBounds = containerBounds,
+                    showArrow = false,
+                    animateHorizontal = true
+                )
             }
         }
 
@@ -722,6 +741,12 @@ fun RoutineScreen(
                     recordDate = activeBackCardDate,
                     originBounds = activeBackCardOriginBounds,
                     containerBounds = containerBounds,
+                    showCompleteHint = step == OnboardingStep.AddNote,
+                    onNoteSaved = {
+                        if (step == OnboardingStep.AddNote) {
+                            handler(RoutineContract.Intent.DismissNoteHint)
+                        }
+                    },
                     onDismiss = {
                         activeBackCard = null
                     }
@@ -785,7 +810,7 @@ fun CardGrid(
     onDeleteClick: (Long) -> Unit = {},
     onFirstCardPositioned: (Rect) -> Unit = {},
     onMenuExpandedChange: (Boolean) -> Unit = {},
-    canDismissLongPressHint: Boolean = false,
+    onScratchingChange: (Boolean) -> Unit = {},
     state: LazyGridState
 ) {
     val handler = LocalHandler.current
@@ -815,6 +840,9 @@ fun CardGrid(
             var isShowConfetti by remember(item.cardId) { mutableStateOf(false) }
             var isMenuExpanded by remember(item.cardId) { mutableStateOf(false) }
             var isScratching by remember(item.cardId) { mutableStateOf(false) }
+            LaunchedEffect(isScratching) {
+                onScratchingChange(isScratching)
+            }
             var uncheckTrigger by remember(item.cardId) { mutableIntStateOf(0) }
             val cardCoordinatesHolder = remember(item.cardId) { CoordinatesHolder() }
             val latestItem by rememberUpdatedState(item)
@@ -895,9 +923,6 @@ fun CardGrid(
                     onLongClick = {
                         isMenuExpanded = true
                         onMenuExpandedChange(true)
-                        if (canDismissLongPressHint) {
-                            handler(RoutineContract.Intent.DismissLongPressCardHint)
-                        }
                     },
                     isFrontFace = !item.isCompleted,
                     uncheckTrigger = uncheckTrigger

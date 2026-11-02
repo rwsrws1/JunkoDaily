@@ -48,6 +48,7 @@ class ChartViewModel @Inject constructor(
             ChartContract.Intent.DismissReturnFromYearChartHint -> {
                 viewModelScope.launch {
                     repo.setHasReturnedFromYearChart(true)
+                    repo.setHasReturnedFromMonthChart(true)
                 }
             }
 
