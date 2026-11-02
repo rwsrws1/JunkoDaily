@@ -25,6 +25,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.layout
 import androidx.graphics.shapes.toPath
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -321,12 +323,22 @@ fun CalendarScreen(
                 )
             }
         ) { paddingValues ->
+            val contentScrollState = rememberScrollState()
+            var pagerHeightPx by remember { mutableIntStateOf(0) }
+
             Column(
                 Modifier
                     .fillMaxSize()
                     .background(Container)
                     .padding(paddingValues)
                     .consumeWindowInsets(paddingValues)
+                    .layout { measurable, constraints ->
+                        pagerHeightPx = constraints.maxHeight
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    }
             ) {
                 AnimatedVisibility(
                     visible = isShowHeader
@@ -384,37 +396,55 @@ fun CalendarScreen(
                     }
                 }
 
-                HorizontalPager(
-                    state = pagerState,
-                    key = { it },
-                    pageSize = PageSize.Fill,
-                    beyondViewportPageCount = 0,
-                    pageSpacing = 10.dp,
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Container)
-                ) { page ->
-                    val pageDay = remember(page, today) {
-                        today.minusMonths((tabList.lastIndex - page).toLong())
-                    }
-
-                    MonthCalendarOverviewPage(
-                        cardsAndLogs = cardsAndLogs,
-                        currentYear = pageDay.year,
-                        currentMonth = pageDay.monthValue,
-                        isLandscape = isLandscape,
-                        textCache = textCache,
-                        unitPolygonPaths = unitPolygonPaths,
+                        .verticalScroll(contentScrollState)
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        key = { it },
+                        pageSize = PageSize.Fill,
+                        beyondViewportPageCount = 0,
+                        pageSpacing = 10.dp,
                         modifier = Modifier
-                            .fillMaxSize()
-                            .navigationBarsPadding()
-                            .padding(
-                                start = if (isLandscape) 12.dp else 16.dp,
-                                end = 16.dp,
-                                top = if (isLandscape) 4.dp else 8.dp,
-                                bottom = if (isLandscape) 12.dp else 84.dp
-                            )
-                    )
+                            .fillMaxWidth()
+                            .layout { measurable, constraints ->
+                                val targetHeight = if (pagerHeightPx > 0) pagerHeightPx else constraints.maxHeight
+                                val placeable = measurable.measure(
+                                    constraints.copy(
+                                        minHeight = targetHeight,
+                                        maxHeight = targetHeight
+                                    )
+                                )
+                                layout(placeable.width, placeable.height) {
+                                    placeable.placeRelative(0, 0)
+                                }
+                            }
+                            .background(Container)
+                    ) { page ->
+                        val pageDay = remember(page, today) {
+                            today.minusMonths((tabList.lastIndex - page).toLong())
+                        }
+
+                        MonthCalendarOverviewPage(
+                            cardsAndLogs = cardsAndLogs,
+                            currentYear = pageDay.year,
+                            currentMonth = pageDay.monthValue,
+                            isLandscape = isLandscape,
+                            textCache = textCache,
+                            unitPolygonPaths = unitPolygonPaths,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .navigationBarsPadding()
+                                .padding(
+                                    start = if (isLandscape) 12.dp else 16.dp,
+                                    end = 16.dp,
+                                    top = if (isLandscape) 4.dp else 8.dp,
+                                    bottom = if (isLandscape) 12.dp else 84.dp
+                                )
+                        )
+                    }
                 }
             }
         }
