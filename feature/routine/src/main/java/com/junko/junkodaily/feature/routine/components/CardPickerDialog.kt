@@ -640,7 +640,13 @@ fun CardPickerDialog(
                     color = MaterialTheme.colorScheme.inverseSurface,
                     textAlign = TextAlign.Center
                 ),
-                cursorBrush = SolidColor(if (isTextFieldFocused) Color.White else Color.Transparent),
+                cursorBrush = SolidColor(
+                    if (isTextFieldFocused) {
+                        MaterialTheme.colorScheme.inverseSurface
+                    } else {
+                        Color.Transparent
+                    }
+                ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(
                     onDone = {
@@ -657,7 +663,7 @@ fun CardPickerDialog(
                             Text(
                                 text = stringResource(R.string.card_name_placeholder),
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    color = Color.White.copy(alpha = 0.6f),
+                                    color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.6f),
                                     textAlign = TextAlign.Center
                                 ),
                                 maxLines = 1

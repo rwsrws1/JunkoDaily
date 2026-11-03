@@ -892,8 +892,8 @@ fun CardGrid(
                             recordDate = currentDate,
                             isCompleted = false,
                             completedAt = currentInstant,
-                            noteText = latestItem.noteText,
-                            noteImage = latestItem.noteImage
+                            noteText = "",
+                            noteImage = ""
                         )
                     )
                 }
@@ -973,17 +973,16 @@ fun CardGrid(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(4.dp)
+                                    .padding(8.dp)
                                     .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(Black.copy(alpha = 0.55f)),
+                                    .clip(CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.event_note),
                                     contentDescription = null,
                                     modifier = Modifier.size(11.dp),
-                                    tint = White
+                                    tint = MaterialTheme.colorScheme.inverseSurface
                                 )
                             }
                         }

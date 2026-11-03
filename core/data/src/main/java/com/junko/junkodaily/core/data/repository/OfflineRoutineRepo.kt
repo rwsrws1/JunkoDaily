@@ -60,7 +60,22 @@ class OfflineRoutineRepo @Inject constructor(
     }
 
     override suspend fun upsertDailyLog(log: RoutineDailyLog) {
+        val recordDate = log.recordDate ?: LocalDate.now()
+        val previousImage = userDataDao.getDailyLog(log.cardId, recordDate)?.noteImage.orEmpty()
         userDataDao.upsertDailyLog(log.asRoutineDailyLogEntity())
+        if (previousImage.isNotBlank() && previousImage != log.noteImage) {
+            deleteNoteImageFile(previousImage)
+        }
+    }
+
+    private suspend fun deleteNoteImageFile(path: String) = withContext(Dispatchers.IO) {
+        runCatching {
+            val noteDir = File(context.filesDir, "note_images").canonicalFile
+            val target = File(path).canonicalFile
+            if (target.isFile && target.parentFile == noteDir) {
+                target.delete()
+            }
+        }
     }
 
     override suspend fun updateDailyLog(log: RoutineDailyLog) {
