@@ -2,6 +2,7 @@
     <string name="delete_card">Delete Card</string>
     <string name="no_checkin_record">No check-in records yet</string>
     <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
     <string name="chart_year_total_days">Total days: %1$d</string>
     <string name="chart_monthly_average">Monthly avg: %1$s days</string>
     <string-array name="chart_month_labels">

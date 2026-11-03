@@ -359,6 +359,7 @@ fun ChartScreen(
                         tabList.forEachIndexed { index, _ ->
                             val isSelected = pagerState.currentPage == index
                             val tabDate = today.minusMonths((tabList.lastIndex - index).toLong())
+                            val monthLabel = stringResource(R.string.month_tab_label, tabDate.monthValue)
 
                             Tab(
                                 selected = isSelected,
@@ -382,7 +383,9 @@ fun ChartScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = "${tabDate.monthValue}",
+                                        text = monthLabel,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                         )

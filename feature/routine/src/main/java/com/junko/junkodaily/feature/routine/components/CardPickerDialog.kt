@@ -81,6 +81,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -400,7 +401,7 @@ fun CardPickerDialog(
                                                     0.2f
                                                 ),
                                                 checkedContainerColor = MaterialTheme.colorScheme.surface.copy(
-                                                    0.2f
+                                                    0.4f
                                                 ),
                                                 checkedContentColor = MaterialTheme.colorScheme.inverseSurface
                                             ),
@@ -432,7 +433,7 @@ fun CardPickerDialog(
                                         if (selectedColorIndex == index) {
                                             Modifier.border(
                                                 2.dp,
-                                                Color.White,
+                                                MaterialTheme.colorScheme.surface,
                                                 MaterialTheme.shapes.medium
                                             )
                                         } else Modifier
