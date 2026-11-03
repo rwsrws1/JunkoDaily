@@ -73,6 +73,7 @@ import com.junko.junkodaily.core.designsystem.property.AssetIcons
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
+import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -188,8 +189,6 @@ private fun AssetIconPickerContent(
             LazyRow(
                 state = tabState,
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items(tabs.size, key = { tabs[it].id }) { index ->
@@ -210,7 +209,7 @@ private fun AssetIconPickerContent(
                                 scrollJob?.cancel()
                                 scrollJob = scope.launch {
                                     try {
-                                        gridState.animateScrollToItem(start)
+                                        gridState.scrollToSectionStart(start)
                                     } finally {
                                         if (pinToken == token && visibleSectionIndex(cells, gridState) == index) {
                                             pinnedSection = -1
@@ -218,7 +217,7 @@ private fun AssetIconPickerContent(
                                     }
                                 }
                             }
-                            .padding(horizontal = 2.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         color = color,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
@@ -479,6 +478,24 @@ private fun buildCells(sections: List<AssetIconSection>): List<PickerCell> {
 }
 
 private const val JUNKO_SECTION_ID = "junko"
+
+/** Headers already within a couple of rows can ease into place. */
+private const val NEARBY_SECTION_ITEM_DISTANCE = 8
+
+/**
+ * [LazyGridState.animateScrollToItem] moves the viewport across every cell in
+ * between. This grid is the full icon catalog, so a farther tab composes and
+ * decodes more images and drops more frames. Jump unless the header is already
+ * nearby.
+ */
+private suspend fun LazyGridState.scrollToSectionStart(index: Int) {
+    val distance = abs(index - firstVisibleItemIndex)
+    if (distance <= NEARBY_SECTION_ITEM_DISTANCE) {
+        animateScrollToItem(index)
+    } else {
+        scrollToItem(index)
+    }
+}
 
 private val AssetIconGroup.hasTitle: Boolean
     get() = titleResId != null || titleFallback.isNotEmpty()
