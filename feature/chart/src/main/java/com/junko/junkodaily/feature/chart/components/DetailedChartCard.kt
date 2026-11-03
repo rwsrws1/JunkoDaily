@@ -196,7 +196,7 @@ fun DetailedChartCard(
                     Text(
                         text = stringResource(
                             R.string.chart_monthly_average,
-                            String.format(Locale.US, "%.1f", averageValue)
+                            averageValue.toInt()
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
