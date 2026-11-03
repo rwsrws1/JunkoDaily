@@ -199,6 +199,7 @@ fun CalendarDayDetailPage(
 }
 
 private val TimelineIconSize = 18.dp
+private val TimelineAppearRise = 24.dp
 
 @Composable
 private fun CalendarDayTimelineRow(
@@ -224,27 +225,25 @@ private fun CalendarDayTimelineRow(
 
     LaunchedEffect(cardId, recordDate, index) {
         appearProgress.snapTo(0f)
-        delay(index * 60L)
+        delay(index * 80L)
         appearProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing)
         )
     }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                alpha = appearProgress.value
-            }
             .drawBehind {
                 val progress = appearProgress.value
                 val lineX = TimelineIconSize.toPx() / 2f
                 val centerY = if (iconCenterY > 0f) iconCenterY else size.height / 2f
                 val strokeWidth = 2.dp.toPx()
+                val animatedLineColor = lineColor.copy(alpha = lineColor.alpha * progress)
                 if (!isFirst) {
                     drawLine(
-                        color = lineColor,
+                        color = animatedLineColor,
                         start = Offset(lineX, 0f),
                         end = Offset(lineX, centerY * progress),
                         strokeWidth = strokeWidth
@@ -252,7 +251,7 @@ private fun CalendarDayTimelineRow(
                 }
                 if (!isLast) {
                     drawLine(
-                        color = lineColor,
+                        color = animatedLineColor,
                         start = Offset(lineX, centerY),
                         end = Offset(lineX, centerY + (size.height - centerY) * progress),
                         strokeWidth = strokeWidth
@@ -263,7 +262,13 @@ private fun CalendarDayTimelineRow(
         contentAlignment = Alignment.TopStart
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    val progress = appearProgress.value
+                    alpha = progress
+                    translationY = (1f - progress) * TimelineAppearRise.toPx()
+                },
             verticalAlignment = Alignment.Top
         ) {
             Row(
