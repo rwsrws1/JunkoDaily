@@ -306,13 +306,12 @@ fun CardPickerDialog(
     val handler = LocalHandler.current
 
     LaunchedEffect(presetDefaultName) {
-        val name = presetDefaultName ?: return@LaunchedEffect
-        if (!isCustomText) {
-            textFieldValue = TextFieldValue(
-                text = name,
-                selection = TextRange(name.length)
-            )
-        }
+        if (isCustomText) return@LaunchedEffect
+        val name = presetDefaultName.orEmpty()
+        textFieldValue = TextFieldValue(
+            text = name,
+            selection = TextRange(name.length)
+        )
     }
 
     LaunchedEffect(showGuide, guideStep) {
@@ -852,6 +851,7 @@ fun CardPickerDialog(
     if (showIconPicker) {
         AssetIconPickerSheet(
             initialStorageKey = selectImage,
+            showGuide = showGuide && guideStep <= 2,
             onDismiss = { showIconPicker = false },
             onConfirm = { storageKey ->
                 showIconPicker = false

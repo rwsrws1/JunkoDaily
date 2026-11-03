@@ -21,7 +21,7 @@
     <string name="hint_top_right_chart_button">Tap top-right to view charts</string>
     <string name="hint_long_press_card">Long press to cancel, edit, or delete</string>
     <string name="hint_picker_click_image">Tap to select routine image</string>
-    <string name="hint_picker_swipe_image">Swipe to view more styles</string>
+    <string name="hint_picker_tap_confirm">Tap Confirm</string>
     <string name="hint_picker_confirm_image">Tap to confirm routine image</string>
     <string name="hint_picker_select_shape">Choose routine shape</string>
     <string name="hint_picker_select_color">Choose color</string>

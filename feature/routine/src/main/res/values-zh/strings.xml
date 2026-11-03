@@ -21,7 +21,7 @@
     <string name="hint_top_right_chart_button">点击右上角查看统计图表</string>
     <string name="hint_long_press_card">长按来取消/编辑/删除卡片</string>
     <string name="hint_picker_click_image">点击选择打卡图片</string>
-    <string name="hint_picker_swipe_image">滑动查看更多样式</string>
+    <string name="hint_picker_tap_confirm">点击确定</string>
     <string name="hint_picker_confirm_image">点击选中打卡图片</string>
     <string name="hint_picker_select_shape">选择打卡形状</string>
     <string name="hint_picker_select_color">选择颜色</string>

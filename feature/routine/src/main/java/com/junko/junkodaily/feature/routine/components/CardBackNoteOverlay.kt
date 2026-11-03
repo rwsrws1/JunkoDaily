@@ -309,6 +309,7 @@ fun CardBackNoteOverlay(
     val rotationYDeg = flipProgress.value * 180f
     val isShowingBack = rotationYDeg > 90f
     val backContentAlpha = ((expand - 0.2f) / 0.8f).coerceIn(0f, 1f)
+    val autoShowKeyboard = activeCard.noteText.isBlank() && activeCard.noteImage.isBlank()
     val inputFinished = showCompleteHint &&
         !isClosing &&
         expand > 0.85f &&
@@ -412,6 +413,7 @@ fun CardBackNoteOverlay(
                     if (expand > 0.2f) {
                         CardBackEditContent(
                             cardTitle = activeCard.cardText,
+                            autoShowKeyboard = autoShowKeyboard,
                             noteTextFieldValue = noteTextFieldValue,
                             onNoteTextFieldValueChange = { noteTextFieldValue = it },
                             focusRequester = focusRequester,
@@ -463,6 +465,7 @@ fun CardBackNoteOverlay(
 @Composable
 private fun CardBackEditContent(
     cardTitle: String,
+    autoShowKeyboard: Boolean,
     noteTextFieldValue: TextFieldValue,
     onNoteTextFieldValueChange: (TextFieldValue) -> Unit,
     focusRequester: FocusRequester,
@@ -484,6 +487,7 @@ private fun CardBackEditContent(
                 .fillMaxWidth()
                 .weight(1f),
             cardTitle = cardTitle,
+            autoShowKeyboard = autoShowKeyboard,
             noteTextFieldValue = noteTextFieldValue,
             onNoteTextFieldValueChange = onNoteTextFieldValueChange,
             focusRequester = focusRequester,
@@ -507,6 +511,7 @@ private fun CardBackEditContent(
 private fun NoteAndImageSection(
     modifier: Modifier = Modifier,
     cardTitle: String,
+    autoShowKeyboard: Boolean,
     noteTextFieldValue: TextFieldValue,
     onNoteTextFieldValueChange: (TextFieldValue) -> Unit,
     focusRequester: FocusRequester,
@@ -518,7 +523,8 @@ private fun NoteAndImageSection(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(autoShowKeyboard) {
+        if (!autoShowKeyboard) return@LaunchedEffect
         focusRequester.requestFocus()
         keyboardController?.show()
     }

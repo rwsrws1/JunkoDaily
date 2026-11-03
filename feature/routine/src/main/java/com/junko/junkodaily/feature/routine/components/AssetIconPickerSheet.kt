@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,8 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -60,6 +65,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.junko.junkodaily.core.designsystem.R
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
+import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
+import com.junko.junkodaily.feature.routine.R as RoutineR
 import com.junko.junkodaily.core.designsystem.property.AssetIconGroup
 import com.junko.junkodaily.core.designsystem.property.AssetIconImage
 import com.junko.junkodaily.core.designsystem.property.AssetIconSection
@@ -76,6 +83,7 @@ fun AssetIconPickerSheet(
     initialStorageKey: String?,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
+    showGuide: Boolean = false,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val density = LocalDensity.current
@@ -92,6 +100,7 @@ fun AssetIconPickerSheet(
         AssetIconPickerContent(
             initialStorageKey = initialStorageKey,
             onConfirm = onConfirm,
+            showGuide = showGuide,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(sheetHeight)
@@ -104,6 +113,7 @@ private fun AssetIconPickerContent(
     initialStorageKey: String?,
     onConfirm: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showGuide: Boolean = false,
 ) {
     val context = LocalContext.current
     var sections by remember { mutableStateOf<List<AssetIconSection>?>(null) }
@@ -164,8 +174,14 @@ private fun AssetIconPickerContent(
 
     val activeColor = MaterialTheme.colorScheme.inverseSurface
     val inactiveColor = activeColor.copy(alpha = 0.4f)
+    var containerBounds by remember { mutableStateOf(Rect.Zero) }
+    var confirmButtonBounds by remember { mutableStateOf(Rect.Zero) }
 
-    Column(modifier) {
+    Box(modifier.onGloballyPositioned { containerBounds = it.boundsInRoot() }) {
+    Column(Modifier.fillMaxSize()) {
+        if (showGuide) {
+            Spacer(Modifier.height(88.dp))
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -215,6 +231,7 @@ private fun AssetIconPickerContent(
             }
             val confirmEnabled = selectedKey != null
             ButtonPrimary(
+                modifier = Modifier.onGloballyPositioned { confirmButtonBounds = it.boundsInRoot() },
                 isEnabled = confirmEnabled,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = activeColor,
@@ -335,6 +352,18 @@ private fun AssetIconPickerContent(
                     }
                 }
             }
+        }
+    }
+        if (showGuide) {
+            OnboardingBubble(
+                visible = true,
+                text = stringResource(RoutineR.string.hint_picker_tap_confirm),
+                targetBounds = confirmButtonBounds,
+                containerBounds = containerBounds,
+                modifier = Modifier.zIndex(1f),
+                showArrow = true,
+                preferAbove = true
+            )
         }
     }
 }

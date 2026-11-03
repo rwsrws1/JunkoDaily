@@ -947,26 +947,46 @@ fun CardGrid(
                     isFrontFace = !item.isCompleted,
                     uncheckTrigger = uncheckTrigger
                 ) {
-                    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Spacer(Modifier.weight(2f))
-                        Box(Modifier.fillMaxWidth(0.9f), contentAlignment = Alignment.Center) {
-                            ImageAreaCard(
-                                modifier = Modifier.fillMaxWidth(0.9f).aspectRatio(1f),
-                                targetShape = shape,
-                                imageColor = animColor,
-                                selectImage = item.cardImage,
-                                onImageClick = null,
+                    Box(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Spacer(Modifier.weight(2f))
+                            Box(Modifier.fillMaxWidth(0.9f), contentAlignment = Alignment.Center) {
+                                ImageAreaCard(
+                                    modifier = Modifier.fillMaxWidth(0.9f).aspectRatio(1f),
+                                    targetShape = shape,
+                                    imageColor = animColor,
+                                    selectImage = item.cardImage,
+                                    onImageClick = null,
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = item.cardText,
+                                modifier = Modifier.fillMaxWidth(0.9f),
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
                             )
+                            Spacer(Modifier.weight(1f))
                         }
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            text = item.cardText,
-                            modifier = Modifier.fillMaxWidth(0.9f),
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                        )
-                        Spacer(Modifier.weight(1f))
+                        if (item.noteText.isNotBlank() || item.noteImage.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp)
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(Black.copy(alpha = 0.55f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.event_note),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(11.dp),
+                                    tint = White
+                                )
+                            }
+                        }
                     }
                 }
 
