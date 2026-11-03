@@ -273,7 +273,7 @@ private fun CalendarDayTimelineRow(
             ) {
                 Box(
                     Modifier
-                        .size(16.dp)
+                        .size(15.dp)
                         .clip(iconShape)
                         .background(cardColor)
                 )
@@ -282,17 +282,15 @@ private fun CalendarDayTimelineRow(
                     Text(
                         text = "00:00",
                         modifier = Modifier.alpha(0f),
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.bodyMedium.copy(
                             fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.Medium
                         )
                     )
                     Text(
                         text = timeText,
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.bodyMedium.copy(
                             color = OnSurface,
                             fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.Medium
                         )
                     )
                 }
@@ -307,9 +305,8 @@ private fun CalendarDayTimelineRow(
             ) {
                 Text(
                     text = cardName,
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.bodyMedium.copy(
                         color = OnSurface,
-                        fontWeight = FontWeight.Medium
                     )
                 )
                 if (noteText.isNotBlank()) {
