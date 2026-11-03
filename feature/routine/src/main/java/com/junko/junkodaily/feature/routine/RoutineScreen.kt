@@ -167,7 +167,6 @@ private class CoordinatesHolder(var coordinates: LayoutCoordinates? = null) {
 fun RoutineViewModelScreen(
     modifier: Modifier = Modifier,
     viewModel: RoutineViewModel,
-    naviToChartScreen: () -> Unit = {},
     naviToSettingScreen: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -177,7 +176,6 @@ fun RoutineViewModelScreen(
         RoutineScreen(
             modifier = modifier,
             uiState = uiState,
-            naviToChartScreen = naviToChartScreen,
             naviToSettingScreen = naviToSettingScreen
         )
     }
@@ -188,7 +186,6 @@ fun RoutineViewModelScreen(
 fun RoutineScreen(
     modifier: Modifier = Modifier,
     uiState: RoutineContract.UiState = RoutineContract.UiState(),
-    naviToChartScreen: () -> Unit = {},
     naviToSettingScreen: () -> Unit = {}
 ) {
     val handler = LocalHandler.current

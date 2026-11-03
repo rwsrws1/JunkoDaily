@@ -13,9 +13,6 @@ fun EntryProviderScope<NavKey>.routineEntry(navigator: Navigator) {
     entry<RoutineKey> {
         RoutineViewModelScreen(
             viewModel = hiltViewModel(),
-            naviToChartScreen = {
-                navigator.navigate(ChartKey)
-            },
             naviToSettingScreen = {
                 navigator.navigate(SettingKey)
             }
@@ -27,9 +24,6 @@ fun EntryProviderScope<NavKey>.chartEntry(navigator: Navigator) {
     entry<ChartKey> {
         ChartViewModelScreen(
             viewModel = hiltViewModel(),
-            goBack = {
-                navigator.goBack()
-            },
             naviToSettingScreen = {
                 navigator.navigate(SettingKey)
             }

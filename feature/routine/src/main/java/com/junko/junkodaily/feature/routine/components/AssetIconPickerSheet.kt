@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -51,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.junko.junkodaily.core.designsystem.R
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
@@ -58,6 +58,7 @@ import com.junko.junkodaily.core.designsystem.property.AssetIconGroup
 import com.junko.junkodaily.core.designsystem.property.AssetIconImage
 import com.junko.junkodaily.core.designsystem.property.AssetIconSection
 import com.junko.junkodaily.core.designsystem.property.AssetIcons
+import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -200,7 +201,6 @@ private fun AssetIconPickerContent(
             }
             val confirmEnabled = selectedPath != null
             ButtonPrimary(
-                modifier = Modifier.widthIn(min = 88.dp),
                 isEnabled = confirmEnabled,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = activeColor,
@@ -208,7 +208,7 @@ private fun AssetIconPickerContent(
                     disabledContainerColor = activeColor.copy(alpha = 0.12f),
                     disabledContentColor = inactiveColor
                 ),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 onClick = {
                     val path = selectedPath ?: return@ButtonPrimary
                     onConfirm(AssetIcons.storageKey(path))
@@ -395,6 +395,20 @@ private fun PickerCell.GroupTitle.title(): String = titled(titleResId, titleFall
 @Composable
 private fun titled(titleResId: Int?, titleFallback: String): String {
     return if (titleResId != null) stringResource(titleResId) else titleFallback
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 720)
+@Composable
+private fun AssetIconPickerSheetPreview() {
+    AppTheme {
+        AssetIconPickerContent(
+            initialStorageKey = null,
+            onConfirm = {},
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(640.dp)
+        )
+    }
 }
 
 private fun iconLabel(assetPath: String): String {

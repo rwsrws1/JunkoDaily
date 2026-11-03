@@ -129,14 +129,12 @@ val FloatAnimatableSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
 fun ChartViewModelScreen(
     modifier: Modifier = Modifier,
     viewModel: ChartViewModel,
-    goBack: () -> Unit = {},
     naviToSettingScreen: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ChartScreen(
         modifier = modifier,
         uiState = uiState,
-        goBack = goBack,
         naviToSettingScreen = naviToSettingScreen,
         onDeleteCard = { cardId ->
             viewModel.handleIntent(ChartContract.Intent.DeleteCardById(cardId))
@@ -158,7 +156,6 @@ fun ChartViewModelScreen(
 fun ChartScreen(
     modifier: Modifier = Modifier,
     uiState: ChartContract.UiState = ChartContract.UiState(),
-    goBack: () -> Unit = {},
     naviToSettingScreen: () -> Unit = {},
     onDeleteCard: (Long) -> Unit = {},
     onDismissYearChartHint: () -> Unit = {},
