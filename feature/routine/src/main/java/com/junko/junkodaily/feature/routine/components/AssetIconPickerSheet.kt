@@ -1,12 +1,13 @@
 package com.junko.junkodaily.feature.routine.components
 
+import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -45,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -129,15 +132,18 @@ private fun AssetIconPickerContent(
     var scrollJob by remember { mutableStateOf<Job?>(null) }
 
     val spySection by remember(cells) {
-        derivedStateOf {
-            if (cells.isEmpty()) {
-                0
-            } else {
-                cells[gridState.firstVisibleItemIndex.coerceIn(0, cells.lastIndex)].sectionIndex
+        derivedStateOf { visibleSectionIndex(cells, gridState) }
+    }
+    val activeSection = if (pinnedSection >= 0) pinnedSection else spySection
+
+    LaunchedEffect(gridState) {
+        gridState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) {
+                pinToken += 1
+                pinnedSection = -1
             }
         }
     }
-    val activeSection = if (pinnedSection >= 0) pinnedSection else spySection
 
     LaunchedEffect(cells, initialStorageKey) {
         val path = AssetIcons.assetPath(initialStorageKey) ?: return@LaunchedEffect
@@ -188,7 +194,9 @@ private fun AssetIconPickerContent(
                                     try {
                                         gridState.animateScrollToItem(start)
                                     } finally {
-                                        if (pinToken == token) pinnedSection = -1
+                                        if (pinToken == token && visibleSectionIndex(cells, gridState) == index) {
+                                            pinnedSection = -1
+                                        }
                                     }
                                 }
                             }
@@ -208,7 +216,7 @@ private fun AssetIconPickerContent(
                     disabledContainerColor = activeColor.copy(alpha = 0.12f),
                     disabledContentColor = inactiveColor
                 ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 4.dp),
                 onClick = {
                     val path = selectedPath ?: return@ButtonPrimary
                     onConfirm(AssetIcons.storageKey(path))
@@ -232,84 +240,82 @@ private fun AssetIconPickerContent(
                 )
             }
         } else {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val gridSpacing = 4.dp
-                val horizontalInset = 24.dp
-                val minCell = 52.dp
-                val available = (maxWidth - horizontalInset).coerceAtLeast(minCell)
-                val columns = ((available + gridSpacing) / (minCell + gridSpacing))
-                    .toInt()
-                    .coerceAtLeast(5)
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
-                    state = gridState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = 4.dp,
-                        bottom = 12.dp
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    items(
-                        items = cells,
-                        key = { it.key },
-                        span = { cell ->
-                            if (cell is PickerCell.Icon) {
-                                GridItemSpan(1)
-                            } else {
-                                GridItemSpan(maxLineSpan)
-                            }
-                        },
-                        contentType = { cell ->
-                            when (cell) {
-                                is PickerCell.Icon -> "icon"
-                                is PickerCell.SectionTitle -> "section"
-                                is PickerCell.GroupTitle -> "group"
-                            }
+            val columns = if (
+                LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+            ) {
+                10
+            } else {
+                5
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 4.dp,
+                    bottom = 12.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(
+                    items = cells,
+                    key = { it.key },
+                    span = { cell ->
+                        if (cell is PickerCell.Icon) {
+                            GridItemSpan(1)
+                        } else {
+                            GridItemSpan(maxLineSpan)
                         }
-                    ) { cell ->
+                    },
+                    contentType = { cell ->
                         when (cell) {
-                            is PickerCell.SectionTitle -> Text(
-                                text = cell.title(),
-                                modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = activeColor
-                            )
-                            is PickerCell.GroupTitle -> Text(
-                                text = cell.title(),
-                                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            is PickerCell.Icon -> {
-                                val selected = cell.assetPath == selectedPath
-                                Box(
-                                    modifier = Modifier
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (selected) activeColor.copy(alpha = 0.12f) else Color.Transparent
-                                        )
-                                        .border(
-                                            width = if (selected) 1.5.dp else 0.dp,
-                                            color = if (selected) activeColor else Color.Transparent,
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
-                                        .clickable { selectedPath = cell.assetPath }
-                                        .padding(6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    AssetIconImage(
-                                        assetPath = cell.assetPath,
-                                        contentDescription = iconLabel(cell.assetPath),
-                                        modifier = Modifier.fillMaxSize()
+                            is PickerCell.Icon -> "icon"
+                            is PickerCell.SectionTitle -> "section"
+                            is PickerCell.GroupTitle -> "group"
+                        }
+                    }
+                ) { cell ->
+                    when (cell) {
+                        is PickerCell.SectionTitle -> Text(
+                            text = cell.title(),
+                            modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = activeColor
+                        )
+                        is PickerCell.GroupTitle -> Text(
+                            text = cell.title(),
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        is PickerCell.Icon -> {
+                            val selected = cell.assetPath == selectedPath
+                            Box(
+                                modifier = Modifier
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (selected) activeColor.copy(alpha = 0.12f) else Color.Transparent
                                     )
-                                }
+                                    .border(
+                                        width = if (selected) 1.5.dp else 0.dp,
+                                        color = if (selected) activeColor else Color.Transparent,
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable { selectedPath = cell.assetPath }
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AssetIconImage(
+                                    assetPath = cell.assetPath,
+                                    contentDescription = iconLabel(cell.assetPath),
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
                         }
                     }
@@ -409,6 +415,20 @@ private fun AssetIconPickerSheetPreview() {
                 .height(640.dp)
         )
     }
+}
+
+private fun visibleSectionIndex(
+    cells: List<PickerCell>,
+    gridState: LazyGridState,
+): Int {
+    if (cells.isEmpty()) return 0
+    val lastVisibleIndex = gridState.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index }
+    val index = if (lastVisibleIndex != null && lastVisibleIndex >= cells.lastIndex) {
+        lastVisibleIndex
+    } else {
+        gridState.firstVisibleItemIndex
+    }
+    return cells[index.coerceIn(0, cells.lastIndex)].sectionIndex
 }
 
 private fun iconLabel(assetPath: String): String {
