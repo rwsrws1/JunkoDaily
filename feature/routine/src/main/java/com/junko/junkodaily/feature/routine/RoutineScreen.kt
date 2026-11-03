@@ -982,6 +982,23 @@ fun CardGrid(
                             )
                             Spacer(Modifier.weight(1f))
                         }
+                        if (item.singleEventDate != null) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(8.dp)
+                                    .size(16.dp)
+                                    .clip(CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.looks_one),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(11.dp),
+                                    tint = MaterialTheme.colorScheme.inverseSurface
+                                )
+                            }
+                        }
                         if (item.noteText.isNotBlank() || item.noteImage.isNotBlank()) {
                             Box(
                                 modifier = Modifier

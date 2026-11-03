@@ -60,6 +60,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -1150,34 +1152,32 @@ private fun SingleEventToggle(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .height(32.dp)
-            .clip(CircleShape)
-            .background(
-                if (checked) {
-                    MaterialTheme.colorScheme.surface
-                } else {
-                    MaterialTheme.colorScheme.surface.copy(alpha = 0.24f)
-                }
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(color = MaterialTheme.colorScheme.inverseSurface),
-                onClick = { onCheckedChange(!checked) }
-            )
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = stringResource(R.string.picker_single_event),
+            modifier = Modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = { onCheckedChange(!checked) }
+            ),
             style = MaterialTheme.typography.labelLarge,
-            color = if (checked) {
-                MaterialTheme.colorScheme.inverseSurface
-            } else {
-                MaterialTheme.colorScheme.surface
-            },
+            color = MaterialTheme.colorScheme.surface,
             maxLines = 1
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = MaterialTheme.colorScheme.inverseSurface,
+                checkedTrackColor = MaterialTheme.colorScheme.surface,
+                checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                uncheckedTrackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
+                uncheckedBorderColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
+            )
         )
     }
 }
