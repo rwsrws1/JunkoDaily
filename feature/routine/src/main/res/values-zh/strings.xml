@@ -1,15 +1,15 @@
 <resources>
     <string name="routine_empty_title">当前还没有添加日常记录</string>
-    <string name="routine_empty_subtitle">点击下方加号添加</string>
     <string name="edit_card">编辑卡片</string>
     <string name="delete_card">删除卡片</string>
     <string name="cancel_check_in">取消打卡</string>
-    <string name="card_note_placeholder">写点今日打卡备注…</string>
+    <string name="card_note_placeholder">写点什么…</string>
     <string name="card_note_add_image">添加图片</string>
     <string name="card_name_placeholder">起个名字吧</string>
     <string name="picker_random">换一换</string>
     <string name="picker_complete">完成</string>
-    <string name="hint_click_add_button">点击加号添加日常记录</string>
+    <string name="picker_single_event">单次</string>
+    <string name="picker_go_to_note">去备注</string>
     <string name="hint_swipe_previous_date">左滑查看之前的日期</string>
     <string name="hint_click_card_to_check_in">点击完成打卡</string>
     <string name="hint_click_again_to_add_note">再次点击添加备注</string>

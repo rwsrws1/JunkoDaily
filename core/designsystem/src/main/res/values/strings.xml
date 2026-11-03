@@ -14,6 +14,8 @@
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
     <string name="app_version_format">Version v%1$s</string>
+    <string name="setting_single_event_title">One-time event records</string>
+    <string name="setting_single_event_description">When enabled, the add-card page can record an event for that day only</string>
     <string name="preset_image_brush">Brush Teeth</string>
     <string name="preset_image_bicycle">Cycling</string>
     <string name="preset_image_run">Running</string>

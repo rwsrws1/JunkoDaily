@@ -21,7 +21,7 @@ class ChartViewModel @Inject constructor(
     ) { cardsAndLogs, usageData ->
         ChartContract.UiState(
             isLoading = false,
-            cardsAndLogs = cardsAndLogs,
+            cardsAndLogs = cardsAndLogs.filter { it.card.singleEventDate == null },
             usageData = usageData
         )
     }

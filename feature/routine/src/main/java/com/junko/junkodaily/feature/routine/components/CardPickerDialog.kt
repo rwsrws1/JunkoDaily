@@ -1,9 +1,15 @@
 package com.junko.junkodaily.feature.routine.components
 
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -65,6 +71,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,12 +87,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -97,6 +107,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.junko.junkodaily.core.designsystem.PresetColorList
 import com.junko.junkodaily.core.designsystem.PresetFiveRandomColor
 import com.junko.junkodaily.core.designsystem.adjustSaturationAndLightness
@@ -114,8 +125,13 @@ import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
 
 @Composable
 fun FullscreenCustomOverlay(
@@ -127,6 +143,8 @@ fun FullscreenCustomOverlay(
     initialCardName: String = "",
     onImageSelected: (String) -> Unit = {},
     onNameSelected: (String) -> Unit = {},
+    eventDate: LocalDate = LocalDate.now(),
+    showSingleEventOption: Boolean = false,
 ) {
     var pickerSessionId by rememberSaveable { mutableIntStateOf(0) }
     var wasShowing by rememberSaveable { mutableStateOf(false) }
@@ -202,6 +220,8 @@ fun FullscreenCustomOverlay(
                     initialCardName = initialCardName,
                     onImageSelected = onImageSelected,
                     onNameSelected = onNameSelected,
+                    eventDate = eventDate,
+                    showSingleEventOption = showSingleEventOption,
                     onDismiss = onDismiss
                 )
             }
@@ -220,6 +240,8 @@ fun CardPickerDialog(
     initialCardName: String = "",
     onImageSelected: (String) -> Unit = {},
     onNameSelected: (String) -> Unit = {},
+    eventDate: LocalDate = LocalDate.now(),
+    showSingleEventOption: Boolean = false,
     onDismiss: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -244,6 +266,51 @@ fun CardPickerDialog(
         wasImeVisible = isImeVisible
     }
     var isSubmitting by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val singleEventAvailable = showSingleEventOption && editingCard == null && !showGuide
+    var isSingleEvent by rememberSaveable { mutableStateOf(false) }
+    var isNoteMode by rememberSaveable { mutableStateOf(false) }
+    val flipProgress = remember { Animatable(if (isNoteMode) 1f else 0f) }
+    var flipJob by remember { mutableStateOf<Job?>(null) }
+    val noteFocusRequester = remember { FocusRequester() }
+    var noteFieldFocused by remember { mutableStateOf(false) }
+    var noteTextFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue())
+    }
+    var noteImage by rememberSaveable { mutableStateOf("") }
+    val noteImageBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = noteImage) {
+        value = if (noteImage.isBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = File(noteImage)
+                    if (file.exists()) {
+                        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+                    } else {
+                        null
+                    }
+                }.getOrNull()
+            }
+        }
+    }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val savedPath = copyNoteImageToInternalStorage(
+                    context = context,
+                    sourceUri = uri,
+                    cardId = 0L,
+                    recordDate = eventDate
+                )
+                if (savedPath != null) {
+                    noteImage = savedPath
+                }
+            }
+        }
+    }
     var guideStep by rememberSaveable { mutableIntStateOf(0) }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var imageAreaBounds by remember { mutableStateOf(Rect.Zero) }
@@ -495,24 +562,62 @@ fun CardPickerDialog(
                         }
                     }
                     Spacer(Modifier.size(8.dp))
-                    Slider(
-                        state = slideState,
-                        modifier = Modifier.onGloballyPositioned { sliderBounds = it.boundsInRoot() },
-                        enabled = true,
-                        onValueChange = {
-                            clearNameFieldFocus()
-                            slideState.value = it
-                            if (showGuide && guideStep == 5) {
-                                guideStep = 6
-                            }
-                        },
-                        onValueChangeFinished = null,
-                        colors = SliderDefaults.colors(
-                            thumbColor = animColor,
-                            activeTrackColor = animColor,
-                            inactiveTrackColor = animColor.copy(alpha = 0.24f)
-                        ),
-                        interactionSource = remember { MutableInteractionSource() })
+                    if (singleEventAvailable) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Slider(
+                                state = slideState,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .onGloballyPositioned { sliderBounds = it.boundsInRoot() },
+                                enabled = true,
+                                onValueChange = {
+                                    clearNameFieldFocus()
+                                    slideState.value = it
+                                    if (showGuide && guideStep == 5) {
+                                        guideStep = 6
+                                    }
+                                },
+                                onValueChangeFinished = null,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = animColor,
+                                    activeTrackColor = animColor,
+                                    inactiveTrackColor = animColor.copy(alpha = 0.24f)
+                                ),
+                                interactionSource = remember { MutableInteractionSource() }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            SingleEventToggle(
+                                checked = isSingleEvent,
+                                onCheckedChange = {
+                                    clearNameFieldFocus()
+                                    isSingleEvent = it
+                                }
+                            )
+                        }
+                    } else {
+                        Slider(
+                            state = slideState,
+                            modifier = Modifier.onGloballyPositioned { sliderBounds = it.boundsInRoot() },
+                            enabled = true,
+                            onValueChange = {
+                                clearNameFieldFocus()
+                                slideState.value = it
+                                if (showGuide && guideStep == 5) {
+                                    guideStep = 6
+                                }
+                            },
+                            onValueChangeFinished = null,
+                            colors = SliderDefaults.colors(
+                                thumbColor = animColor,
+                                activeTrackColor = animColor,
+                                inactiveTrackColor = animColor.copy(alpha = 0.24f)
+                            ),
+                            interactionSource = remember { MutableInteractionSource() }
+                        )
+                    }
                     Spacer(Modifier.size(8.dp))
                 }
             }
@@ -554,7 +659,7 @@ fun CardPickerDialog(
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         onClick = {
-                            if (isSubmitting) return@ButtonPrimary
+                            if (isSubmitting || isNoteMode) return@ButtonPrimary
                             val finalCardText = textFieldValue.text.trim()
                             if (finalCardText.isEmpty()) {
                                 scope.launch {
@@ -566,6 +671,26 @@ fun CardPickerDialog(
                                             animationSpec = tween(durationMillis = 45)
                                         )
                                     }
+                                }
+                                return@ButtonPrimary
+                            }
+                            if (singleEventAvailable && isSingleEvent) {
+                                val needWaitKeyboardHide = isImeVisible || isTextFieldFocused
+                                focusManager.clearFocus(force = true)
+                                keyboardController?.hide()
+                                isNoteMode = true
+                                flipJob?.cancel()
+                                flipJob = scope.launch {
+                                    if (needWaitKeyboardHide) {
+                                        delay(200)
+                                    }
+                                    flipProgress.animateTo(
+                                        targetValue = 1f,
+                                        animationSpec = tween(
+                                            durationMillis = 420,
+                                            easing = FastOutSlowInEasing
+                                        )
+                                    )
                                 }
                                 return@ButtonPrimary
                             }
@@ -588,7 +713,8 @@ fun CardPickerDialog(
                                             cardText = finalCardText,
                                             cardColor = targetColor.toArgbLong(),
                                             cardImage = selectImage,
-                                            cardShape = shapeList[selectedShapeIndex].shapeName
+                                            cardShape = shapeList[selectedShapeIndex].shapeName,
+                                            singleEventDate = editingCard.singleEventDate,
                                         )
                                     )
                                 } else {
@@ -605,14 +731,19 @@ fun CardPickerDialog(
                             }
                         }
                     ) {
+                        val goToNote = singleEventAvailable && isSingleEvent
                         Text(
-                            text = stringResource(R.string.picker_complete),
+                            text = stringResource(
+                                if (goToNote) R.string.picker_go_to_note else R.string.picker_complete
+                            ),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
-                            painter = painterResource(R.drawable.check_24px),
+                            painter = painterResource(
+                                if (goToNote) R.drawable.arrow_forward_24px else R.drawable.check_24px
+                            ),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.surface
@@ -752,60 +883,173 @@ fun CardPickerDialog(
         }
     }
 
+    val flip = flipProgress.value
+    val showingNoteBack = flip > 0.5f
+    val isLandscapePicker = adaptiveInfo.isPhoneLandscape()
+    val dialogWidth = lerp(
+        if (isLandscapePicker) 600.dp else 300.dp,
+        if (isLandscapePicker) 420.dp else 300.dp,
+        flip
+    )
+    val dialogHeight = lerp(
+        if (isLandscapePicker) 600.dp / 2.2f else 300.dp * 1.6f,
+        if (isLandscapePicker) 310.dp else 420.dp,
+        flip
+    )
+    BackHandler(enabled = isNoteMode) {
+        if (isSubmitting) return@BackHandler
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        flipJob?.cancel()
+        flipJob = scope.launch {
+            flipProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
+            )
+            isNoteMode = false
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { clearNameFieldFocus() })
+            .pointerInput(showingNoteBack) {
+                detectTapGestures(onTap = {
+                    if (showingNoteBack) {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    } else {
+                        clearNameFieldFocus()
+                    }
+                })
             }
             .onGloballyPositioned { containerBounds = it.boundsInRoot() }
     ) {
         Surface(
             modifier = Modifier
                 .align(Alignment.Center)
-                .width(if (adaptiveInfo.isPhoneLandscape()) 600.dp else 300.dp)
-                .aspectRatio(if (adaptiveInfo.isPhoneLandscape()) 2.2f / 1f else 1f / 1.6f)
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = { clearNameFieldFocus() })
+                .width(dialogWidth)
+                .height(dialogHeight)
+                .graphicsLayer {
+                    rotationY = flip * 180f
+                    cameraDistance = 16f * density
+                }
+                .pointerInput(showingNoteBack) {
+                    detectTapGestures(onTap = {
+                        if (showingNoteBack) {
+                            if (isImeVisible || noteFieldFocused) {
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                            }
+                        } else {
+                            clearNameFieldFocus()
+                        }
+                    })
                 },
             shape = MaterialTheme.shapes.extraLarge,
+            color = animColor.toCompositeOverSurface(),
             shadowElevation = 12.dp
         ) {
-            if (adaptiveInfo.isPhoneLandscape()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            animColor.toCompositeOverSurface()
+            if (!showingNoteBack) {
+                if (adaptiveInfo.isPhoneLandscape()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                animColor.toCompositeOverSurface()
+                            )
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        ImageArea(
+                            Modifier
+                                .fillMaxHeight()
+                                .weight(1f)
                         )
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    ImageArea(
-                        Modifier
-                            .fillMaxHeight()
-                            .weight(1f)
-                    )
-                    ColorShapeArea(
-                        Modifier
-                            .fillMaxHeight()
-                            .weight(1f)
-                    )
+                        ColorShapeArea(
+                            Modifier
+                                .fillMaxHeight()
+                                .weight(1f)
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                animColor.toCompositeOverSurface()
+                            )
+                            .padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        ImageArea(Modifier.fillMaxWidth())
+                        ColorShapeArea(Modifier.fillMaxWidth())
+                    }
                 }
             } else {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            animColor.toCompositeOverSurface()
-                        )
-                        .padding(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceEvenly
+                        .graphicsLayer {
+                            rotationY = 180f
+                            alpha = ((flip - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                        }
+                        .padding(14.dp)
                 ) {
-                    ImageArea(Modifier.fillMaxWidth())
-                    ColorShapeArea(Modifier.fillMaxWidth())
+                    CardBackEditContent(
+                        cardTitle = textFieldValue.text.trim(),
+                        autoShowKeyboard = true,
+                        noteTextFieldValue = noteTextFieldValue,
+                        onNoteTextFieldValueChange = { noteTextFieldValue = it },
+                        focusRequester = noteFocusRequester,
+                        onFocusChanged = { noteFieldFocused = it },
+                        onDone = {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                        },
+                        noteImageBitmap = noteImageBitmap,
+                        onPickImageClick = {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
+                        onRemoveImageClick = { noteImage = "" },
+                        onSaveButtonPositioned = {},
+                        onSaveClick = saveNote@{
+                            if (isSubmitting) return@saveNote
+                            val finalCardText = textFieldValue.text.trim()
+                            if (finalCardText.isEmpty()) return@saveNote
+                            isSubmitting = true
+                            onImageSelected(selectImage)
+                            onNameSelected(finalCardText)
+                            val needWaitKeyboardHide = isImeVisible || noteFieldFocused
+                            focusManager.clearFocus(force = true)
+                            keyboardController?.hide()
+                            scope.launch {
+                                if (needWaitKeyboardHide) {
+                                    delay(200)
+                                }
+                                handler(
+                                    RoutineContract.Intent.InsertSingleEventCard(
+                                        cardText = finalCardText,
+                                        cardColor = targetColor.toArgbLong(),
+                                        cardImage = selectImage,
+                                        cardShape = shapeList[selectedShapeIndex].shapeName,
+                                        recordDate = eventDate,
+                                        noteText = noteTextFieldValue.text.trim(),
+                                        noteImage = noteImage,
+                                    )
+                                )
+                                onDismiss()
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -896,6 +1140,44 @@ fun CardPickerDialog(
                     guideStep = 3
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun SingleEventToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .height(32.dp)
+            .clip(CircleShape)
+            .background(
+                if (checked) {
+                    MaterialTheme.colorScheme.surface
+                } else {
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.24f)
+                }
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = MaterialTheme.colorScheme.inverseSurface),
+                onClick = { onCheckedChange(!checked) }
+            )
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = stringResource(R.string.picker_single_event),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (checked) {
+                MaterialTheme.colorScheme.inverseSurface
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+            maxLines = 1
         )
     }
 }

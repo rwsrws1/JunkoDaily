@@ -128,6 +128,7 @@ class OfflineRoutineRepo @Inject constructor(
                 put("cardColor", item.card.cardColor)
                 put("cardImage", item.card.cardImage)
                 put("cardShape", item.card.cardShape)
+                item.card.singleEventDate?.let { put("singleEventDate", it.toString()) }
             }
             val logsArray = JSONArray()
             for (log in item.logs) {
@@ -167,12 +168,16 @@ class OfflineRoutineRepo @Inject constructor(
         for (i in 0 until cardsArray.length()) {
             val cardObj = cardsArray.getJSONObject(i)
             val cardId = cardObj.getLong("id")
+            val singleEventDate = cardObj.optString("singleEventDate", "")
+                .takeIf { it.isNotBlank() }
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             val cardEntity = RoutineCardEntity(
                 id = cardId,
                 cardText = cardObj.optString("cardText", ""),
                 cardColor = cardObj.optLong("cardColor", 0xFFFFFFFFL),
                 cardImage = cardObj.optString("cardImage", ""),
-                cardShape = cardObj.optString("cardShape", "")
+                cardShape = cardObj.optString("cardShape", ""),
+                singleEventDate = singleEventDate,
             )
             cardsToInsert.add(cardEntity)
 
@@ -278,6 +283,10 @@ class OfflineRoutineRepo @Inject constructor(
 
     override suspend fun setLastSelectedCardName(value: String) {
         userUsageDataSource.setLastSelectedCardName(value)
+    }
+
+    override suspend fun setSingleEventOptionEnabled(value: Boolean) {
+        userUsageDataSource.setSingleEventOptionEnabled(value)
     }
 
     override suspend fun setCardMenuGuideCompleted() {

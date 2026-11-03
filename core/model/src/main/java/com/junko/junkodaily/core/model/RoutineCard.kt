@@ -9,5 +9,6 @@ data class RoutineCard(
     val cardText: String = "",
     val cardColor: Long = 0XFFFFFFFF,
     val cardImage: String = "",
-    val cardShape: String = ""
+    val cardShape: String = "",
+    val singleEventDate: LocalDate? = null,
 )

@@ -3,6 +3,7 @@ package com.junko.junkodaily.core.database.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.junko.junkodaily.core.model.RoutineCard
+import java.time.LocalDate
 import kotlin.String
 
 @Entity(tableName = "routine_card")
@@ -12,7 +13,8 @@ data class RoutineCardEntity(
     val cardText: String,
     val cardColor: Long,
     val cardImage: String,
-    val cardShape: String
+    val cardShape: String,
+    val singleEventDate: LocalDate? = null,
 )
 
 fun RoutineCardEntity.asRoutineCard() = RoutineCard(
@@ -21,6 +23,7 @@ fun RoutineCardEntity.asRoutineCard() = RoutineCard(
     cardColor = cardColor,
     cardImage = cardImage,
     cardShape = cardShape,
+    singleEventDate = singleEventDate,
 )
 
 fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
@@ -29,4 +32,5 @@ fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
     cardColor = cardColor,
     cardImage = cardImage,
     cardShape = cardShape,
+    singleEventDate = singleEventDate,
 )

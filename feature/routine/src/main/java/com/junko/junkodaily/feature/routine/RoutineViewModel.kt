@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -79,6 +80,32 @@ class RoutineViewModel @Inject constructor(
                 }
             }
 
+            is RoutineContract.Intent.InsertSingleEventCard -> {
+                viewModelScope.launch {
+                    val cardId = repo.insertCard(
+                        RoutineCard(
+                            cardText = intent.cardText,
+                            cardColor = intent.cardColor,
+                            cardImage = intent.cardImage,
+                            cardShape = intent.cardShape,
+                            singleEventDate = intent.recordDate,
+                        )
+                    )
+                    repo.upsertDailyLog(
+                        RoutineDailyLog(
+                            cardId = cardId,
+                            recordDate = intent.recordDate,
+                            isCompleted = true,
+                            completedAt = Instant.now(),
+                            noteText = intent.noteText,
+                            noteImage = intent.noteImage,
+                        )
+                    )
+                    repo.setHasClickedCardToCheckIn(true)
+                    repo.setHasCompletedNote(true)
+                }
+            }
+
             is RoutineContract.Intent.UpdateCard -> {
                 viewModelScope.launch {
                     repo.updateCard(
@@ -87,7 +114,8 @@ class RoutineViewModel @Inject constructor(
                             cardText = intent.cardText,
                             cardColor = intent.cardColor,
                             cardImage = intent.cardImage,
-                            cardShape = intent.cardShape
+                            cardShape = intent.cardShape,
+                            singleEventDate = intent.singleEventDate,
                         )
                     )
                 }

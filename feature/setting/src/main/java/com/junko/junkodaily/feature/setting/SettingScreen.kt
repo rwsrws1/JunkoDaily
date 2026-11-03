@@ -32,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -80,7 +81,8 @@ fun SettingViewModelScreen(
         onExportData = viewModel::exportData,
         onImportData = { json ->
             viewModel.handleIntent(SettingContract.Intent.ImportData(json))
-        }
+        },
+        onSingleEventOptionChange = viewModel::setSingleEventOption
     )
 }
 
@@ -91,7 +93,8 @@ fun SettingScreen(
     uiState: SettingContract.UiState = SettingContract.UiState(),
     goBack: () -> Unit = {},
     onExportData: suspend () -> String = { "" },
-    onImportData: suspend (String) -> Unit = {}
+    onImportData: suspend (String) -> Unit = {},
+    onSingleEventOptionChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -198,6 +201,35 @@ fun SettingScreen(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.setting_single_event_title),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = OnSurface
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = uiState.singleEventOptionEnabled,
+                            onCheckedChange = onSingleEventOptionChange,
+                            enabled = !uiState.isProcessing
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.setting_single_event_description),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = OnSurface.copy(alpha = 0.6f)
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
                 ButtonPrimary(
                     modifier = Modifier
                         .fillMaxWidth()

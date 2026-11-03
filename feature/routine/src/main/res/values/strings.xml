@@ -1,15 +1,15 @@
 <resources>
     <string name="routine_empty_title">No routine cards yet</string>
-    <string name="routine_empty_subtitle">Tap the + button below to add one</string>
     <string name="edit_card">Edit Card</string>
     <string name="delete_card">Delete Card</string>
     <string name="cancel_check_in">Cancel Check-in</string>
-    <string name="card_note_placeholder">Add a note for today…</string>
+    <string name="card_note_placeholder">Write something…</string>
     <string name="card_note_add_image">Add Image</string>
     <string name="card_name_placeholder">Give it a name</string>
     <string name="picker_random">Random</string>
     <string name="picker_complete">Done</string>
-    <string name="hint_click_add_button">Tap + to add a daily record</string>
+    <string name="picker_single_event">Once</string>
+    <string name="picker_go_to_note">Add note</string>
     <string name="hint_swipe_previous_date">Swipe left to view earlier dates</string>
     <string name="hint_click_card_to_check_in">Tap to check in</string>
     <string name="hint_click_again_to_add_note">Tap again to add a note</string>

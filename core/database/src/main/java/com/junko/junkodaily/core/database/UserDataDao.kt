@@ -63,10 +63,12 @@ interface UserDataDao {
             COALESCE(l.isCompleted, 0) AS isCompleted,
             l.completedAt AS completedAt,
             COALESCE(l.noteText, '') AS noteText,
-            COALESCE(l.noteImage, '') AS noteImage
+            COALESCE(l.noteImage, '') AS noteImage,
+            c.singleEventDate AS singleEventDate
         FROM routine_card c
         LEFT JOIN routine_daily_log l 
             ON c.id = l.cardId AND l.recordDate = :date
+        WHERE c.singleEventDate IS NULL OR c.singleEventDate = :date
     """)
     fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>>
 

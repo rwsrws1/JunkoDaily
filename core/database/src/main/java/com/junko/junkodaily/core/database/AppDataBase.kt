@@ -9,7 +9,7 @@ import com.junko.junkodaily.core.database.entity.RoutineDailyLogEntity
 // 2. 在 Database 类或 Entity 上注册
 @Database(
     entities = [RoutineCardEntity::class, RoutineDailyLogEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 

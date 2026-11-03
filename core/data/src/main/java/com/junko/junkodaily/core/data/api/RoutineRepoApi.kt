@@ -38,5 +38,6 @@ interface RoutineRepoApi {
     suspend fun setHasClickedCalendarButton(value: Boolean = true)
     suspend fun setLastSelectedCardImage(value: String)
     suspend fun setLastSelectedCardName(value: String)
+    suspend fun setSingleEventOptionEnabled(value: Boolean)
     suspend fun setCardMenuGuideCompleted()
 }

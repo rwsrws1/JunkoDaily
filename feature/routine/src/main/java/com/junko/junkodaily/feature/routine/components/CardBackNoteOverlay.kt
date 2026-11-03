@@ -458,7 +458,7 @@ fun CardBackNoteOverlay(
 }
 
 @Composable
-private fun CardBackEditContent(
+internal fun CardBackEditContent(
     cardTitle: String,
     autoShowKeyboard: Boolean,
     noteTextFieldValue: TextFieldValue,
@@ -681,7 +681,7 @@ private fun SaveBackButton(
     }
 }
 
-private suspend fun copyNoteImageToInternalStorage(
+internal suspend fun copyNoteImageToInternalStorage(
     context: Context,
     sourceUri: Uri,
     cardId: Long,

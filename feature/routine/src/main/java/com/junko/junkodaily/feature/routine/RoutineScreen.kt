@@ -229,7 +229,6 @@ fun RoutineScreen(
 
     val containerCoordinatesHolder = remember { CoordinatesHolder() }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
-    var fabBounds by remember { mutableStateOf(Rect.Zero) }
     var firstCardBounds by remember { mutableStateOf(Rect.Zero) }
     var isCheckInAnimating by remember { mutableStateOf(false) }
     var guideMenuOpen by remember { mutableStateOf(false) }
@@ -326,8 +325,7 @@ fun RoutineScreen(
             step == OnboardingStep.LongPress ||
             step == OnboardingStep.SwipePreviousDate
         )
-    val trackContainer = step == OnboardingStep.AddCard ||
-        trackCardBounds ||
+    val trackContainer = trackCardBounds ||
         showCloseHint ||
         (step == OnboardingStep.ExpandDates && !routineHintBlocked && !isAnyCardMenuOpen)
 
@@ -650,19 +648,13 @@ fun RoutineScreen(
                 ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
             ) {
                 FloatingActionButtonPrimary(
-                    modifier = (if (isLandscape) {
+                    modifier = if (isLandscape) {
                         Modifier
                     } else {
                         Modifier
                             .navigationBarsPadding()
                             .padding(bottom = 18.dp)
-                    }).then(
-                        if (step == OnboardingStep.AddCard) {
-                            Modifier.onGloballyPositioned { fabBounds = it.boundsInRoot() }
-                        } else {
-                            Modifier
-                        }
-                    ),
+                    },
                     onClick = {
                         editingCard = null
                         isShowCardPicker = true
@@ -681,17 +673,6 @@ fun RoutineScreen(
         }
 
         when {
-            step == OnboardingStep.AddCard && !isShowCardPicker -> {
-                OnboardingBubble(
-                    visible = true,
-                    text = stringResource(R.string.hint_click_add_button),
-                    targetBounds = fabBounds,
-                    containerBounds = containerBounds,
-                    showArrow = true,
-                    preferAbove = true
-                )
-            }
-
             step == OnboardingStep.CheckIn && !routineHintBlocked && !isAnyCardMenuOpen -> {
                 OnboardingBubble(
                     visible = true,
@@ -791,7 +772,9 @@ fun RoutineScreen(
                         hasPickedName = true
                         lastSelectedName = name
                         handler(RoutineContract.Intent.RememberCardName(name))
-                    }
+                    },
+                    eventDate = uiState.selectedDate,
+                    showSingleEventOption = uiState.usageData.singleEventOptionEnabled,
                 )
 
                 CardBackNoteOverlay(
@@ -839,14 +822,6 @@ private fun EmptyRoutineContent(
                 text = stringResource(R.string.routine_empty_title),
                 style = MaterialTheme.typography.titleMedium.copy(
                     color = OnSurface.copy(alpha = 0.75f)
-                ),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.routine_empty_subtitle),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = OnSurface.copy(alpha = 0.5f)
                 ),
                 textAlign = TextAlign.Center
             )
