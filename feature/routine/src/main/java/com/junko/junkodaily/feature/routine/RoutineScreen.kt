@@ -84,8 +84,14 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import android.os.Build
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -830,6 +836,7 @@ fun CardGrid(
 ) {
     val handler = LocalHandler.current
     val soundManager = rememberSoundManager()
+    val performCheckInHaptic = rememberCheckInHaptic()
     val currentInstant by rememberUpdatedState(Instant.now())
     val currentDate by rememberUpdatedState(currentDate)
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -865,6 +872,7 @@ fun CardGrid(
                 {
                     isScratching = true
                     soundManager.playWriteSound()
+                    performCheckInHaptic()
                     handler(
                         RoutineContract.Intent.UpsertDailyLog(
                             cardId = latestItem.cardId,
@@ -1046,6 +1054,54 @@ fun CardGrid(
                         onAnimationEnd = { isShowConfetti = false }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberCheckInHaptic(): () -> Unit {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    return remember(context, isPreview) {
+        if (isPreview) {
+            return@remember {}
+        }
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.applicationContext
+                .getSystemService(VibratorManager::class.java)
+                ?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.applicationContext.getSystemService(Vibrator::class.java)
+        }
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return@remember {}
+        }
+        val effect = if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
+        ) {
+            VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1f)
+                .compose()
+        } else {
+            val amplitude = if (vibrator.hasAmplitudeControl()) {
+                200
+            } else {
+                VibrationEffect.DEFAULT_AMPLITUDE
+            }
+            VibrationEffect.createOneShot(40, amplitude)
+        }
+        return@remember {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                vibrator.vibrate(
+                    effect,
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(effect)
             }
         }
     }

@@ -125,7 +125,7 @@ private class FireworkBurst(
 fun BirthdayBanner(
     modifier: Modifier = Modifier
 ) {
-    val isBirthday = LocalInspectionMode.current || LocalDate.now().isJunkoBirthday()
+    val isBirthday = LocalDate.now().isJunkoBirthday()
     if (!isBirthday) return
 
     val soundManager = rememberSoundManager()
