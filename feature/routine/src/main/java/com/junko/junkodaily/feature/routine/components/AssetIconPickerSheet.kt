@@ -1,7 +1,9 @@
 package com.junko.junkodaily.feature.routine.components
 
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +64,8 @@ import com.junko.junkodaily.core.designsystem.property.AssetIconGroup
 import com.junko.junkodaily.core.designsystem.property.AssetIconImage
 import com.junko.junkodaily.core.designsystem.property.AssetIconSection
 import com.junko.junkodaily.core.designsystem.property.AssetIcons
+import com.junko.junkodaily.core.designsystem.property.PresetImage
+import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -114,9 +119,10 @@ private fun AssetIconPickerContent(
         return
     }
 
+    val tabs = remember(loaded) { pickerTabs(loaded) }
     val cells = remember(loaded) { buildCells(loaded) }
-    val sectionStarts = remember(cells, loaded) {
-        IntArray(loaded.size) { section ->
+    val sectionStarts = remember(cells, tabs) {
+        IntArray(tabs.size) { section ->
             cells.indexOfFirst { it.sectionIndex == section && it is PickerCell.SectionTitle }
                 .coerceAtLeast(0)
         }
@@ -124,8 +130,8 @@ private fun AssetIconPickerContent(
     val gridState = rememberLazyGridState()
     val tabState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    var selectedPath by remember(initialStorageKey) {
-        mutableStateOf(AssetIcons.assetPath(initialStorageKey))
+    var selectedKey by remember(initialStorageKey) {
+        mutableStateOf(initialStorageKey)
     }
     var pinnedSection by remember { mutableIntStateOf(-1) }
     var pinToken by remember { mutableIntStateOf(0) }
@@ -146,13 +152,13 @@ private fun AssetIconPickerContent(
     }
 
     LaunchedEffect(cells, initialStorageKey) {
-        val path = AssetIcons.assetPath(initialStorageKey) ?: return@LaunchedEffect
-        val index = cells.indexOfFirst { it is PickerCell.Icon && it.assetPath == path }
+        val key = initialStorageKey ?: return@LaunchedEffect
+        val index = cells.indexOfFirst { it is PickerCell.Icon && it.storageKey == key }
         if (index >= 0) gridState.scrollToItem(index)
     }
-    LaunchedEffect(activeSection, loaded.size) {
-        if (loaded.isNotEmpty()) {
-            tabState.animateScrollToItem(activeSection.coerceIn(0, loaded.lastIndex))
+    LaunchedEffect(activeSection, tabs.size) {
+        if (tabs.isNotEmpty()) {
+            tabState.animateScrollToItem(activeSection.coerceIn(0, tabs.lastIndex))
         }
     }
 
@@ -174,14 +180,14 @@ private fun AssetIconPickerContent(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                items(loaded.size, key = { loaded[it].id }) { index ->
+                items(tabs.size, key = { tabs[it].id }) { index ->
                     val selected = index == activeSection
                     val color by animateColorAsState(
                         targetValue = if (selected) activeColor else inactiveColor,
                         label = "assetCategoryColor"
                     )
                     Text(
-                        text = loaded[index].title(),
+                        text = tabs[index].title(),
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable {
@@ -207,7 +213,7 @@ private fun AssetIconPickerContent(
                     )
                 }
             }
-            val confirmEnabled = selectedPath != null
+            val confirmEnabled = selectedKey != null
             ButtonPrimary(
                 isEnabled = confirmEnabled,
                 colors = ButtonDefaults.buttonColors(
@@ -218,8 +224,8 @@ private fun AssetIconPickerContent(
                 ),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 4.dp),
                 onClick = {
-                    val path = selectedPath ?: return@ButtonPrimary
-                    onConfirm(AssetIcons.storageKey(path))
+                    val key = selectedKey ?: return@ButtonPrimary
+                    onConfirm(key)
                 }
             ) {
                 Text(
@@ -294,7 +300,7 @@ private fun AssetIconPickerContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         is PickerCell.Icon -> {
-                            val selected = cell.assetPath == selectedPath
+                            val selected = cell.storageKey == selectedKey
                             Box(
                                 modifier = Modifier
                                     .aspectRatio(1f)
@@ -307,15 +313,23 @@ private fun AssetIconPickerContent(
                                         color = if (selected) activeColor else Color.Transparent,
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { selectedPath = cell.assetPath }
+                                    .clickable { selectedKey = cell.storageKey }
                                     .padding(6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                AssetIconImage(
-                                    assetPath = cell.assetPath,
-                                    contentDescription = iconLabel(cell.assetPath),
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                when (val icon = cell.icon) {
+                                    is PickerIcon.Asset -> AssetIconImage(
+                                        assetPath = icon.assetPath,
+                                        contentDescription = iconLabel(icon.assetPath),
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    is PickerIcon.Preset -> Image(
+                                        painter = rememberPresetImagePainter(icon.image.resId),
+                                        contentDescription = stringResource(icon.image.nameResId),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
                             }
                         }
                     }
@@ -346,13 +360,66 @@ private sealed interface PickerCell {
     data class Icon(
         override val key: String,
         override val sectionIndex: Int,
-        val assetPath: String,
-    ) : PickerCell
+        val icon: PickerIcon,
+    ) : PickerCell {
+        val storageKey: String get() = icon.storageKey
+    }
+}
+
+private sealed interface PickerIcon {
+    val storageKey: String
+
+    data class Asset(val assetPath: String) : PickerIcon {
+        override val storageKey: String get() = AssetIcons.storageKey(assetPath)
+    }
+
+    data class Preset(val image: PresetImage) : PickerIcon {
+        override val storageKey: String get() = image.resName
+    }
+}
+
+private data class PickerTab(
+    val id: String,
+    @StringRes val titleResId: Int?,
+    val titleFallback: String,
+)
+
+private fun pickerTabs(sections: List<AssetIconSection>): List<PickerTab> {
+    return buildList {
+        add(
+            PickerTab(
+                id = JUNKO_SECTION_ID,
+                titleResId = R.string.asset_icon_category_junko,
+                titleFallback = ""
+            )
+        )
+        sections.forEach { section ->
+            add(PickerTab(section.id, section.titleResId, section.titleFallback))
+        }
+    }
 }
 
 private fun buildCells(sections: List<AssetIconSection>): List<PickerCell> {
     return buildList {
-        sections.forEachIndexed { sectionIndex, section ->
+        add(
+            PickerCell.SectionTitle(
+                key = "section-$JUNKO_SECTION_ID",
+                sectionIndex = 0,
+                titleResId = R.string.asset_icon_category_junko,
+                titleFallback = ""
+            )
+        )
+        PresetImage.allImages.forEach { image ->
+            add(
+                PickerCell.Icon(
+                    key = "preset-${image.resName}",
+                    sectionIndex = 0,
+                    icon = PickerIcon.Preset(image)
+                )
+            )
+        }
+        sections.forEachIndexed { index, section ->
+            val sectionIndex = index + 1
             add(
                 PickerCell.SectionTitle(
                     key = "section-${section.id}",
@@ -377,7 +444,7 @@ private fun buildCells(sections: List<AssetIconSection>): List<PickerCell> {
                         PickerCell.Icon(
                             key = path,
                             sectionIndex = sectionIndex,
-                            assetPath = path
+                            icon = PickerIcon.Asset(path)
                         )
                     )
                 }
@@ -386,11 +453,13 @@ private fun buildCells(sections: List<AssetIconSection>): List<PickerCell> {
     }
 }
 
+private const val JUNKO_SECTION_ID = "junko"
+
 private val AssetIconGroup.hasTitle: Boolean
     get() = titleResId != null || titleFallback.isNotEmpty()
 
 @Composable
-private fun AssetIconSection.title(): String = titled(titleResId, titleFallback)
+private fun PickerTab.title(): String = titled(titleResId, titleFallback)
 
 @Composable
 private fun PickerCell.SectionTitle.title(): String = titled(titleResId, titleFallback)

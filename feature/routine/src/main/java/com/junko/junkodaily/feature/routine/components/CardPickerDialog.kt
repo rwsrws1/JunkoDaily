@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -277,22 +276,14 @@ fun CardPickerDialog(
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec()
     )
 
-    var isSelectImage by rememberSaveable(editingCard?.cardId) { mutableStateOf(false) }
+    var showIconPicker by rememberSaveable(editingCard?.cardId) { mutableStateOf(false) }
     var selectImage by rememberSaveable(editingCard?.cardId) {
         mutableStateOf(editingCard?.cardImage ?: PresetImage.defaultImage.resName)
     }
-    val initialImagePage = remember(editingCard) {
-        PresetImage.allImages.indexOfFirst { it.resName == selectImage }.coerceAtLeast(0)
-    }
-    val pagerState = rememberPagerState(
-        initialPage = initialImagePage,
-        pageCount = { PresetImage.allImages.size }
-    )
-    val usingAssetIcon = !isSelectImage && AssetIcons.isAsset(selectImage)
-    val currentPresetImage = when {
-        isSelectImage -> PresetImage.allImages[pagerState.currentPage]
-        usingAssetIcon -> null
-        else -> PresetImage.fromResName(selectImage)
+    val currentPresetImage = if (AssetIcons.isAsset(selectImage)) {
+        null
+    } else {
+        PresetImage.fromResName(selectImage)
     }
     val presetDefaultName = currentPresetImage?.let { stringResource(it.nameResId) }
     val defaultCardName = presetDefaultName.orEmpty()
@@ -324,15 +315,9 @@ fun CardPickerDialog(
         }
     }
 
-    LaunchedEffect(pagerState.isScrollInProgress) {
-        if (pagerState.isScrollInProgress) {
-            clearNameFieldFocus()
-        }
-    }
-
-    LaunchedEffect(isSelectImage, pagerState.currentPage, guideStep, showGuide) {
-        if (showGuide && isSelectImage && guideStep == 1 && pagerState.currentPage != initialImagePage) {
-            guideStep = 2
+    LaunchedEffect(showGuide, guideStep) {
+        if (showGuide && guideStep in 1..2) {
+            guideStep = 0
         }
     }
 
@@ -397,11 +382,6 @@ fun CardPickerDialog(
                                             checked = selectedShapeIndex == index,
                                             onCheckedChange = {
                                                 clearNameFieldFocus()
-                                                if (isSelectImage) {
-                                                    selectImage =
-                                                        PresetImage.allImages[pagerState.currentPage].resName
-                                                    isSelectImage = false
-                                                }
                                                 selectedShapeIndex = index
                                                 if (showGuide && guideStep == 3) {
                                                     guideStep = 4
@@ -461,11 +441,6 @@ fun CardPickerDialog(
                                 checked = selectedColorIndex == index,
                                 onCheckedChange = {
                                     clearNameFieldFocus()
-                                    if (isSelectImage) {
-                                        selectImage =
-                                            PresetImage.allImages[pagerState.currentPage].resName
-                                        isSelectImage = false
-                                    }
                                     selectedColorIndex = index
                                     if (showGuide && guideStep == 4) {
                                         guideStep = 5
@@ -503,11 +478,6 @@ fun CardPickerDialog(
                         enabled = true,
                         onValueChange = {
                             clearNameFieldFocus()
-                            if (isSelectImage) {
-                                selectImage =
-                                    PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
-                            }
                             slideState.value = it
                             if (showGuide && guideStep == 5) {
                                 guideStep = 6
@@ -540,11 +510,6 @@ fun CardPickerDialog(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         onClick = {
                             clearNameFieldFocus()
-                            if (isSelectImage) {
-                                selectImage =
-                                    PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
-                            }
                             colorList = PresetFiveRandomColor
                             shapeList = PresetShape.presetFiveRandomShape
                         }
@@ -588,11 +553,6 @@ fun CardPickerDialog(
                             scope.launch {
                                 if (needWaitKeyboardHide) {
                                     delay(200)
-                                }
-                                if (isSelectImage) {
-                                    selectImage =
-                                        PresetImage.allImages[pagerState.currentPage].resName
-                                    isSelectImage = false
                                 }
                                 if (editingCard != null) {
                                     handler(
@@ -666,16 +626,11 @@ fun CardPickerDialog(
                     .onGloballyPositioned { nameFieldBounds = it.boundsInRoot() }
                     .onFocusChanged { focusState ->
                         isTextFieldFocused = focusState.isFocused
-                        if (focusState.isFocused) {
-                            textFieldValue = textFieldValue.copy(
-                                selection = TextRange(textFieldValue.text.length)
-                            )
-                            if (isSelectImage) {
-                                selectImage =
-                                    PresetImage.allImages[pagerState.currentPage].resName
-                                isSelectImage = false
-                            }
-                            if (showGuide && guideStep == 6) {
+                            if (focusState.isFocused) {
+                                textFieldValue = textFieldValue.copy(
+                                    selection = TextRange(textFieldValue.text.length)
+                                )
+                                if (showGuide && guideStep == 6) {
                                 guideStep = 7
                             }
                         }
@@ -748,47 +703,18 @@ fun CardPickerDialog(
                 }).onGloballyPositioned { imageAreaBounds = it.boundsInRoot() },
                 contentAlignment = Alignment.Center
             ) {
-                if (isSelectImage) {
-                    ImagePickPage(
-                        modifier = if (adaptiveInfo.isPhoneLandscape()) {
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f / 0.7f)
-                        } else {
-                            Modifier.fillMaxSize()
-                        },
-                        selectedImage = selectImage,
-                        onImageSelect = {
-                            clearNameFieldFocus()
-                            selectImage = it
-                            isSelectImage = false
-                            val targetPage = PresetImage.allImages.indexOfFirst { img -> img.resName == it }
-                            if (targetPage >= 0 && targetPage != pagerState.currentPage) {
-                                scope.launch { pagerState.scrollToPage(targetPage) }
-                            }
-                            if (showGuide && guideStep <= 2) {
-                                guideStep = 3
-                            }
-                        },
-                        pagerState
-                    )
-                } else {
-                    ImageAreaCard(
-                        Modifier
-                            .fillMaxHeight(if (adaptiveInfo.isPhoneLandscape()) 0.8f else 1f)
-                            .aspectRatio(1f),
-                        targetShape = shapeList[selectedShapeIndex].polygon,
-                        imageColor = animColor,
-                        onImageClick = {
-                            clearNameFieldFocus()
-                            isSelectImage = true
-                            if (showGuide && guideStep == 0) {
-                                guideStep = 1
-                            }
-                        },
-                        selectImage = selectImage
-                    )
-                }
+                ImageAreaCard(
+                    Modifier
+                        .fillMaxHeight(if (adaptiveInfo.isPhoneLandscape()) 0.8f else 1f)
+                        .aspectRatio(1f),
+                    targetShape = shapeList[selectedShapeIndex].polygon,
+                    imageColor = animColor,
+                    onImageClick = {
+                        clearNameFieldFocus()
+                        showIconPicker = true
+                    },
+                    selectImage = selectImage
+                )
             }
         }
     }
@@ -864,29 +790,6 @@ fun CardPickerDialog(
                     )
                 }
 
-                1 -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = "← ${stringResource(R.string.hint_picker_swipe_image)} →",
-                        targetBounds = imageAreaBounds,
-                        containerBounds = containerBounds,
-                        showArrow = false,
-                        preferAbove = true,
-                        animateHorizontal = true
-                    )
-                }
-
-                2 -> {
-                    OnboardingBubble(
-                        visible = true,
-                        text = stringResource(R.string.hint_picker_confirm_image),
-                        targetBounds = imageAreaBounds,
-                        containerBounds = containerBounds,
-                        showArrow = true,
-                        preferAbove = true
-                    )
-                }
-
                 3 -> {
                     OnboardingBubble(
                         visible = true,
@@ -944,6 +847,20 @@ fun CardPickerDialog(
                 }
             }
         }
+    }
+
+    if (showIconPicker) {
+        AssetIconPickerSheet(
+            initialStorageKey = selectImage,
+            onDismiss = { showIconPicker = false },
+            onConfirm = { storageKey ->
+                showIconPicker = false
+                selectImage = storageKey
+                if (showGuide && guideStep <= 2) {
+                    guideStep = 3
+                }
+            }
+        )
     }
 }
 

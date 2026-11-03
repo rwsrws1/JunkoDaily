@@ -51,6 +51,7 @@
     <string name="preset_image_category_daily">Daily</string>
     <string name="preset_image_category_sport">Sports</string>
     <string name="preset_image_category_more">More</string>
+    <string name="asset_icon_category_junko">Junko</string>
     <string name="asset_icon_category_smileys">Smileys</string>
     <string name="asset_icon_category_people">People</string>
     <string name="asset_icon_category_animals">Animals</string>

@@ -51,6 +51,7 @@
     <string name="preset_image_category_daily">日常</string>
     <string name="preset_image_category_sport">运动</string>
     <string name="preset_image_category_more">更多</string>
+    <string name="asset_icon_category_junko">纯子系列</string>
     <string name="asset_icon_category_smileys">表情</string>
     <string name="asset_icon_category_people">人物</string>
     <string name="asset_icon_category_animals">动物</string>
