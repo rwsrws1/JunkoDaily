@@ -84,6 +84,7 @@ import com.junko.junkodaily.feature.chart.R
 import com.junko.junkodaily.feature.chart.composeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -585,15 +586,18 @@ fun AnimatedBarChart(
         progress.snapTo(0f)
         lineProgress.snapTo(0f)
 
-        // 先播放柱子升起动画，再播放平均线动画（或使用 launch 并行）
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
-        )
-        lineProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
-        )
+        launch {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+            )
+        }
+        launch {
+            lineProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 600, delayMillis = 400, easing = FastOutSlowInEasing)
+            )
+        }
     }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
