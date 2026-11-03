@@ -104,6 +104,7 @@ import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.property.AssetIcons
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toArgbLong
@@ -287,12 +288,14 @@ fun CardPickerDialog(
         initialPage = initialImagePage,
         pageCount = { PresetImage.allImages.size }
     )
-    val currentPresetImage = if (isSelectImage) {
-        PresetImage.allImages[pagerState.currentPage]
-    } else {
-        PresetImage.fromResName(selectImage)
+    val usingAssetIcon = !isSelectImage && AssetIcons.isAsset(selectImage)
+    val currentPresetImage = when {
+        isSelectImage -> PresetImage.allImages[pagerState.currentPage]
+        usingAssetIcon -> null
+        else -> PresetImage.fromResName(selectImage)
     }
-    val defaultCardName = stringResource(currentPresetImage.nameResId)
+    val presetDefaultName = currentPresetImage?.let { stringResource(it.nameResId) }
+    val defaultCardName = presetDefaultName.orEmpty()
     var textFieldValue by rememberSaveable(editingCard?.cardId, stateSaver = TextFieldValue.Saver) {
         val initialText = editingCard?.cardText?.ifBlank { defaultCardName } ?: defaultCardName
         mutableStateOf(
@@ -311,11 +314,12 @@ fun CardPickerDialog(
     }
     val handler = LocalHandler.current
 
-    LaunchedEffect(defaultCardName) {
+    LaunchedEffect(presetDefaultName) {
+        val name = presetDefaultName ?: return@LaunchedEffect
         if (!isCustomText) {
             textFieldValue = TextFieldValue(
-                text = defaultCardName,
-                selection = TextRange(defaultCardName.length)
+                text = name,
+                selection = TextRange(name.length)
             )
         }
     }
@@ -753,6 +757,7 @@ fun CardPickerDialog(
                         } else {
                             Modifier.fillMaxSize()
                         },
+                        selectedImage = selectImage,
                         onImageSelect = {
                             clearNameFieldFocus()
                             selectImage = it

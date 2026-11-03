@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
+import com.junko.junkodaily.core.designsystem.R as DesignR
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetImageCategory
 import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
@@ -55,6 +56,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ImagePickPage(
     modifier: Modifier = Modifier,
+    selectedImage: String = PresetImage.defaultImage.resName,
     onImageSelect: (String) -> Unit = {},
     pagerState: PagerState
 ) {
@@ -68,7 +70,8 @@ fun ImagePickPage(
         snapAnimationSpec = tween(durationMillis = 200) // 使用线性/缓动时间控制对齐时长
     )
 
-    var selectImage by remember { mutableStateOf("brush") }
+    var selectImage by remember { mutableStateOf(selectedImage) }
+    var showAssetPicker by remember { mutableStateOf(false) }
     val images = PresetImage.allImages
 
     Column(modifier = modifier) {
@@ -149,7 +152,20 @@ fun ImagePickPage(
         }
         ImageCategoryOptions(
             pagerState = pagerState,
-            images = images
+            images = images,
+            moreSelected = showAssetPicker,
+            onMoreClick = { showAssetPicker = true }
+        )
+    }
+    if (showAssetPicker) {
+        AssetIconPickerSheet(
+            initialStorageKey = selectedImage,
+            onDismiss = { showAssetPicker = false },
+            onConfirm = { storageKey ->
+                showAssetPicker = false
+                selectImage = storageKey
+                onImageSelect(storageKey)
+            }
         )
     }
 }
@@ -157,7 +173,9 @@ fun ImagePickPage(
 @Composable
 private fun ImageCategoryOptions(
     pagerState: PagerState,
-    images: List<PresetImage>
+    images: List<PresetImage>,
+    moreSelected: Boolean,
+    onMoreClick: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val focusedPage = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
@@ -194,6 +212,20 @@ private fun ImageCategoryOptions(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
             )
         }
+        val moreColor by animateColorAsState(
+            targetValue = if (moreSelected) activeColor else inactiveColor,
+            label = "imageMoreColor"
+        )
+        Text(
+            text = stringResource(DesignR.string.preset_image_category_more),
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onMoreClick)
+                .padding(horizontal = 2.dp, vertical = 4.dp),
+            color = moreColor,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (moreSelected) FontWeight.Bold else FontWeight.Normal
+        )
     }
 }
 

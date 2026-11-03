@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -41,6 +42,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import com.junko.junkodaily.core.designsystem.property.AssetIconImage
+import com.junko.junkodaily.core.designsystem.property.AssetIcons
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
 import kotlinx.coroutines.launch
@@ -113,8 +116,7 @@ fun ImageAreaCard(
     }
 
     val contentFill = 0.9f
-    val imageResId = remember(selectImage) { PresetImage.fromResName(selectImage).resId }
-    val imagePainter = rememberPresetImagePainter(imageResId)
+    val assetPath = remember(selectImage) { AssetIcons.assetPath(selectImage) }
 
 // 主卡片容器
     Box(
@@ -161,49 +163,76 @@ fun ImageAreaCard(
                 )
         )
 
-        // 2. 限制层：底部与两侧被动态 Shape 严格裁剪的图片部分
-        Image(
-            painter = imagePainter,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize(contentFill)
-                .align(Alignment.Center)
-                .graphicsLayer {
-                    // 使用图形图层和混合模式，将裁剪范围严格限制在底部及两侧
-                    clip = true
-                    shape = morphClipShape
-                }
-                .drawWithContent {
-                    // 利用 Canvas 裁切：只绘制顶部 0~100% 以外（即中下区域）的内容，避免与顶层重叠
-                    drawContent()
-                }
-                .scale(1f)
-        )
-
-        // 3. 溢出层：顶部不受 Shape 约束、允许透出的图片部分
-        Image(
-            painter = imagePainter,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize(contentFill)
-                .align(Alignment.Center)
-                .drawWithContent {
-                    // 仅绘制顶部超出/上半部分区域，避免底部溢出
-                    clipRect(
-                        left = -size.width,
-                        top = -size.height, // 允许顶部往上无限延伸绘制
-                        right = size.width * 2,
-                        bottom = size.height * 0.47f // 裁剪掉下半部分，交给受控的底层绘制
-                    ) {
-                        this@drawWithContent.drawContent()
-                    }
-                }
-                .scale(1f)
-        )
+        if (assetPath != null) {
+            AssetIconImage(
+                assetPath = assetPath,
+                modifier = Modifier
+                    .fillMaxSize(contentFill * ASSET_ICON_SCALE)
+                    .align(Alignment.Center)
+            )
+        } else {
+            PresetImageLayers(
+                selectImage = selectImage,
+                contentFill = contentFill,
+                morphClipShape = morphClipShape,
+            )
+        }
     }
 }
+
+@Composable
+private fun BoxScope.PresetImageLayers(
+    selectImage: String,
+    contentFill: Float,
+    morphClipShape: Shape,
+) {
+    val imageResId = remember(selectImage) { PresetImage.fromResName(selectImage).resId }
+    val imagePainter = rememberPresetImagePainter(imageResId)
+
+    // 2. 限制层：底部与两侧被动态 Shape 严格裁剪的图片部分
+    Image(
+        painter = imagePainter,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxSize(contentFill)
+            .align(Alignment.Center)
+            .graphicsLayer {
+                // 使用图形图层和混合模式，将裁剪范围严格限制在底部及两侧
+                clip = true
+                shape = morphClipShape
+            }
+            .drawWithContent {
+                // 利用 Canvas 裁切：只绘制顶部 0~100% 以外（即中下区域）的内容，避免与顶层重叠
+                drawContent()
+            }
+            .scale(1f)
+    )
+
+    // 3. 溢出层：顶部不受 Shape 约束、允许透出的图片部分
+    Image(
+        painter = imagePainter,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxSize(contentFill)
+            .align(Alignment.Center)
+            .drawWithContent {
+                // 仅绘制顶部超出/上半部分区域，避免底部溢出
+                clipRect(
+                    left = -size.width,
+                    top = -size.height, // 允许顶部往上无限延伸绘制
+                    right = size.width * 2,
+                    bottom = size.height * 0.47f // 裁剪掉下半部分，交给受控的底层绘制
+                ) {
+                    this@drawWithContent.drawContent()
+                }
+            }
+            .scale(1f)
+    )
+}
+
+private const val ASSET_ICON_SCALE = 0.7f
 
 private fun processPath(
     path: Path,

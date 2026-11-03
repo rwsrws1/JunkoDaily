@@ -104,6 +104,7 @@ enum class PresetImage(
          */
         fun preloadImages(context: Context, resNames: Iterable<String>) {
             for (name in resNames) {
+                if (AssetIcons.isAsset(name)) continue
                 val resId = fromResName(name).resId
                 if (bitmapPainterCache.get(resId) == null) {
                     getOrDecodePainter(context, resId)

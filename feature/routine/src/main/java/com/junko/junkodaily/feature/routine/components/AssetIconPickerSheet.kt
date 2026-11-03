@@ -1,0 +1,386 @@
+package com.junko.junkodaily.feature.routine.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.junko.junkodaily.core.designsystem.R
+import com.junko.junkodaily.core.designsystem.property.AssetIconGroup
+import com.junko.junkodaily.core.designsystem.property.AssetIconImage
+import com.junko.junkodaily.core.designsystem.property.AssetIconSection
+import com.junko.junkodaily.core.designsystem.property.AssetIcons
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AssetIconPickerSheet(
+    initialStorageKey: String?,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val density = LocalDensity.current
+    val windowSize = LocalWindowInfo.current.containerSize
+    val sheetWidth = with(density) { windowSize.width.toDp() }
+    val sheetHeight = with(density) { windowSize.height.toDp() } - 96.dp
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        sheetMaxWidth = sheetWidth,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        AssetIconPickerContent(
+            initialStorageKey = initialStorageKey,
+            onConfirm = onConfirm,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(sheetHeight)
+        )
+    }
+}
+
+@Composable
+private fun AssetIconPickerContent(
+    initialStorageKey: String?,
+    onConfirm: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var sections by remember { mutableStateOf<List<AssetIconSection>?>(null) }
+    LaunchedEffect(Unit) {
+        sections = AssetIcons.sections(context)
+    }
+
+    val loaded = sections
+    if (loaded == null) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val cells = remember(loaded) { buildCells(loaded) }
+    val sectionStarts = remember(cells, loaded) {
+        IntArray(loaded.size) { section ->
+            cells.indexOfFirst { it.sectionIndex == section && it is PickerCell.SectionTitle }
+                .coerceAtLeast(0)
+        }
+    }
+    val gridState = rememberLazyGridState()
+    val tabState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var selectedPath by remember(initialStorageKey) {
+        mutableStateOf(AssetIcons.assetPath(initialStorageKey))
+    }
+    var pinnedSection by remember { mutableIntStateOf(-1) }
+    var pinToken by remember { mutableIntStateOf(0) }
+    var scrollJob by remember { mutableStateOf<Job?>(null) }
+
+    val spySection by remember(cells) {
+        derivedStateOf {
+            if (cells.isEmpty()) {
+                0
+            } else {
+                cells[gridState.firstVisibleItemIndex.coerceIn(0, cells.lastIndex)].sectionIndex
+            }
+        }
+    }
+    val activeSection = if (pinnedSection >= 0) pinnedSection else spySection
+
+    LaunchedEffect(cells, initialStorageKey) {
+        val path = AssetIcons.assetPath(initialStorageKey) ?: return@LaunchedEffect
+        val index = cells.indexOfFirst { it is PickerCell.Icon && it.assetPath == path }
+        if (index >= 0) gridState.scrollToItem(index)
+    }
+    LaunchedEffect(activeSection, loaded.size) {
+        if (loaded.isNotEmpty()) {
+            tabState.animateScrollToItem(activeSection.coerceIn(0, loaded.lastIndex))
+        }
+    }
+
+    val activeColor = MaterialTheme.colorScheme.inverseSurface
+    val inactiveColor = activeColor.copy(alpha = 0.4f)
+
+    Column(modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 8.dp, end = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LazyRow(
+                state = tabState,
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items(loaded.size, key = { loaded[it].id }) { index ->
+                    val selected = index == activeSection
+                    val color by animateColorAsState(
+                        targetValue = if (selected) activeColor else inactiveColor,
+                        label = "assetCategoryColor"
+                    )
+                    Text(
+                        text = loaded[index].title(),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                val start = sectionStarts.getOrElse(index) { return@clickable }
+                                val token = pinToken + 1
+                                pinToken = token
+                                pinnedSection = index
+                                scrollJob?.cancel()
+                                scrollJob = scope.launch {
+                                    try {
+                                        gridState.animateScrollToItem(start)
+                                    } finally {
+                                        if (pinToken == token) pinnedSection = -1
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 2.dp, vertical = 8.dp),
+                        color = color,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+            val confirmEnabled = selectedPath != null
+            Text(
+                text = stringResource(R.string.confirm),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = confirmEnabled) {
+                        val path = selectedPath ?: return@clickable
+                        onConfirm(AssetIcons.storageKey(path))
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                color = if (confirmEnabled) activeColor else inactiveColor,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        if (cells.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.asset_icon_empty),
+                    color = inactiveColor,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        } else {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(64.dp),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = 4.dp,
+                        bottom = maxHeight
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(
+                        items = cells,
+                        key = { it.key },
+                        span = { cell ->
+                            if (cell is PickerCell.Icon) {
+                                GridItemSpan(1)
+                            } else {
+                                GridItemSpan(maxLineSpan)
+                            }
+                        },
+                        contentType = { cell ->
+                            when (cell) {
+                                is PickerCell.Icon -> "icon"
+                                is PickerCell.SectionTitle -> "section"
+                                is PickerCell.GroupTitle -> "group"
+                            }
+                        }
+                    ) { cell ->
+                        when (cell) {
+                            is PickerCell.SectionTitle -> Text(
+                                text = cell.title(),
+                                modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = activeColor
+                            )
+                            is PickerCell.GroupTitle -> Text(
+                                text = cell.title(),
+                                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            is PickerCell.Icon -> {
+                                val selected = cell.assetPath == selectedPath
+                                Box(
+                                    modifier = Modifier
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (selected) activeColor.copy(alpha = 0.12f) else Color.Transparent
+                                        )
+                                        .border(
+                                            width = if (selected) 1.5.dp else 0.dp,
+                                            color = if (selected) activeColor else Color.Transparent,
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
+                                        .clickable { selectedPath = cell.assetPath }
+                                        .padding(6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AssetIconImage(
+                                        assetPath = cell.assetPath,
+                                        contentDescription = iconLabel(cell.assetPath),
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private sealed interface PickerCell {
+    val key: String
+    val sectionIndex: Int
+
+    data class SectionTitle(
+        override val key: String,
+        override val sectionIndex: Int,
+        val titleResId: Int?,
+        val titleFallback: String,
+    ) : PickerCell
+
+    data class GroupTitle(
+        override val key: String,
+        override val sectionIndex: Int,
+        val titleResId: Int?,
+        val titleFallback: String,
+    ) : PickerCell
+
+    data class Icon(
+        override val key: String,
+        override val sectionIndex: Int,
+        val assetPath: String,
+    ) : PickerCell
+}
+
+private fun buildCells(sections: List<AssetIconSection>): List<PickerCell> {
+    return buildList {
+        sections.forEachIndexed { sectionIndex, section ->
+            add(
+                PickerCell.SectionTitle(
+                    key = "section-${section.id}",
+                    sectionIndex = sectionIndex,
+                    titleResId = section.titleResId,
+                    titleFallback = section.titleFallback
+                )
+            )
+            section.groups.forEachIndexed { groupIndex, group ->
+                if (group.hasTitle) {
+                    add(
+                        PickerCell.GroupTitle(
+                            key = "group-${section.id}-$groupIndex",
+                            sectionIndex = sectionIndex,
+                            titleResId = group.titleResId,
+                            titleFallback = group.titleFallback
+                        )
+                    )
+                }
+                group.icons.forEach { path ->
+                    add(
+                        PickerCell.Icon(
+                            key = path,
+                            sectionIndex = sectionIndex,
+                            assetPath = path
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val AssetIconGroup.hasTitle: Boolean
+    get() = titleResId != null || titleFallback.isNotEmpty()
+
+@Composable
+private fun AssetIconSection.title(): String = titled(titleResId, titleFallback)
+
+@Composable
+private fun PickerCell.SectionTitle.title(): String = titled(titleResId, titleFallback)
+
+@Composable
+private fun PickerCell.GroupTitle.title(): String = titled(titleResId, titleFallback)
+
+@Composable
+private fun titled(titleResId: Int?, titleFallback: String): String {
+    return if (titleResId != null) stringResource(titleResId) else titleFallback
+}
+
+private fun iconLabel(assetPath: String): String {
+    return assetPath.substringAfterLast('/')
+        .removeSuffix(".webp")
+        .removeSuffix("_3d_default")
+        .removeSuffix("_3d")
+        .replace('_', ' ')
+}

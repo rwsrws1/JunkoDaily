@@ -50,4 +50,22 @@
     <string name="preset_image_swim">游泳</string>
     <string name="preset_image_category_daily">日常</string>
     <string name="preset_image_category_sport">运动</string>
+    <string name="preset_image_category_more">更多</string>
+    <string name="asset_icon_category_smileys">表情</string>
+    <string name="asset_icon_category_people">人物</string>
+    <string name="asset_icon_category_animals">动物</string>
+    <string name="asset_icon_category_food">食物</string>
+    <string name="asset_icon_category_activities">活动</string>
+    <string name="asset_icon_category_travel">旅行</string>
+    <string name="asset_icon_category_objects">物品</string>
+    <string name="asset_icon_category_symbols">符号</string>
+    <string name="asset_icon_category_flags">旗帜</string>
+    <string name="asset_icon_group_gestures">手势</string>
+    <string name="asset_icon_group_body">身体</string>
+    <string name="asset_icon_group_appearance">形象</string>
+    <string name="asset_icon_group_actions">动作</string>
+    <string name="asset_icon_group_sports">运动</string>
+    <string name="asset_icon_group_jobs">职业</string>
+    <string name="asset_icon_group_fantasy">幻想</string>
+    <string name="asset_icon_empty">没有可用图标</string>
 </resources>

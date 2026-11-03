@@ -8,6 +8,14 @@ android {
     namespace = "com.junko.junkodaily.core.designsystem"
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addStaticSourceDirectory(
+            rootProject.file("assets").absolutePath
+        )
+    }
+}
+
 dependencies {
     implementation(projects.core.common)
     implementation(libs.coil.compose)
