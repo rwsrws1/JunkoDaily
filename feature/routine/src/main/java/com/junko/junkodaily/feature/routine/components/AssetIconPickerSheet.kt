@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -51,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.junko.junkodaily.core.designsystem.R
+import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.property.AssetIconGroup
 import com.junko.junkodaily.core.designsystem.property.AssetIconImage
 import com.junko.junkodaily.core.designsystem.property.AssetIconSection
@@ -153,8 +156,9 @@ private fun AssetIconPickerContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 8.dp, end = 12.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             LazyRow(
                 state = tabState,
@@ -195,19 +199,28 @@ private fun AssetIconPickerContent(
                 }
             }
             val confirmEnabled = selectedPath != null
-            Text(
-                text = stringResource(R.string.confirm),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(enabled = confirmEnabled) {
-                        val path = selectedPath ?: return@clickable
-                        onConfirm(AssetIcons.storageKey(path))
-                    }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                color = if (confirmEnabled) activeColor else inactiveColor,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
+            ButtonPrimary(
+                modifier = Modifier.widthIn(min = 88.dp),
+                isEnabled = confirmEnabled,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = activeColor,
+                    contentColor = MaterialTheme.colorScheme.surface,
+                    disabledContainerColor = activeColor.copy(alpha = 0.12f),
+                    disabledContentColor = inactiveColor
+                ),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                onClick = {
+                    val path = selectedPath ?: return@ButtonPrimary
+                    onConfirm(AssetIcons.storageKey(path))
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.confirm),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         if (cells.isEmpty()) {
@@ -220,15 +233,22 @@ private fun AssetIconPickerContent(
             }
         } else {
             BoxWithConstraints(Modifier.fillMaxSize()) {
+                val gridSpacing = 4.dp
+                val horizontalInset = 24.dp
+                val minCell = 52.dp
+                val available = (maxWidth - horizontalInset).coerceAtLeast(minCell)
+                val columns = ((available + gridSpacing) / (minCell + gridSpacing))
+                    .toInt()
+                    .coerceAtLeast(5)
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(64.dp),
+                    columns = GridCells.Fixed(columns),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 12.dp,
                         end = 12.dp,
                         top = 4.dp,
-                        bottom = maxHeight
+                        bottom = 12.dp
                     ),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)

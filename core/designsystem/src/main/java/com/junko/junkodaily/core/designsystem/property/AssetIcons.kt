@@ -19,7 +19,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * assets/icons 下的图标。卡片图片字段用 [PREFIX] 开头，和预设图的 resName 区分。
- * 人物目录里同一姿势的浅色到深色肤色只保留 default，避免选择器里重复六遍。
+ * 人物不单独成类，子目录（手势、身体等）直接作为分类。
+ * 同一姿势的浅色到深色肤色素材已删除，只保留 default；读取时仍会跳过肤色后缀。
  */
 object AssetIcons {
     const val PREFIX = "asset:"
@@ -55,14 +56,21 @@ object AssetIcons {
         val folders = assets.list(ROOT).orEmpty()
         val folderSet = folders.toSet()
         val knownFolders = Category.entries.map { it.folder }.toSet()
-        val known = Category.entries.mapNotNull { category ->
-            if (category.folder !in folderSet) null
-            else buildSection(
-                assets = assets,
-                folder = category.folder,
-                titleResId = category.titleResId,
-                titleFallback = ""
-            )
+        val known = Category.entries.flatMap { category ->
+            if (category.folder !in folderSet) {
+                emptyList()
+            } else if (category == Category.PEOPLE) {
+                peopleSections(assets)
+            } else {
+                listOfNotNull(
+                    buildSection(
+                        assets = assets,
+                        folder = category.folder,
+                        titleResId = category.titleResId,
+                        titleFallback = ""
+                    )
+                )
+            }
         }
         val extras = folders
             .filter { it !in knownFolders && !it.endsWith(".webp") }
@@ -76,6 +84,29 @@ object AssetIcons {
                 )
             }
         return known + extras
+    }
+
+    /** 人物子目录提升为顶层分类，不再包一层「人物」。 */
+    private fun peopleSections(assets: AssetManager): List<AssetIconSection> {
+        val parent = Category.PEOPLE.folder
+        val path = "$ROOT/$parent"
+        return orderSubdirs(parent, childDirectories(assets, path)).mapNotNull { sub ->
+            val icons = webpIn(assets, "$path/$sub")
+            if (icons.isEmpty()) return@mapNotNull null
+            val (titleResId, titleFallback) = groupTitle(parent, sub)
+            AssetIconSection(
+                id = "$parent/$sub",
+                titleResId = titleResId,
+                titleFallback = titleFallback,
+                groups = listOf(
+                    AssetIconGroup(
+                        titleResId = null,
+                        titleFallback = "",
+                        icons = icons
+                    )
+                )
+            )
+        }
     }
 
     private fun buildSection(
