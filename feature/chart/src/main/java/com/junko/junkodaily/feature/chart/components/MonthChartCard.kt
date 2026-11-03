@@ -173,7 +173,7 @@ fun MonthChartCard(
                             boundsTransform = boundsTransform,
                             clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
                         ),
-                    alpha = 0.2f
+                    alpha = 0f
                 )
             }
         }

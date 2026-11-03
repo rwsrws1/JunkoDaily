@@ -60,6 +60,7 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -69,6 +70,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
@@ -176,44 +178,29 @@ fun DetailedChartCard(
             ) {
                 Spacer(Modifier.size(8.dp))
                 Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Spacer(Modifier.size(16.dp))
-                    Box(
-                        Modifier
-                            .size(15.dp)
-                            .clip(cardShape.toShape())
-                            .background(cardColor)
-                    )
-                    Spacer(Modifier.size(8.dp))
                     Text(
-                        text = "${completedMonthDays.sum().toInt()}",
+                        text = stringResource(
+                            R.string.chart_year_total_days,
+                            completedMonthDays.sum().toInt()
+                        ),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
                     )
-                    Spacer(Modifier.size(16.dp))
-                    Canvas(
-                        modifier = Modifier
-                            .width(15.dp)
-                            .height(15.dp)
-                    ) {
-                        val strokeWidth = 1.5.dp.toPx()
-                        val dashPathEffect = PathEffect.dashPathEffect(
-                            intervals = floatArrayOf(5.dp.toPx(), 5.dp.toPx()),
-                            phase = 0f
-                        )
-                        drawLine(
-                            color = cardColor.copy(alpha = 0.7f),
-                            start = Offset(0f, size.height / 2f),
-                            end = Offset(size.width, size.height / 2f),
-                            strokeWidth = strokeWidth,
-                            pathEffect = dashPathEffect
-                        )
-                    }
-                    Spacer(Modifier.size(8.dp))
                     Text(
-                        text = String.format(Locale.US, "%.1f", averageValue),
+                        text = stringResource(
+                            R.string.chart_monthly_average,
+                            String.format(Locale.US, "%.1f", averageValue)
+                        ),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
                     )
                 }
                 Spacer(Modifier.size(8.dp))
@@ -586,6 +573,7 @@ fun AnimatedBarChart(
     val textMeasurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall.copy(color = OnSurface)
     val textStyleBottom = MaterialTheme.typography.bodyMedium.copy(color = OnSurface)
+    val monthLabels = stringArrayResource(R.array.chart_month_labels)
 
     // 柱子升起的动画
     val progress = remember { Animatable(0f) }
@@ -613,7 +601,28 @@ fun AnimatedBarChart(
         val barCount = data.size
         val spacing = 4.dp.toPx()
         val topPadding = 20.dp.toPx()
-        val bottomPadding = 20.dp.toPx()
+        val monthStyle = if (barCount > 0 && monthLabels.isNotEmpty()) {
+            val maxLabelWidth = (size.width / barCount - 2.dp.toPx()).coerceAtLeast(1f)
+            val widest = monthLabels.maxOf { label ->
+                textMeasurer.measure(label, textStyleBottom).size.width
+            }
+            if (widest > maxLabelWidth) {
+                val scale = maxLabelWidth / widest
+                textStyleBottom.copy(
+                    fontSize = (textStyleBottom.fontSize.value * scale).sp,
+                    lineHeight = (textStyleBottom.lineHeight.value * scale).sp
+                )
+            } else {
+                textStyleBottom
+            }
+        } else {
+            textStyleBottom
+        }
+        val monthLabelHeight = textMeasurer.measure(
+            monthLabels.firstOrNull() ?: "1",
+            monthStyle
+        ).size.height.toFloat()
+        val bottomPadding = maxOf(monthLabelHeight + 6.dp.toPx(), 20.dp.toPx())
         val chartHeight = size.height - topPadding - bottomPadding
         val totalSpacing = spacing * (barCount - 1)
         val barWidth = if (barCount > 0) (size.width - totalSpacing) / barCount else 0f
@@ -648,15 +657,15 @@ fun AnimatedBarChart(
                 )
             }
 
-            // 绘制底部 Index 文本
-            val indexText = (index + 1).toString()
-            val indexLayoutResult = textMeasurer.measure(indexText, textStyleBottom)
+            // 绘制底部月份文本
+            val indexText = monthLabels.getOrElse(index) { (index + 1).toString() }
+            val indexLayoutResult = textMeasurer.measure(indexText, monthStyle)
             val indexX = xOffset + (barWidth - indexLayoutResult.size.width) / 2
             val indexY = barBottomY + 4.dp.toPx()
             drawText(
                 textMeasurer = textMeasurer,
                 text = indexText,
-                style = textStyleBottom,
+                style = monthStyle,
                 topLeft = Offset(indexX, indexY)
             )
         }

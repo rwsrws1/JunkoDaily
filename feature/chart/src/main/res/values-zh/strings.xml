@@ -6,6 +6,22 @@
     <string name="last_checkin_yesterday">最近打卡时间 昨天</string>
     <string name="last_checkin_date_days_ago">最近打卡时间 %1$d月%2$d日，距离今天%3$d天</string>
     <string name="chart_average_format">平均: %1$.1f</string>
+    <string name="chart_year_total_days">今年总天数：%1$d</string>
+    <string name="chart_monthly_average">月平均：%1$s</string>
+    <string-array name="chart_month_labels">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
     <string-array name="weekday_headers">
         <item>日</item>
         <item>一</item>
