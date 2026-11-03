@@ -101,6 +101,7 @@ import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
 import com.junko.junkodaily.feature.routine.composeColor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -166,29 +167,26 @@ fun CardBackNoteOverlay(
         wasImeVisible = isImeVisible
     }
 
-    val sinkProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
     val flipProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
     val expandProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
 
     LaunchedEffect(activeCard.cardId, recordDate) {
-        sinkProgress.snapTo(0f)
         flipProgress.snapTo(0f)
         expandProgress.snapTo(0f)
-        // 1. 卡片先略微下沉
-        sinkProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing)
-        )
-        // 2. 翻转到背面
-        flipProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing)
-        )
-        // 3. 放大到屏幕中间像一个弹窗那样
-        expandProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
-        )
+        coroutineScope {
+            launch {
+                flipProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
+                )
+            }
+            launch {
+                expandProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
+                )
+            }
+        }
     }
 
     val triggerClose: (saveBeforeClose: Boolean) -> Unit = { saveBeforeClose ->
@@ -209,18 +207,20 @@ fun CardBackNoteOverlay(
                 )
             }
             scope.launch {
-                expandProgress.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
-                )
-                flipProgress.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
-                )
-                sinkProgress.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
-                )
+                coroutineScope {
+                    launch {
+                        expandProgress.animateTo(
+                            targetValue = 0f,
+                            animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
+                        )
+                    }
+                    launch {
+                        flipProgress.animateTo(
+                            targetValue = 0f,
+                            animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
+                        )
+                    }
+                }
                 onDismiss()
             }
         }
@@ -292,14 +292,11 @@ fun CardBackNoteOverlay(
     val targetTopPx = (containerHeightPx - targetHeightPx) / 2f
 
     val expand = expandProgress.value
-    val sink = sinkProgress.value * (1f - expand)
-    val sinkScale = lerp(1f, 0.90f, sink)
-    val sinkOffsetYPx = with(density) { 6.dp.toPx() } * sink
 
     val currentWidthPx = lerp(startWidthPx, targetWidthPx, expand)
     val currentHeightPx = lerp(startHeightPx, targetHeightPx, expand)
     val currentLeftPx = lerp(startLeftPx, targetLeftPx, expand)
-    val currentTopPx = lerp(startTopPx, targetTopPx, expand) + sinkOffsetYPx
+    val currentTopPx = lerp(startTopPx, targetTopPx, expand)
 
     val currentWidthDp = with(density) { currentWidthPx.toDp() }
     val currentHeightDp = with(density) { currentHeightPx.toDp() }
@@ -349,8 +346,6 @@ fun CardBackNoteOverlay(
                 }
                 .size(width = currentWidthDp, height = currentHeightDp)
                 .graphicsLayer {
-                    scaleX = sinkScale
-                    scaleY = sinkScale
                     rotationY = rotationYDeg
                     cameraDistance = 16f * this.density
                 }
