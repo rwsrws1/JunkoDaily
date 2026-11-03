@@ -50,11 +50,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -183,6 +183,7 @@ fun CalendarDayDetailPage(
                         cardId = card.id,
                         recordDate = selectedDate,
                         timeText = timeText,
+                        cardName = card.cardText,
                         noteText = log.noteText,
                         noteImageBitmap = noteImageBitmap,
                         iconShape = iconShape,
@@ -203,6 +204,7 @@ private fun CalendarDayTimelineRow(
     cardId: Long,
     recordDate: LocalDate,
     timeText: String,
+    cardName: String,
     noteText: String,
     noteImageBitmap: ImageBitmap?,
     iconShape: Shape,
@@ -213,7 +215,6 @@ private fun CalendarDayTimelineRow(
 ) {
     val density = LocalDensity.current
     val lineColor = cardColor.copy(alpha = 0.6f)
-    val hasNoteOrImage = noteText.isNotBlank() || noteImageBitmap != null
     var iconCenterY by remember { mutableFloatStateOf(0f) }
     var remainingWidthPx by remember { mutableIntStateOf(0) }
     val remainingWidthDp = with(density) { remainingWidthPx.toDp() }
@@ -267,10 +268,7 @@ private fun CalendarDayTimelineRow(
                 modifier = Modifier
                     .onGloballyPositioned {
                         iconCenterY = with(density) { 8.dp.toPx() } + it.size.height / 2f
-                    }
-                    .then(
-                        if (noteText.isNotBlank()) Modifier.alignBy(FirstBaseline) else Modifier
-                    ),
+                    },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -298,37 +296,38 @@ private fun CalendarDayTimelineRow(
                 }
             }
 
-            if (hasNoteOrImage) {
-                Spacer(Modifier.width(10.dp))
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .onSizeChanged { remainingWidthPx = it.width }
-                        .then(
-                            if (noteText.isNotBlank()) Modifier.alignBy(FirstBaseline) else Modifier
-                        ),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    if (noteText.isNotBlank()) {
-                        Text(
-                            text = noteText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = OnSurface
-                            )
+            Spacer(Modifier.width(10.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .onSizeChanged { remainingWidthPx = it.width },
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(
+                    text = cardName,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = OnSurface,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+                if (noteText.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = noteText,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = OnSurface
                         )
-                        if (noteImageBitmap != null) {
-                            Spacer(Modifier.height(6.dp))
-                        }
-                    }
-                    noteImageBitmap?.let { bitmap ->
-                        ExpandableNoteImage(
-                            cardId = cardId,
-                            recordDate = recordDate,
-                            bitmap = bitmap,
-                            maxAvailableWidth = remainingWidthDp,
-                            isLandscape = isLandscape
-                        )
-                    }
+                    )
+                }
+                noteImageBitmap?.let { bitmap ->
+                    Spacer(Modifier.height(6.dp))
+                    ExpandableNoteImage(
+                        cardId = cardId,
+                        recordDate = recordDate,
+                        bitmap = bitmap,
+                        maxAvailableWidth = remainingWidthDp,
+                        isLandscape = isLandscape
+                    )
                 }
             }
         }
@@ -391,7 +390,12 @@ private fun Preview() {
     val today = LocalDate.now()
     val sampleCards = listOf(
         RoutineCardsAndLogs(
-            card = RoutineCard(id = 1, cardColor = 0xFFE57373, cardShape = PresetShape.HEART.shapeName),
+            card = RoutineCard(
+                id = 1,
+                cardText = "早起",
+                cardColor = 0xFFE57373,
+                cardShape = PresetShape.HEART.shapeName
+            ),
             logs = listOf(
                 RoutineDailyLog(
                     cardId = 1,
@@ -403,7 +407,12 @@ private fun Preview() {
             )
         ),
         RoutineCardsAndLogs(
-            card = RoutineCard(id = 2, cardColor = 0xFF64B5F6, cardShape = PresetShape.SUNNY.shapeName),
+            card = RoutineCard(
+                id = 2,
+                cardText = "喝水",
+                cardColor = 0xFF64B5F6,
+                cardShape = PresetShape.SUNNY.shapeName
+            ),
             logs = listOf(
                 RoutineDailyLog(
                     cardId = 2,
@@ -414,7 +423,12 @@ private fun Preview() {
             )
         ),
         RoutineCardsAndLogs(
-            card = RoutineCard(id = 3, cardColor = 0xFF81C784, cardShape = PresetShape.CLOVER_4_LEAF.shapeName),
+            card = RoutineCard(
+                id = 3,
+                cardText = "阅读",
+                cardColor = 0xFF81C784,
+                cardShape = PresetShape.CLOVER_4_LEAF.shapeName
+            ),
             logs = listOf(
                 RoutineDailyLog(
                     cardId = 3,
