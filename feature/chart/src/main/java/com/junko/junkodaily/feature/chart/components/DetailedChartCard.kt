@@ -91,6 +91,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -165,6 +166,29 @@ fun DetailedChartCard(
     @Composable
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     fun ChartArea() {
+        val totalDays = completedMonthDays.sum().toInt()
+        val averageDays = averageValue.toInt()
+        val summaryProgress = remember { Animatable(0f) }
+        val summaryStyle = MaterialTheme.typography.bodyLarge.copy(
+            color = OnSurface,
+            fontFeatureSettings = "tnum"
+        )
+
+        LaunchedEffect(completedMonthDays) {
+            summaryProgress.snapTo(0f)
+            summaryProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+            )
+        }
+
+        val animatedTotalDays = (totalDays * summaryProgress.value)
+            .roundToInt()
+            .coerceIn(0, totalDays)
+        val animatedAverageDays = (averageDays * summaryProgress.value)
+            .roundToInt()
+            .coerceIn(0, averageDays)
+
         Card(
             modifier = chartModifier
                 .fillMaxWidth(if (adaptiveInfo.isPhoneLandscape()) 0.6f else 0.9f)
@@ -185,24 +209,42 @@ fun DetailedChartCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = stringResource(
-                            R.string.chart_year_total_days,
-                            completedMonthDays.sum().toInt()
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyLarge.copy(color = OnSurface),
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.chart_monthly_average,
-                            averageValue.toInt()
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyLarge.copy(color = OnSurface),
-                    )
+                    Box {
+                        Text(
+                            text = stringResource(R.string.chart_year_total_days, totalDays),
+                            modifier = Modifier.alpha(0f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = summaryStyle,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.chart_year_total_days,
+                                animatedTotalDays
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = summaryStyle,
+                        )
+                    }
+                    Box {
+                        Text(
+                            text = stringResource(R.string.chart_monthly_average, averageDays),
+                            modifier = Modifier.alpha(0f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = summaryStyle,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.chart_monthly_average,
+                                animatedAverageDays
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = summaryStyle,
+                        )
+                    }
                 }
                 Spacer(Modifier.size(8.dp))
                 Box(
@@ -572,7 +614,10 @@ fun AnimatedBarChart(
     currentYear: Int = LocalDate.now().year,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val textStyle = MaterialTheme.typography.labelSmall.copy(color = OnSurface)
+    val textStyle = MaterialTheme.typography.labelSmall.copy(
+        color = OnSurface,
+        fontFeatureSettings = "tnum"
+    )
     val textStyleBottom = MaterialTheme.typography.bodyMedium.copy(color = OnSurface)
     val monthLabels = stringArrayResource(R.array.chart_month_labels)
 
@@ -647,9 +692,12 @@ fun AnimatedBarChart(
                 cornerRadius = CornerRadius(4.dp.toPx())
             )
 
-            // 绘制顶部 Value 文本
+            // 绘制顶部 Value 文本，数值随柱子从 0 增到目标值
             if (value > 0) {
-                val valueText = value.toInt().toString()
+                val shownValue = (value * progress.value)
+                    .roundToInt()
+                    .coerceIn(0, value.toInt())
+                val valueText = shownValue.toString()
                 val valueLayoutResult = textMeasurer.measure(valueText, textStyle)
                 val valueX = xOffset + (barWidth - valueLayoutResult.size.width) / 2
                 val valueY = barTopY - valueLayoutResult.size.height - 2.dp.toPx()
