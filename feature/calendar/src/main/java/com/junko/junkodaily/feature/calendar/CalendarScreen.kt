@@ -45,7 +45,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -105,6 +104,7 @@ import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
+import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
@@ -366,11 +366,7 @@ fun CalendarScreen(
                         AppBarTitle()
                     },
                     actions = {
-                        IconButton(
-                            onClick = naviToSettingScreen
-                        ) {
-                            Icon(painterResource(AppIcons.settings), null)
-                        }
+                        SettingsIconButton(onClick = naviToSettingScreen)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Container
