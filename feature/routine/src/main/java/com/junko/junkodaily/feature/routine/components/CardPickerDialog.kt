@@ -147,6 +147,8 @@ fun FullscreenCustomOverlay(
     onNameSelected: (String) -> Unit = {},
     eventDate: LocalDate = LocalDate.now(),
     showSingleEventOption: Boolean = false,
+    initialSingleEvent: Boolean = false,
+    onSingleEventSelected: (Boolean) -> Unit = {},
 ) {
     var pickerSessionId by rememberSaveable { mutableIntStateOf(0) }
     var wasShowing by rememberSaveable { mutableStateOf(false) }
@@ -224,6 +226,8 @@ fun FullscreenCustomOverlay(
                     onNameSelected = onNameSelected,
                     eventDate = eventDate,
                     showSingleEventOption = showSingleEventOption,
+                    initialSingleEvent = initialSingleEvent,
+                    onSingleEventSelected = onSingleEventSelected,
                     onDismiss = onDismiss
                 )
             }
@@ -244,6 +248,8 @@ fun CardPickerDialog(
     onNameSelected: (String) -> Unit = {},
     eventDate: LocalDate = LocalDate.now(),
     showSingleEventOption: Boolean = false,
+    initialSingleEvent: Boolean = false,
+    onSingleEventSelected: (Boolean) -> Unit = {},
     onDismiss: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -270,7 +276,7 @@ fun CardPickerDialog(
     var isSubmitting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val singleEventAvailable = showSingleEventOption && editingCard == null && !showGuide
-    var isSingleEvent by rememberSaveable { mutableStateOf(false) }
+    var isSingleEvent by rememberSaveable { mutableStateOf(initialSingleEvent) }
     var isNoteMode by rememberSaveable { mutableStateOf(false) }
     val flipProgress = remember { Animatable(if (isNoteMode) 1f else 0f) }
     var flipJob by remember { mutableStateOf<Job?>(null) }
@@ -596,6 +602,7 @@ fun CardPickerDialog(
                                 onCheckedChange = {
                                     clearNameFieldFocus()
                                     isSingleEvent = it
+                                    onSingleEventSelected(it)
                                 }
                             )
                         }
@@ -1167,6 +1174,7 @@ private fun SingleEventToggle(
             color = MaterialTheme.colorScheme.surface,
             maxLines = 1
         )
+        Spacer(Modifier.width(4.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,

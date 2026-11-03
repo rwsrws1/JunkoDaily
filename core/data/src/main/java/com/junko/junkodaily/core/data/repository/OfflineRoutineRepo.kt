@@ -285,6 +285,10 @@ class OfflineRoutineRepo @Inject constructor(
         userUsageDataSource.setLastSelectedCardName(value)
     }
 
+    override suspend fun setLastSelectedSingleEvent(value: Boolean) {
+        userUsageDataSource.setLastSelectedSingleEvent(value)
+    }
+
     override suspend fun setSingleEventOptionEnabled(value: Boolean) {
         userUsageDataSource.setSingleEventOptionEnabled(value)
     }

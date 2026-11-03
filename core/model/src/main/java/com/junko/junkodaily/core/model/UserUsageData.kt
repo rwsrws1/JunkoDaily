@@ -16,6 +16,7 @@ data class UserUsageData(
     val hasClickedCalendarButton: Boolean = false,
     val lastSelectedCardImage: String = "",
     val lastSelectedCardName: String = "",
+    val lastSelectedSingleEvent: Boolean = false,
     val singleEventOptionEnabled: Boolean = false,
 ) {
     val onboardingStep: OnboardingStep

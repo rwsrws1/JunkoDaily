@@ -30,4 +30,6 @@ object AppIcons {
     val settings = R.drawable.settings_24px
 
     val add = R.drawable.add_24px
+
+    val addNotes = R.drawable.add_notes
 }

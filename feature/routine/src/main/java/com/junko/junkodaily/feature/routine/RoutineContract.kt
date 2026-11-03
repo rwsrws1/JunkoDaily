@@ -57,5 +57,6 @@ class RoutineContract {
         data object DismissLongPressCardHint : Intent
         data class RememberCardImage(val cardImage: String) : Intent
         data class RememberCardName(val cardName: String) : Intent
+        data class RememberSingleEvent(val enabled: Boolean) : Intent
     }
 }
