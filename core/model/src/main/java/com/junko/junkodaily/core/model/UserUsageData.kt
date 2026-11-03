@@ -14,6 +14,8 @@ data class UserUsageData(
     val hasLongPressedCard: Boolean = false,
     val hasDismissedCardMenu: Boolean = false,
     val hasClickedCalendarButton: Boolean = false,
+    val lastSelectedCardImage: String = "",
+    val lastSelectedCardName: String = "",
 ) {
     val onboardingStep: OnboardingStep
         get() {

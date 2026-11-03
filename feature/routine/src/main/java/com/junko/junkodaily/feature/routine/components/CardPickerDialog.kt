@@ -122,7 +122,11 @@ fun FullscreenCustomOverlay(
     isShowCardPicker: Boolean,
     editingCard: RoutineCardWithLog? = null,
     showGuide: Boolean = false,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    defaultImageKey: String = PresetImage.defaultImage.resName,
+    initialCardName: String = "",
+    onImageSelected: (String) -> Unit = {},
+    onNameSelected: (String) -> Unit = {},
 ) {
     var pickerSessionId by rememberSaveable { mutableIntStateOf(0) }
     var wasShowing by rememberSaveable { mutableStateOf(false) }
@@ -194,6 +198,10 @@ fun FullscreenCustomOverlay(
                 CardPickerDialog(
                     editingCard = activeEditingCard,
                     showGuide = activeShowGuide,
+                    defaultImageKey = defaultImageKey,
+                    initialCardName = initialCardName,
+                    onImageSelected = onImageSelected,
+                    onNameSelected = onNameSelected,
                     onDismiss = onDismiss
                 )
             }
@@ -208,6 +216,10 @@ fun CardPickerDialog(
     modifier: Modifier = Modifier,
     editingCard: RoutineCardWithLog? = null,
     showGuide: Boolean = false,
+    defaultImageKey: String = PresetImage.defaultImage.resName,
+    initialCardName: String = "",
+    onImageSelected: (String) -> Unit = {},
+    onNameSelected: (String) -> Unit = {},
     onDismiss: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -279,17 +291,23 @@ fun CardPickerDialog(
 
     var showIconPicker by rememberSaveable(editingCard?.cardId) { mutableStateOf(false) }
     var selectImage by rememberSaveable(editingCard?.cardId) {
-        mutableStateOf(editingCard?.cardImage ?: PresetImage.defaultImage.resName)
+        mutableStateOf(
+            editingCard?.cardImage?.takeIf { it.isNotBlank() } ?: defaultImageKey
+        )
     }
     val currentPresetImage = if (AssetIcons.isAsset(selectImage)) {
         null
     } else {
         PresetImage.fromResName(selectImage)
     }
-    val presetDefaultName = currentPresetImage?.let { stringResource(it.nameResId) }
-    val defaultCardName = presetDefaultName.orEmpty()
+    val presetDefaultName = currentPresetImage?.let { stringResource(it.nameResId) }.orEmpty()
+    var junkoNameApplyToken by remember { mutableIntStateOf(0) }
     var textFieldValue by rememberSaveable(editingCard?.cardId, stateSaver = TextFieldValue.Saver) {
-        val initialText = editingCard?.cardText?.ifBlank { defaultCardName } ?: defaultCardName
+        val initialText = when {
+            editingCard != null -> editingCard.cardText.ifBlank { presetDefaultName }
+            initialCardName.isNotBlank() -> initialCardName
+            else -> presetDefaultName
+        }
         mutableStateOf(
             TextFieldValue(
                 text = initialText,
@@ -297,18 +315,23 @@ fun CardPickerDialog(
             )
         )
     }
-    var isCustomText by rememberSaveable(editingCard?.cardId) {
+    var nameEditedByUser by rememberSaveable(editingCard?.cardId) {
+        val initialText = textFieldValue.text
         mutableStateOf(
             editingCard != null &&
-                editingCard.cardText.isNotBlank() &&
-                editingCard.cardText != defaultCardName
+                initialText.isNotBlank() &&
+                initialText != presetDefaultName
         )
     }
     val handler = LocalHandler.current
 
-    LaunchedEffect(presetDefaultName) {
-        if (isCustomText) return@LaunchedEffect
-        val name = presetDefaultName.orEmpty()
+    LaunchedEffect(junkoNameApplyToken) {
+        if (junkoNameApplyToken == 0) return@LaunchedEffect
+        if (AssetIcons.isAsset(selectImage)) return@LaunchedEffect
+        if (nameEditedByUser && textFieldValue.text.isNotBlank()) return@LaunchedEffect
+        val name = presetDefaultName
+        if (name.isBlank()) return@LaunchedEffect
+        nameEditedByUser = false
         textFieldValue = TextFieldValue(
             text = name,
             selection = TextRange(name.length)
@@ -547,6 +570,10 @@ fun CardPickerDialog(
                                 return@ButtonPrimary
                             }
                             isSubmitting = true
+                            if (editingCard == null) {
+                                onImageSelected(selectImage)
+                                onNameSelected(finalCardText)
+                            }
                             val needWaitKeyboardHide = isImeVisible || isTextFieldFocused
                             focusManager.clearFocus(force = true)
                             keyboardController?.hide()
@@ -609,7 +636,7 @@ fun CardPickerDialog(
                 value = textFieldValue,
                 onValueChange = {
                     textFieldValue = it
-                    isCustomText = it.text.isNotBlank() && it.text != defaultCardName
+                    nameEditedByUser = it.text.isNotBlank() && it.text != presetDefaultName
                     if (showGuide && guideStep == 6) {
                         guideStep = 7
                     }
@@ -863,6 +890,8 @@ fun CardPickerDialog(
             onConfirm = { storageKey ->
                 showIconPicker = false
                 selectImage = storageKey
+                onImageSelected(storageKey)
+                junkoNameApplyToken++
                 if (showGuide && guideStep <= 2) {
                     guideStep = 3
                 }

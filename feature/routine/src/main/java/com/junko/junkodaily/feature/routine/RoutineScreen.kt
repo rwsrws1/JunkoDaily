@@ -193,6 +193,32 @@ fun RoutineScreen(
     val context = LocalContext.current
     val adaptiveInfo = currentWindowAdaptiveInfo()
     var isShowCardPicker by rememberSaveable { mutableStateOf(false) }
+    var lastSelectedImage by rememberSaveable {
+        mutableStateOf(PresetImage.defaultImage.resName)
+    }
+    var hasPickedImage by rememberSaveable { mutableStateOf(false) }
+    var lastSelectedName by rememberSaveable { mutableStateOf("") }
+    var hasPickedName by rememberSaveable { mutableStateOf(false) }
+    val newestCard = remember(uiState.cardWithLogsMap) {
+        uiState.cardWithLogsMap.values
+            .asSequence()
+            .flatten()
+            .maxByOrNull { it.cardId }
+    }
+    LaunchedEffect(uiState.usageData.lastSelectedCardImage, newestCard?.cardImage) {
+        if (hasPickedImage) return@LaunchedEffect
+        val stored = uiState.usageData.lastSelectedCardImage.ifBlank { newestCard?.cardImage.orEmpty() }
+        if (stored.isNotBlank()) {
+            lastSelectedImage = stored
+        }
+    }
+    LaunchedEffect(uiState.usageData.lastSelectedCardName, newestCard?.cardText) {
+        if (hasPickedName) return@LaunchedEffect
+        val stored = uiState.usageData.lastSelectedCardName.ifBlank { newestCard?.cardText.orEmpty() }
+        if (stored.isNotBlank()) {
+            lastSelectedName = stored
+        }
+    }
     var editingCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
@@ -753,6 +779,18 @@ fun RoutineScreen(
                     onDismiss = {
                         isShowCardPicker = false
                         editingCard = null
+                    },
+                    defaultImageKey = lastSelectedImage,
+                    initialCardName = lastSelectedName,
+                    onImageSelected = { image ->
+                        hasPickedImage = true
+                        lastSelectedImage = image
+                        handler(RoutineContract.Intent.RememberCardImage(image))
+                    },
+                    onNameSelected = { name ->
+                        hasPickedName = true
+                        lastSelectedName = name
+                        handler(RoutineContract.Intent.RememberCardName(name))
                     }
                 )
 

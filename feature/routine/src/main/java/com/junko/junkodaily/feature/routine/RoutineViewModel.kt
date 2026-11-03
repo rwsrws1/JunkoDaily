@@ -144,6 +144,14 @@ class RoutineViewModel @Inject constructor(
             RoutineContract.Intent.DismissLongPressCardHint -> {
                 viewModelScope.launch { repo.setHasLongPressedCard(true) }
             }
+
+            is RoutineContract.Intent.RememberCardImage -> {
+                viewModelScope.launch { repo.setLastSelectedCardImage(intent.cardImage) }
+            }
+
+            is RoutineContract.Intent.RememberCardName -> {
+                viewModelScope.launch { repo.setLastSelectedCardName(intent.cardName) }
+            }
         }
     }
 }

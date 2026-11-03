@@ -45,5 +45,7 @@ class RoutineContract {
         data object DismissDateHeaderHint : Intent
         data object DismissSwipeDateHint : Intent
         data object DismissLongPressCardHint : Intent
+        data class RememberCardImage(val cardImage: String) : Intent
+        data class RememberCardName(val cardName: String) : Intent
     }
 }
