@@ -273,30 +273,32 @@ private fun CalendarDayTimelineRow(
             ) {
                 Box(
                     Modifier
-                        .size(15.dp)
+                        .size(16.dp)
                         .clip(iconShape)
                         .background(cardColor)
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = "00:00",
                         modifier = Modifier.alpha(0f),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFeatureSettings = "tnum"
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.SemiBold
                         )
                     )
                     Text(
                         text = timeText,
-                        style = MaterialTheme.typography.bodyMedium.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             color = OnSurface,
-                            fontFeatureSettings = "tnum"
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.SemiBold
                         )
                     )
                 }
             }
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
