@@ -191,7 +191,7 @@ fun DetailedChartCard(
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
+                        style = MaterialTheme.typography.bodyLarge.copy(color = OnSurface),
                     )
                     Text(
                         text = stringResource(
@@ -200,7 +200,7 @@ fun DetailedChartCard(
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
+                        style = MaterialTheme.typography.bodyLarge.copy(color = OnSurface),
                     )
                 }
                 Spacer(Modifier.size(8.dp))

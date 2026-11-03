@@ -198,6 +198,8 @@ fun CalendarDayDetailPage(
     }
 }
 
+private val TimelineIconSize = 18.dp
+
 @Composable
 private fun CalendarDayTimelineRow(
     index: Int,
@@ -237,7 +239,7 @@ private fun CalendarDayTimelineRow(
             }
             .drawBehind {
                 val progress = appearProgress.value
-                val lineX = 15.dp.toPx() / 2f
+                val lineX = TimelineIconSize.toPx() / 2f
                 val centerY = if (iconCenterY > 0f) iconCenterY else size.height / 2f
                 val strokeWidth = 2.dp.toPx()
                 if (!isFirst) {
@@ -257,7 +259,7 @@ private fun CalendarDayTimelineRow(
                     )
                 }
             }
-            .padding(vertical = 8.dp),
+            .padding(vertical = 12.dp),
         contentAlignment = Alignment.TopStart
     ) {
         Row(
@@ -273,22 +275,22 @@ private fun CalendarDayTimelineRow(
             ) {
                 Box(
                     Modifier
-                        .size(15.dp)
+                        .size(TimelineIconSize)
                         .clip(iconShape)
                         .background(cardColor)
                 )
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(16.dp))
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = "00:00",
                         modifier = Modifier.alpha(0f),
-                        style = MaterialTheme.typography.bodyMedium.copy(
+                        style = MaterialTheme.typography.bodyLarge.copy(
                             fontFeatureSettings = "tnum",
                         )
                     )
                     Text(
                         text = timeText,
-                        style = MaterialTheme.typography.bodyMedium.copy(
+                        style = MaterialTheme.typography.bodyLarge.copy(
                             color = OnSurface,
                             fontFeatureSettings = "tnum",
                         )
@@ -296,7 +298,7 @@ private fun CalendarDayTimelineRow(
                 }
             }
 
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -305,12 +307,12 @@ private fun CalendarDayTimelineRow(
             ) {
                 Text(
                     text = cardName,
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    style = MaterialTheme.typography.bodyLarge.copy(
                         color = OnSurface,
                     )
                 )
                 if (noteText.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         text = noteText,
                         style = MaterialTheme.typography.bodyMedium.copy(

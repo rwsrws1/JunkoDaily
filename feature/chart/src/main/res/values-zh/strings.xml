@@ -2,12 +2,8 @@
     <string name="delete_card">删除卡片</string>
     <string name="no_checkin_record">还没有打卡记录</string>
     <string name="checkin_month_day_format">%1$02d-%2$02d</string>
-    <string name="last_checkin_today">最近打卡时间 今天</string>
-    <string name="last_checkin_yesterday">最近打卡时间 昨天</string>
-    <string name="last_checkin_date_days_ago">最近打卡时间 %1$d月%2$d日，距离今天%3$d天</string>
-    <string name="chart_average_format">平均: %1$.1f</string>
-    <string name="chart_year_total_days">今年总天数：%1$d</string>
-    <string name="chart_monthly_average">月平均：%1$s</string>
+    <string name="chart_year_total_days">总天数: %1$d</string>
+    <string name="chart_monthly_average">月平均: %1$s</string>
     <string-array name="chart_month_labels">
         <item>1月</item>
         <item>2月</item>
