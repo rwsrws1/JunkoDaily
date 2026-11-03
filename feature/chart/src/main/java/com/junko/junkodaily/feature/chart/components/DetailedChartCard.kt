@@ -178,7 +178,7 @@ fun DetailedChartCard(
             summaryProgress.snapTo(0f)
             summaryProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing)
             )
         }
 
@@ -395,6 +395,8 @@ fun DetailedChartCard(
     }
 }
 
+private val CheckInAppearRise = 24.dp
+
 @Composable
 private fun CheckInTimelineRow(
     index: Int,
@@ -419,27 +421,25 @@ private fun CheckInTimelineRow(
 
     LaunchedEffect(cardId, recordDate, index) {
         appearProgress.snapTo(0f)
-        delay(index * 60L)
+        delay(index * 80L)
         appearProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing)
         )
     }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                alpha = appearProgress.value
-            }
             .drawBehind {
                 val progress = appearProgress.value
                 val lineX = 15.dp.toPx() / 2f
                 val centerY = if (iconCenterY > 0f) iconCenterY else size.height / 2f
                 val strokeWidth = 2.dp.toPx()
+                val animatedLineColor = lineColor.copy(alpha = lineColor.alpha * progress)
                 if (!isFirst) {
                     drawLine(
-                        color = lineColor,
+                        color = animatedLineColor,
                         start = Offset(lineX, 0f),
                         end = Offset(lineX, centerY * progress),
                         strokeWidth = strokeWidth
@@ -447,7 +447,7 @@ private fun CheckInTimelineRow(
                 }
                 if (!isLast) {
                     drawLine(
-                        color = lineColor,
+                        color = animatedLineColor,
                         start = Offset(lineX, centerY),
                         end = Offset(lineX, centerY + (size.height - centerY) * progress),
                         strokeWidth = strokeWidth
@@ -458,7 +458,13 @@ private fun CheckInTimelineRow(
         contentAlignment = Alignment.TopStart
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    val progress = appearProgress.value
+                    alpha = progress
+                    translationY = (1f - progress) * CheckInAppearRise.toPx()
+                },
             verticalAlignment = Alignment.Top
         ) {
             Row(
@@ -634,13 +640,13 @@ fun AnimatedBarChart(
         launch {
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing)
             )
         }
         launch {
             lineProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 600, delayMillis = 400, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 900, delayMillis = 300, easing = FastOutSlowInEasing)
             )
         }
     }
