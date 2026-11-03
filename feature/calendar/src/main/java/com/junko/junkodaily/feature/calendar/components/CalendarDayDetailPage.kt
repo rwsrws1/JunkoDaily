@@ -284,7 +284,7 @@ private fun CalendarDayTimelineRow(
                         modifier = Modifier.alpha(0f),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Medium
                         )
                     )
                     Text(
@@ -292,7 +292,7 @@ private fun CalendarDayTimelineRow(
                         style = MaterialTheme.typography.titleMedium.copy(
                             color = OnSurface,
                             fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Medium
                         )
                     )
                 }
@@ -309,7 +309,7 @@ private fun CalendarDayTimelineRow(
                     text = cardName,
                     style = MaterialTheme.typography.titleMedium.copy(
                         color = OnSurface,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 )
                 if (noteText.isNotBlank()) {
