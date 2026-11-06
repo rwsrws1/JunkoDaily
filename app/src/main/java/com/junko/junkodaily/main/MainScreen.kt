@@ -67,6 +67,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.junko.junkodaily.R
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
@@ -347,10 +348,16 @@ private fun FloatingNavItemButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val performClickHaptic = rememberClickHaptic()
     ToggleButton(
         modifier = modifier,
         checked = selected,
-        onCheckedChange = { onClick() },
+        onCheckedChange = {
+            if (!selected) {
+                performClickHaptic()
+            }
+            onClick()
+        },
         interactionSource = interactionSource,
         shapes = shapes,
         colors = ToggleButtonDefaults.colors(

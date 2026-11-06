@@ -84,15 +84,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
-import android.os.Build
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -105,6 +99,7 @@ import androidx.compose.ui.util.packInts
 import androidx.compose.ui.util.unpackInt1
 import androidx.compose.ui.util.unpackInt2
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.common.rememberSoundManager
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
@@ -238,6 +233,7 @@ fun RoutineScreen(
     val tabList = remember { List(pageSize) { it } }
     var selectPage by rememberSaveable { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
+    val performClickHaptic = rememberClickHaptic()
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
 
@@ -382,6 +378,7 @@ fun RoutineScreen(
                                     .size(50.dp)
                                     .clickable(
                                         onClick = {
+                                            performClickHaptic()
                                             val expand = !isShowHeader
                                             isShowHeader = expand
                                             if (expand && step == OnboardingStep.ExpandDates) {
@@ -853,7 +850,7 @@ fun CardGrid(
 ) {
     val handler = LocalHandler.current
     val soundManager = rememberSoundManager()
-    val performCheckInHaptic = rememberCheckInHaptic()
+    val performCheckInHaptic = rememberClickHaptic()
     val currentInstant by rememberUpdatedState(Instant.now())
     val currentDate by rememberUpdatedState(currentDate)
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -1101,54 +1098,6 @@ fun CardGrid(
                         onAnimationEnd = { isShowConfetti = false }
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun rememberCheckInHaptic(): () -> Unit {
-    val context = LocalContext.current
-    val isPreview = LocalInspectionMode.current
-    return remember(context, isPreview) {
-        if (isPreview) {
-            return@remember {}
-        }
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.applicationContext
-                .getSystemService(VibratorManager::class.java)
-                ?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.applicationContext.getSystemService(Vibrator::class.java)
-        }
-        if (vibrator == null || !vibrator.hasVibrator()) {
-            return@remember {}
-        }
-        val effect = if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
-        ) {
-            VibrationEffect.startComposition()
-                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1f)
-                .compose()
-        } else {
-            val amplitude = if (vibrator.hasAmplitudeControl()) {
-                200
-            } else {
-                VibrationEffect.DEFAULT_AMPLITUDE
-            }
-            VibrationEffect.createOneShot(40, amplitude)
-        }
-        return@remember {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                vibrator.vibrate(
-                    effect,
-                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(effect)
             }
         }
     }

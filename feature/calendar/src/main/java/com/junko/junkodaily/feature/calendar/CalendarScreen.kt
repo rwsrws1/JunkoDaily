@@ -17,8 +17,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -34,6 +38,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
@@ -55,6 +60,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -103,6 +109,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.toPath
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
@@ -135,6 +142,8 @@ private const val DAYS_PER_WEEK = 7
 private const val TOTAL_CALENDAR_SLOTS = CALENDAR_WEEKS * DAYS_PER_WEEK
 private const val MAX_SHAPES_PER_CELL = 15
 private val CalendarCellAppearRise = 24.dp
+/** 竖屏底部悬浮栏叠在内容上的高度。滚到这里时，图例底部会停在悬浮栏上方。 */
+private val FloatingNavScrollClearance = 84.dp
 
 @Immutable
 private data class CalendarDayShape(
@@ -238,6 +247,7 @@ fun CalendarScreen(
     val tabList = remember { List(pageSize) { it } }
     var selectPage by remember { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
+    val performClickHaptic = rememberClickHaptic()
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
 
@@ -301,7 +311,10 @@ fun CalendarScreen(
                                 .size(50.dp)
                                 .clickable(
                                     onClick = if (!isShowDayDetail) {
-                                        { isShowHeader = !isShowHeader }
+                                        {
+                                            performClickHaptic()
+                                            isShowHeader = !isShowHeader
+                                        }
                                     } else {
                                         { isShowDayDetail = false }
                                     },
@@ -495,7 +508,6 @@ fun CalendarScreen(
                         unitPolygonPaths = unitPolygonPaths,
                         boundsTransform = customBoundsTransform,
                         onDayClick = {},
-                        pageModifier = monthPageModifier,
                         animateAppearance = !skipCalendarCellAppear,
                         onAppearConsumed = { skipCalendarCellAppear = false },
                     )
@@ -541,7 +553,6 @@ fun CalendarScreen(
                                         skipCalendarCellAppear = true
                                         isShowDayDetail = true
                                     },
-                                    pageModifier = monthPageModifier,
                                     animateAppearance = !skipCalendarCellAppear,
                                     onAppearConsumed = { skipCalendarCellAppear = false },
                                 )
@@ -615,13 +626,17 @@ private fun CalendarMonthPager(
     unitPolygonPaths: Map<PresetShape, Path>,
     boundsTransform: BoundsTransform,
     onDayClick: (LocalDate) -> Unit,
-    pageModifier: Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     animateAppearance: Boolean = true,
     onAppearConsumed: () -> Unit = {},
 ) {
-    Box(
+    val legendItems = remember(cardsAndLogs, pagerState.currentPage, today, tabCount) {
+        val pageDay = today.minusMonths((tabCount - 1 - pagerState.currentPage).toLong())
+        appearedShapeLegends(cardsAndLogs, pageDay.year, pageDay.monthValue)
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(contentScrollState)
@@ -676,11 +691,29 @@ private fun CalendarMonthPager(
                 animatedVisibilityScope = visibilityScope,
                 boundsTransform = boundsTransform,
                 onDayClick = onDayClick,
-                modifier = pageModifier,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = if (isLandscape) 12.dp else 16.dp,
+                        end = 16.dp,
+                        top = if (isLandscape) 4.dp else 8.dp,
+                    ),
                 contentScrollState = contentScrollState,
                 animateAppearance = animateAppearance,
                 onAppearConsumed = onAppearConsumed,
             )
+        }
+        CalendarShapeLegend(
+            items = legendItems,
+            modifier = Modifier.padding(
+                start = if (isLandscape) 12.dp else 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 8.dp,
+            ),
+        )
+        if (!isLandscape) {
+            Spacer(Modifier.height(FloatingNavScrollClearance))
         }
     }
 }
@@ -1178,26 +1211,110 @@ private fun resolveLandscapeShapeGrid(count: Int): Pair<Int, Int> = when {
     else -> 5 to 3
 }
 
+@Immutable
+private data class CalendarShapeLegend(
+    val cardId: Long,
+    val name: String,
+    val color: Color,
+    val shape: PresetShape,
+)
+
+/** 当前月历页格子里实际画出来的打卡，按卡片顺序各出现一次。 */
+private fun appearedShapeLegends(
+    cardsAndLogs: List<RoutineCardsAndLogs>,
+    year: Int,
+    month: Int,
+): List<CalendarShapeLegend> {
+    val firstOfMonth = YearMonth.of(year, month).atDay(1)
+    val startDate = firstOfMonth.minusDays((firstOfMonth.dayOfWeek.value % 7).toLong())
+    val endDate = startDate.plusDays((TOTAL_CALENDAR_SLOTS - 1).toLong())
+    return cardsAndLogs.mapNotNull { item ->
+        val appears = item.logs.any { log ->
+            val recordDate = log.recordDate
+            log.isCompleted && recordDate != null &&
+                !recordDate.isBefore(startDate) && !recordDate.isAfter(endDate)
+        }
+        if (!appears) return@mapNotNull null
+        CalendarShapeLegend(
+            cardId = item.card.id,
+            name = item.card.cardText,
+            color = item.card.cardColor.toComposeColor(),
+            shape = PresetShape.fromName(item.card.cardShape),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CalendarShapeLegend(
+    items: List<CalendarShapeLegend>,
+    modifier: Modifier = Modifier,
+) {
+    if (items.isEmpty()) return
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEach { item ->
+            key(item.cardId) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(18.dp)
+                            .clip(item.shape.polygon.toShape())
+                            .background(item.color)
+                    )
+                    if (item.name.isNotEmpty()) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = item.name,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.bodyMedium.copy(color = OnSurface),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Preview
 @Composable
 private fun Preview() {
     val today = LocalDate.now()
     val sampleCards = listOf(
         RoutineCardsAndLogs(
-            card = RoutineCard(id = 1, cardColor = 0xFFE57373, cardShape = PresetShape.HEART.shapeName),
+            card = RoutineCard(
+                id = 1,
+                cardText = "跑步",
+                cardColor = 0xFFE57373,
+                cardShape = PresetShape.HEART.shapeName,
+            ),
             logs = listOf(
                 RoutineDailyLog(cardId = 1, recordDate = today, isCompleted = true),
                 RoutineDailyLog(cardId = 1, recordDate = today.minusDays(1), isCompleted = true),
             )
         ),
         RoutineCardsAndLogs(
-            card = RoutineCard(id = 2, cardColor = 0xFF64B5F6, cardShape = PresetShape.SUNNY.shapeName),
+            card = RoutineCard(
+                id = 2,
+                cardText = "喝水",
+                cardColor = 0xFF64B5F6,
+                cardShape = PresetShape.SUNNY.shapeName,
+            ),
             logs = listOf(
                 RoutineDailyLog(cardId = 2, recordDate = today, isCompleted = true),
             )
         ),
         RoutineCardsAndLogs(
-            card = RoutineCard(id = 3, cardColor = 0xFF81C784, cardShape = PresetShape.CLOVER_4_LEAF.shapeName),
+            card = RoutineCard(
+                id = 3,
+                cardText = "早起",
+                cardColor = 0xFF81C784,
+                cardShape = PresetShape.CLOVER_4_LEAF.shapeName,
+            ),
             logs = listOf(
                 RoutineDailyLog(cardId = 3, recordDate = today, isCompleted = true),
             )

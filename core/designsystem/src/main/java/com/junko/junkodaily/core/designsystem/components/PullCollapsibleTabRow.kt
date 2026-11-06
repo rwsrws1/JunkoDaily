@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ class PullCollapsibleHeaderState internal constructor(
     private val contentScrollSlopPx: Float,
     private val flingVelocityThresholdPx: Float,
     private val onExpandedChange: (Boolean) -> Unit,
+    private val onGestureExpandedChange: () -> Unit,
 ) {
     var expandFraction by mutableFloatStateOf(if (initialExpanded) 1f else 0f)
         private set
@@ -140,7 +142,11 @@ class PullCollapsibleHeaderState internal constructor(
         }
 
         val targetValue = if (targetExpanded) 1f else 0f
+        val changed = expanded != targetExpanded
         expanded = targetExpanded
+        if (changed) {
+            onGestureExpandedChange()
+        }
         onExpandedChange(targetExpanded)
         animateToTarget(targetValue)
     }
@@ -278,6 +284,8 @@ fun rememberPullCollapsibleHeaderState(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
+    val performToggleHaptic = rememberClickHaptic()
+    val currentToggleHaptic by rememberUpdatedState(performToggleHaptic)
 
     val defaultHeightPx = with(density) { defaultHeight.toPx() }
     val contentScrollSlopPx = with(density) { 10.dp.toPx() }
@@ -290,7 +298,8 @@ fun rememberPullCollapsibleHeaderState(
             defaultHeightPx = defaultHeightPx,
             contentScrollSlopPx = contentScrollSlopPx,
             flingVelocityThresholdPx = flingVelocityThresholdPx,
-            onExpandedChange = { currentOnExpandedChange(it) }
+            onExpandedChange = { currentOnExpandedChange(it) },
+            onGestureExpandedChange = { currentToggleHaptic() }
         )
     }
 

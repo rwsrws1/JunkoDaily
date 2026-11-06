@@ -98,6 +98,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
@@ -185,6 +186,7 @@ fun ChartScreen(
     val tabList = remember { List(pageSize) { it } }
     var selectPage by remember { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
+    val performClickHaptic = rememberClickHaptic()
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
     // 切换后立刻改本地值，避免等 DataStore 回写。冷启动没有本地值时用已保存的偏好。
@@ -289,7 +291,10 @@ fun ChartScreen(
                                 .size(50.dp)
                                 .clickable(
                                     onClick = if (!isShowWithYear) {
-                                        { isShowHeader = !isShowHeader }
+                                        {
+                                            performClickHaptic()
+                                            isShowHeader = !isShowHeader
+                                        }
                                     } else {
                                         {
                                             dismissReturnHint()
@@ -868,7 +873,9 @@ private fun ChartLayoutModeToggle(
             contentDescription = stringResource(R.string.chart_layout_double_column),
             shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
             onCheckedChange = { checked ->
-                if (checked) onSingleColumnChange(false)
+                if (checked) {
+                    onSingleColumnChange(false)
+                }
             }
         )
         ChartLayoutToggleButton(
@@ -877,7 +884,9 @@ private fun ChartLayoutModeToggle(
             contentDescription = stringResource(R.string.chart_layout_single_column),
             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
             onCheckedChange = { checked ->
-                if (checked) onSingleColumnChange(true)
+                if (checked) {
+                    onSingleColumnChange(true)
+                }
             }
         )
     }
