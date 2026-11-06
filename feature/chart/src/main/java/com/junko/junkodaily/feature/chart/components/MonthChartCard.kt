@@ -159,7 +159,7 @@ fun MonthChartCard(
                 inactiveColor = inactiveColor,
                 unitPolygonPath = unitPolygonPath,
                 textCache = textCache,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().padding(bottom = 10.dp)
             )
             with(sharedTransitionScope) {
                 Image(
@@ -181,26 +181,26 @@ fun MonthChartCard(
                 Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(4f))
 
                 Spacer(
                     Modifier
                         .size(15.dp)
                         .drawPolygonShape(unitPolygonPath, cardColor)
                 )
-                Spacer(Modifier.weight(0.05f))
+                Spacer(Modifier.weight(0.1f))
                 Box {
                     Text("00", Modifier.alpha(0f))
                     Text("$completedCount")
                 }
-                Spacer(Modifier.weight(0.1f))
+                Spacer(Modifier.weight(0.4f))
 
                 Spacer(
                     Modifier
                         .size(15.dp)
                         .drawPolygonShape(unitPolygonPath, inactiveColor)
                 )
-                Spacer(Modifier.weight(0.05f))
+                Spacer(Modifier.weight(0.1f))
                 Box {
                     Text("00", Modifier.alpha(0f))
                     Text("${daysInMonths - completedCount}")
