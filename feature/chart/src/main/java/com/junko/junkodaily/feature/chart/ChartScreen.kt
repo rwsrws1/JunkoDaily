@@ -585,7 +585,7 @@ fun ChartScreen(
     }
 }
 
-private val MonthChartAppearRise = 100.dp
+private val MonthChartAppearRise = 80.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -619,7 +619,7 @@ private fun MonthChartPage(
         )
     }
 
-    val minSize = 150.dp
+    val minSize = if (isLandscape) 140.dp else 150.dp
     val contentHorizontalPadding = 20.dp
     val columnSpacing = 14.dp
     val yearMonth = remember(currentYear, currentMonth) {
@@ -634,6 +634,9 @@ private fun MonthChartPage(
     // 进度挂在页面上。LazyVerticalGrid 回收 item 后仍沿用同一 Animatable，滑回来不会重播。
     val appearProgressByCard = remember {
         mutableMapOf<Long, Animatable<Float, AnimationVector1D>>()
+    }
+    val toggleAppearProgress = remember {
+        Animatable(if (animateOnEnter) 0f else 1f)
     }
     LaunchedEffect(Unit) {
         onAppearConsumed()
@@ -674,9 +677,27 @@ private fun MonthChartPage(
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = "layout_mode_toggle"
             ) {
+                val isToggleAtTop = state.firstVisibleItemIndex == 0 &&
+                    state.firstVisibleItemScrollOffset == 0
+                LaunchedEffect(isToggleAtTop) {
+                    if (!animateOnEnter || toggleAppearProgress.value >= 1f) return@LaunchedEffect
+                    if (!isToggleAtTop) {
+                        toggleAppearProgress.snapTo(1f)
+                        return@LaunchedEffect
+                    }
+                    toggleAppearProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = appearSpec
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .graphicsLayer {
+                            val progress = toggleAppearProgress.value
+                            alpha = progress
+                            translationY = (1f - progress) * MonthChartAppearRise.toPx()
+                        }
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             val collapse = 8.dp.roundToPx()
@@ -728,7 +749,7 @@ private fun MonthChartPage(
                     }
                     if (columnCount <= 0) return@LaunchedEffect
                     if (appearProgress.value == 0f) {
-                        val remainingDelay = rowIndex * 240L - (System.currentTimeMillis() - appearStartedAt)
+                        val remainingDelay = (rowIndex + 1) * 160L - (System.currentTimeMillis() - appearStartedAt)
                         if (remainingDelay > 0L) delay(remainingDelay)
                     }
                     appearProgress.animateTo(

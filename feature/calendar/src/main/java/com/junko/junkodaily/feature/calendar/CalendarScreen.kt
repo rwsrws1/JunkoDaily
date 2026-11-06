@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -56,6 +58,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -66,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +78,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposePath
@@ -117,6 +122,8 @@ import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.feature.calendar.components.CalendarDayDetailPage
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -127,6 +134,7 @@ private const val CALENDAR_WEEKS = 6
 private const val DAYS_PER_WEEK = 7
 private const val TOTAL_CALENDAR_SLOTS = CALENDAR_WEEKS * DAYS_PER_WEEK
 private const val MAX_SHAPES_PER_CELL = 15
+private val CalendarCellAppearRise = 24.dp
 
 @Immutable
 private data class CalendarDayShape(
@@ -251,6 +259,8 @@ fun CalendarScreen(
     }
 
     var isShowDayDetail by rememberSaveable { mutableStateOf(false) }
+    // 从日详情返回时月历会重新进入组合。这时跳过渐入，避免和共享元素过渡叠在一起。
+    var skipCalendarCellAppear by remember { mutableStateOf(false) }
     var selectedDateEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     val selectedDate = remember(selectedDateEpochDay) {
         LocalDate.ofEpochDay(selectedDateEpochDay)
@@ -485,7 +495,9 @@ fun CalendarScreen(
                         unitPolygonPaths = unitPolygonPaths,
                         boundsTransform = customBoundsTransform,
                         onDayClick = {},
-                        pageModifier = monthPageModifier
+                        pageModifier = monthPageModifier,
+                        animateAppearance = !skipCalendarCellAppear,
+                        onAppearConsumed = { skipCalendarCellAppear = false },
                     )
                 } else {
                     SharedTransitionLayout {
@@ -526,9 +538,12 @@ fun CalendarScreen(
                                     onDayClick = { clickedDate ->
                                         selectedDateEpochDay = clickedDate.toEpochDay()
                                         isShowHeader = false
+                                        skipCalendarCellAppear = true
                                         isShowDayDetail = true
                                     },
-                                    pageModifier = monthPageModifier
+                                    pageModifier = monthPageModifier,
+                                    animateAppearance = !skipCalendarCellAppear,
+                                    onAppearConsumed = { skipCalendarCellAppear = false },
                                 )
                             }
                         }
@@ -603,6 +618,8 @@ private fun CalendarMonthPager(
     pageModifier: Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    animateAppearance: Boolean = true,
+    onAppearConsumed: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -659,12 +676,16 @@ private fun CalendarMonthPager(
                 animatedVisibilityScope = visibilityScope,
                 boundsTransform = boundsTransform,
                 onDayClick = onDayClick,
-                modifier = pageModifier
+                modifier = pageModifier,
+                contentScrollState = contentScrollState,
+                animateAppearance = animateAppearance,
+                onAppearConsumed = onAppearConsumed,
             )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonthCalendarOverviewPage(
     cardsAndLogs: List<RoutineCardsAndLogs>,
@@ -679,6 +700,9 @@ private fun MonthCalendarOverviewPage(
     boundsTransform: BoundsTransform,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    contentScrollState: ScrollState,
+    animateAppearance: Boolean = true,
+    onAppearConsumed: () -> Unit = {},
 ) {
     val yearMonth = remember(currentYear, currentMonth) {
         YearMonth.of(currentYear, currentMonth)
@@ -726,6 +750,55 @@ private fun MonthCalendarOverviewPage(
 
     val activeCellBgColor = Container.copy(alpha = 0.65f)
     val dimmedCellBgColor = Container.copy(alpha = 0.28f)
+    val appearSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val playEntrance = remember { animateAppearance && contentScrollState.value == 0 }
+    val appearProgress = remember {
+        List(TOTAL_CALENDAR_SLOTS) { Animatable(if (playEntrance) 0f else 1f) }
+    }
+    val weekdayHeaderProgress = remember {
+        Animatable(if (playEntrance) 0f else 1f)
+    }
+    LaunchedEffect(playEntrance) {
+        onAppearConsumed()
+        if (!playEntrance) return@LaunchedEffect
+        coroutineScope {
+            val animateJob = launch {
+                if (!isLandscape) {
+                    launch {
+                        weekdayHeaderProgress.animateTo(1f, appearSpec)
+                    }
+                }
+                val rowCount = if (isLandscape) DAYS_PER_WEEK else CALENDAR_WEEKS
+                for (row in 0 until rowCount) {
+                    launch {
+                        // 竖屏周几单独占第一行，日期行从下一行开始。横屏周几和同一日期行一起出现。
+                        delay(if (isLandscape) row * 80L else (row + 1) * 80L)
+                        for (slotIdx in 0 until TOTAL_CALENDAR_SLOTS) {
+                            val cellRow = if (isLandscape) {
+                                slotIdx % DAYS_PER_WEEK
+                            } else {
+                                slotIdx / DAYS_PER_WEEK
+                            }
+                            if (cellRow != row) continue
+                            launch {
+                                appearProgress[slotIdx].animateTo(1f, appearSpec)
+                            }
+                        }
+                    }
+                }
+            }
+            snapshotFlow { contentScrollState.value }.collect { offset ->
+                if (offset != 0) {
+                    animateJob.cancel()
+                    if (weekdayHeaderProgress.value < 1f) weekdayHeaderProgress.snapTo(1f)
+                    for (anim in appearProgress) {
+                        if (anim.value < 1f) anim.snapTo(1f)
+                    }
+                    return@collect
+                }
+            }
+        }
+    }
 
     Card(
         modifier = modifier,
@@ -748,15 +821,20 @@ private fun MonthCalendarOverviewPage(
                                 .coerceAtLeast(0f)
 
                             val weekdays = textCache.weekdayLayouts
-                            for (col in 0 until minOf(DAYS_PER_WEEK, weekdays.size)) {
-                                val layout = weekdays[col]
-                                val colLeft = col * (colWidth + cellGap)
-                                val textX = colLeft + (colWidth - layout.size.width) / 2f
-                                val textY = (headerHeight - layout.size.height) / 2f
-                                drawText(
-                                    textLayoutResult = layout,
-                                    topLeft = Offset(textX, textY)
-                                )
+                            val headerProgress = weekdayHeaderProgress.value
+                            val headerRise = (1f - headerProgress) * CalendarCellAppearRise.toPx()
+                            translate(top = headerRise) {
+                                for (col in 0 until minOf(DAYS_PER_WEEK, weekdays.size)) {
+                                    val layout = weekdays[col]
+                                    val colLeft = col * (colWidth + cellGap)
+                                    val textX = colLeft + (colWidth - layout.size.width) / 2f
+                                    val textY = (headerHeight - layout.size.height) / 2f
+                                    drawText(
+                                        textLayoutResult = layout,
+                                        topLeft = Offset(textX, textY),
+                                        alpha = headerProgress
+                                    )
+                                }
                             }
                         } else {
                             val headerWidth = textCache.maxWeekdayWidthPx + 8.dp.toPx()
@@ -766,19 +844,24 @@ private fun MonthCalendarOverviewPage(
                             val weekdays = textCache.weekdayLayouts
                             for (row in 0 until minOf(DAYS_PER_WEEK, weekdays.size)) {
                                 val layout = weekdays[row]
+                                val rowProgress = appearProgress[row].value
+                                val rowRise = (1f - rowProgress) * CalendarCellAppearRise.toPx()
                                 val rowTop = row * (rowHeight + cellGap)
                                 val textX = (headerWidth - layout.size.width) / 2f
                                 val textY = rowTop + (rowHeight - layout.size.height) / 2f
-                                drawText(
-                                    textLayoutResult = layout,
-                                    topLeft = Offset(textX, textY)
-                                )
+                                translate(top = rowRise) {
+                                    drawText(
+                                        textLayoutResult = layout,
+                                        topLeft = Offset(textX, textY),
+                                        alpha = rowProgress
+                                    )
+                                }
                             }
                         }
                     }
                 },
             content = {
-                slots.forEach { slot ->
+                slots.forEachIndexed { slotIdx, slot ->
                     key(slot.date) {
                         CalendarDayCell(
                             slot = slot,
@@ -787,6 +870,7 @@ private fun MonthCalendarOverviewPage(
                             unitPolygonPaths = unitPolygonPaths,
                             activeCellBgColor = activeCellBgColor,
                             dimmedCellBgColor = dimmedCellBgColor,
+                            appearProgress = appearProgress[slotIdx],
                             enableSharedTransition = enableSharedTransition,
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
@@ -862,6 +946,7 @@ private fun CalendarDayCell(
     unitPolygonPaths: Map<PresetShape, Path>,
     activeCellBgColor: Color,
     dimmedCellBgColor: Color,
+    appearProgress: Animatable<Float, AnimationVector1D>,
     enableSharedTransition: Boolean,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
@@ -887,7 +972,13 @@ private fun CalendarDayCell(
     }
 
     Spacer(
-        modifier = sharedModifier
+        modifier = Modifier
+            .graphicsLayer {
+                val progress = appearProgress.value
+                alpha = progress
+                translationY = (1f - progress) * CalendarCellAppearRise.toPx()
+            }
+            .then(sharedModifier)
             .clip(cellShape)
             .clickable(onClick = onClick)
             .drawWithCache {
