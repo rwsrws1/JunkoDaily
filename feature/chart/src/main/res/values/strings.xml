@@ -5,6 +5,9 @@
     <string name="month_tab_label">%1$d</string>
     <string name="chart_year_total_days">Total days: %1$d</string>
     <string name="chart_monthly_average">Monthly avg: %1$s days</string>
+    <string name="chart_week_total_days">This week: %1$d days</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">%1$s · %2$d days</string>
     <string-array name="chart_month_labels">
         <item>Jan</item>
         <item>Feb</item>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +57,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -71,25 +74,29 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
+import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
+import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.feature.chart.R
-import com.junko.junkodaily.feature.chart.composeColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -101,6 +108,7 @@ fun DetailedChartCard(
     cardAndLog: RoutineCardsAndLogs = RoutineCardsAndLogs(),
     completedMonthDays: List<Float> = listOf(1f),
     currentYear: Int = 2026,
+    initialMonth: Int = LocalDate.now().monthValue,
     onDeleteClick: () -> Unit = {},
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -123,6 +131,33 @@ fun DetailedChartCard(
     } else {
         0f
     }
+    val haptic = rememberClickHaptic()
+    val completedDates = remember(cardAndLog.logs) {
+        cardAndLog.logs.mapNotNullTo(hashSetOf()) { log ->
+            if (log.isCompleted) log.recordDate else null
+        }
+    }
+    var selectedMonth by rememberSaveable(currentYear) {
+        mutableIntStateOf(initialMonth.coerceIn(1, 12))
+    }
+    var selectedWeek by rememberSaveable(currentYear, selectedMonth) {
+        mutableIntStateOf(-1)
+    }
+    val selectedYearMonth = remember(currentYear, selectedMonth) {
+        YearMonth.of(currentYear, selectedMonth)
+    }
+    val monthDays = remember(selectedYearMonth, completedDates) {
+        monthGridDays(selectedYearMonth, completedDates)
+    }
+    val defaultWeek = remember(monthDays, today) {
+        val index = ChronoUnit.DAYS.between(monthDays.first().date, today).toInt()
+        if (index in monthDays.indices) index / DETAIL_GRID_COLUMNS else 0
+    }
+    val effectiveWeek = if (selectedWeek in 0 until DETAIL_GRID_ROWS) selectedWeek else defaultWeek
+    val weekDays = monthDays.subList(
+        effectiveWeek * DETAIL_GRID_COLUMNS,
+        (effectiveWeek + 1) * DETAIL_GRID_COLUMNS
+    )
 
     @Composable
     fun ImageArea() {
@@ -164,8 +199,36 @@ fun DetailedChartCard(
     }
 
     @Composable
+    fun WeekChart(modifier: Modifier = Modifier) {
+        WeekStatCard(
+            modifier = modifier,
+            cardShapeName = cardAndLog.card.cardShape,
+            activeColor = cardColor,
+            days = weekDays,
+        )
+    }
+
+    @Composable
+    fun MonthChart(modifier: Modifier = Modifier) {
+        MonthStatCard(
+            modifier = modifier,
+            cardShapeName = cardAndLog.card.cardShape,
+            activeColor = cardColor,
+            yearMonth = selectedYearMonth,
+            days = monthDays,
+            selectedWeek = effectiveWeek,
+            onWeekSelected = { week ->
+                if (week != effectiveWeek) {
+                    selectedWeek = week
+                    haptic()
+                }
+            },
+        )
+    }
+
+    @Composable
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-    fun ChartArea() {
+    fun YearChartArea(modifier: Modifier = Modifier) {
         val totalDays = completedMonthDays.sum().toInt()
         val averageDays = averageValue.toInt()
         val summaryProgress = remember { Animatable(0f) }
@@ -190,9 +253,7 @@ fun DetailedChartCard(
             .coerceIn(0, averageDays)
 
         Card(
-            modifier = chartModifier
-                .fillMaxWidth(if (adaptiveInfo.isPhoneLandscape()) 0.6f else 0.9f)
-                .aspectRatio(1f / 0.6f),
+            modifier = modifier,
             colors = CardDefaults.cardColors(
                 containerColor = ContainerLowest
             ),
@@ -254,9 +315,17 @@ fun DetailedChartCard(
                 ) {
                     AnimatedBarChart(
                         data = completedMonthDays,
-                        color = cardAndLog.card.composeColor,
+                        color = cardColor,
                         averageValue = averageValue,
-                        currentYear = currentYear
+                        currentYear = currentYear,
+                        selectedIndex = selectedMonth - 1,
+                        onBarSelected = { index ->
+                            val month = index + 1
+                            if (month != selectedMonth) {
+                                selectedMonth = month
+                                haptic()
+                            }
+                        }
                     )
                 }
                 Spacer(Modifier.size(8.dp))
@@ -375,8 +444,23 @@ fun DetailedChartCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ImageArea()
-                ChartArea()
+                Column(
+                    Modifier.fillMaxWidth(0.62f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    WeekChart(Modifier.fillMaxWidth())
+                    MonthChart(
+                        chartModifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.15f)
+                    )
+                }
             }
+            YearChartArea(
+                Modifier
+                    .fillMaxWidth(0.92f)
+                    .aspectRatio(1f / 0.42f)
+            )
             OptionArea()
         }
     } else {
@@ -389,7 +473,18 @@ fun DetailedChartCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ImageArea()
-            ChartArea()
+            WeekChart(Modifier.fillMaxWidth(0.9f))
+            // 竖屏月历始终按 6 行铺开，共享动画落到这块月统计上。
+            MonthChart(
+                chartModifier
+                    .fillMaxWidth(0.9f)
+                    .aspectRatio(1.02f)
+            )
+            YearChartArea(
+                Modifier
+                    .fillMaxWidth(0.9f)
+                    .aspectRatio(1f / 0.6f)
+            )
             OptionArea()
         }
     }
@@ -619,14 +714,19 @@ fun AnimatedBarChart(
     color: Color,
     averageValue: Float = 0f,
     currentYear: Int = LocalDate.now().year,
+    selectedIndex: Int = -1,
+    onBarSelected: (Int) -> Unit = {},
 ) {
     val textMeasurer = rememberTextMeasurer()
     val textStyle = MaterialTheme.typography.labelSmall.copy(
         color = OnSurface,
         fontFeatureSettings = "tnum"
     )
+    val fadedLabelColor = OnSurface.copy(alpha = 0.42f)
     val textStyleBottom = MaterialTheme.typography.bodyMedium.copy(color = OnSurface)
+    val fadedBarColor = remember(color) { color.fadedOneLevel() }
     val monthLabels = stringArrayResource(R.array.chart_month_labels)
+    val onBarSelectedState = rememberUpdatedState(onBarSelected)
 
     // 柱子升起的动画
     val progress = remember { Animatable(0f) }
@@ -652,7 +752,23 @@ fun AnimatedBarChart(
         }
     }
 
-    Canvas(modifier = Modifier.fillMaxSize()) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(data.size) {
+                detectTapGestures { tap ->
+                    val barCount = data.size
+                    if (barCount <= 0) return@detectTapGestures
+                    val spacing = 4.dp.toPx()
+                    val totalSpacing = spacing * (barCount - 1)
+                    val barWidth = (size.width - totalSpacing) / barCount
+                    val stride = barWidth + spacing
+                    if (stride <= 0f) return@detectTapGestures
+                    val index = (tap.x / stride).toInt().coerceIn(0, barCount - 1)
+                    onBarSelectedState.value(index)
+                }
+            }
+    ) {
         val maxValue = 31f
         val barCount = data.size
         val spacing = 4.dp.toPx()
@@ -690,10 +806,14 @@ fun AnimatedBarChart(
             val currentHeight = targetHeight * progress.value
             val xOffset = index * (barWidth + spacing)
             val barTopY = barBottomY - currentHeight
+            val isSelected = selectedIndex < 0 || index == selectedIndex
+            val barColor = if (isSelected) color else fadedBarColor
+            val valueStyle = if (isSelected) textStyle else textStyle.copy(color = fadedLabelColor)
+            val labelStyle = if (isSelected) monthStyle else monthStyle.copy(color = fadedLabelColor)
 
-            // 绘制柱体
+            // 绘制柱体。未选中的柱子浅一档，点柱子或底部月份都能切换。
             drawRoundRect(
-                color = color,
+                color = barColor,
                 topLeft = Offset(xOffset, barTopY),
                 size = Size(barWidth, currentHeight),
                 cornerRadius = CornerRadius(4.dp.toPx())
@@ -705,26 +825,26 @@ fun AnimatedBarChart(
                     .roundToInt()
                     .coerceIn(0, value.toInt())
                 val valueText = shownValue.toString()
-                val valueLayoutResult = textMeasurer.measure(valueText, textStyle)
+                val valueLayoutResult = textMeasurer.measure(valueText, valueStyle)
                 val valueX = xOffset + (barWidth - valueLayoutResult.size.width) / 2
                 val valueY = barTopY - valueLayoutResult.size.height - 2.dp.toPx()
                 drawText(
                     textMeasurer = textMeasurer,
                     text = valueText,
-                    style = textStyle,
+                    style = valueStyle,
                     topLeft = Offset(valueX, valueY)
                 )
             }
 
             // 绘制底部月份文本
             val indexText = monthLabels.getOrElse(index) { (index + 1).toString() }
-            val indexLayoutResult = textMeasurer.measure(indexText, monthStyle)
+            val indexLayoutResult = textMeasurer.measure(indexText, labelStyle)
             val indexX = xOffset + (barWidth - indexLayoutResult.size.width) / 2
             val indexY = barBottomY + 4.dp.toPx()
             drawText(
                 textMeasurer = textMeasurer,
                 text = indexText,
-                style = monthStyle,
+                style = labelStyle,
                 topLeft = Offset(indexX, indexY)
             )
         }
@@ -757,8 +877,46 @@ fun AnimatedBarChart(
     }
 }
 
-@Preview
+@Preview(widthDp = 390, heightDp = 1200)
 @Composable
 private fun Preview() {
-    DetailedChartCard()
+    val cardColor = Color.hsl(140f, 0.35f, 0.45f).toArgbLong()
+    DetailedChartCard(
+        cardAndLog = RoutineCardsAndLogs(
+            card = RoutineCard(
+                cardText = "晨间拉伸",
+                cardColor = cardColor,
+                cardShape = "Puffy",
+            ),
+            logs = buildList {
+                for (day in listOf(27, 28, 30)) {
+                    add(
+                        RoutineDailyLog(
+                            recordDate = LocalDate.of(2026, 10, day),
+                            isCompleted = day != 28,
+                        )
+                    )
+                }
+                for (day in 1..30) {
+                    add(
+                        RoutineDailyLog(
+                            recordDate = LocalDate.of(2026, 11, day),
+                            isCompleted = day % 3 != 0,
+                        )
+                    )
+                }
+                for (day in 1..12) {
+                    add(
+                        RoutineDailyLog(
+                            recordDate = LocalDate.of(2026, 12, day),
+                            isCompleted = day % 2 == 0,
+                        )
+                    )
+                }
+            }
+        ),
+        completedMonthDays = listOf(2f, 4f, 0f, 6f, 3f, 8f, 1f, 5f, 0f, 4f, 7f, 2f),
+        currentYear = 2026,
+        initialMonth = 11,
+    )
 }

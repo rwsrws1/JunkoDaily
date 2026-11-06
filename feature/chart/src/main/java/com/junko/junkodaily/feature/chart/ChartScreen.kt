@@ -438,6 +438,7 @@ fun ChartScreen(
                         if (isShow && selectedItem != null) {
                             YearChartPage(
                                 currentYear = currentDay.year,
+                                initialMonth = currentDay.monthValue,
                                 item = selectedItem,
                                 onDeleteClick = {
                                     isShowDeleteDialog = true
@@ -816,6 +817,7 @@ private fun YearChartPage(
     chartModifier: Modifier = Modifier,
 //    cardsAndLogs: List<RoutineCardsAndLogs>,
     currentYear: Int,
+    initialMonth: Int = LocalDate.now().monthValue,
     item: RoutineCardsAndLogs,
     onDeleteClick: () -> Unit = {},
 ) {
@@ -849,6 +851,7 @@ private fun YearChartPage(
         cardAndLog = item,
         completedMonthDays = completedMonthDays,
         currentYear = currentYear,
+        initialMonth = initialMonth,
         onDeleteClick = onDeleteClick,
     )
 
