@@ -58,6 +58,8 @@ import androidx.graphics.shapes.RoundedPolygon
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.property.AssetIconImage
+import com.junko.junkodaily.core.designsystem.property.AssetIcons
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
@@ -127,10 +129,6 @@ fun MonthChartCard(
     val unitPolygonPath = remember(card.cardShape) {
         PresetShape.fromName(card.cardShape).polygon.normalized()
     }.toPath()
-    val imageId = remember(card.cardImage) {
-        PresetImage.fromResName(card.cardImage).resId
-    }
-    val imagePainter = rememberPresetImagePainter(imageId)
     val cardColor = card.cardColor.toComposeColor()
     val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val cardText = card.cardText
@@ -173,13 +171,13 @@ fun MonthChartCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         with(sharedTransitionScope) {
-                            Image(
-                                painter = imagePainter,
-                                contentDescription = null,
+                            MonthChartImage(
+                                cardImage = card.cardImage,
                                 modifier = Modifier
                                     .fillMaxSize(0.78f)
                                     .sharedBounds(
@@ -187,9 +185,7 @@ fun MonthChartCard(
                                         animatedVisibilityScope = animatedVisibilityScope,
                                         boundsTransform = boundsTransform,
                                         clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
-                                    ),
-                                contentScale = ContentScale.Fit,
-                                alpha = 1f
+                                    )
                             )
                         }
                     }
@@ -235,9 +231,8 @@ fun MonthChartCard(
                     .padding(horizontal = 10.dp),
                 overlay = {
                     with(sharedTransitionScope) {
-                        Image(
-                            painter = imagePainter,
-                            contentDescription = null,
+                        MonthChartImage(
+                            cardImage = card.cardImage,
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .sharedBounds(
@@ -252,6 +247,32 @@ fun MonthChartCard(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun MonthChartImage(
+    cardImage: String,
+    modifier: Modifier = Modifier,
+    alpha: Float = 1f,
+) {
+    val assetPath = remember(cardImage) { AssetIcons.assetPath(cardImage) }
+    if (assetPath != null) {
+        Box(Modifier.fillMaxSize(0.8f), contentAlignment = Alignment.Center) {
+            AssetIconImage(
+                assetPath = assetPath,
+                modifier = if (alpha < 1f) modifier.alpha(alpha) else modifier,
+            )
+        }
+    } else {
+        val imageResId = remember(cardImage) { PresetImage.fromResName(cardImage).resId }
+        Image(
+            painter = rememberPresetImagePainter(imageResId),
+            contentDescription = null,
+            modifier = modifier,
+            contentScale = ContentScale.Fit,
+            alpha = alpha,
+        )
     }
 }
 
