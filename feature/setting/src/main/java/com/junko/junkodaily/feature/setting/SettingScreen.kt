@@ -181,7 +181,7 @@ fun SettingScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    AppBarTitle()
+                    AppBarTitle(title = stringResource(R.string.settings_title))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Container

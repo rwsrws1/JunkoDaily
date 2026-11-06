@@ -388,7 +388,7 @@ fun CalendarScreen(
                         }
                     },
                     title = {
-                        AppBarTitle()
+                        AppBarTitle(title = stringResource(R.string.calendar_screen_title))
                     },
                     actions = {
                         SettingsIconButton(onClick = naviToSettingScreen)

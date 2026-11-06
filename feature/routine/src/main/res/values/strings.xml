@@ -1,4 +1,5 @@
 <resources>
+    <string name="routine_screen_title">Daily</string>
     <string name="routine_empty_title">No routine cards yet</string>
     <string name="edit_card">Edit Card</string>
     <string name="delete_card">Delete Card</string>

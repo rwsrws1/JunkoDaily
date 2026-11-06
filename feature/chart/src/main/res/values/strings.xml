@@ -1,4 +1,5 @@
 <resources>
+    <string name="chart_screen_title">Statistics</string>
     <string name="delete_card">Delete Card</string>
     <string name="no_checkin_record">No check-in records yet</string>
     <string name="checkin_month_day_format">%1$02d-%2$02d</string>

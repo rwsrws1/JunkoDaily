@@ -428,7 +428,7 @@ fun RoutineScreen(
                         }
                     },
                     title = {
-                        AppBarTitle()
+                        AppBarTitle(title = stringResource(R.string.routine_screen_title))
                     },
                     actions = {
                         SettingsIconButton(onClick = naviToSettingScreen)

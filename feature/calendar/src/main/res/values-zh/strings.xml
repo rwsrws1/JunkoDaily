@@ -1,4 +1,5 @@
 <resources>
+    <string name="calendar_screen_title">日历</string>
     <string name="no_checkin_record">还没有打卡记录</string>
     <string name="checkin_month_day_format">%1$02d-%2$02d</string>
     <string name="month_tab_label">%1$d月</string>

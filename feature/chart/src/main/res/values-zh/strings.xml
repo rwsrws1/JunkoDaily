@@ -1,4 +1,5 @@
 <resources>
+    <string name="chart_screen_title">统计</string>
     <string name="delete_card">删除卡片</string>
     <string name="no_checkin_record">还没有打卡记录</string>
     <string name="checkin_month_day_format">%1$02d-%2$02d</string>

@@ -343,7 +343,7 @@ fun ChartScreen(
                         }
                     },
                     title = {
-                        AppBarTitle()
+                        AppBarTitle(title = stringResource(R.string.chart_screen_title))
                     },
                     actions = {
                         SettingsIconButton(onClick = naviToSettingScreen)
