@@ -111,9 +111,6 @@ fun Color.toArgbLong(): Long {
 fun Long.toComposeColor(): Color = Color(this)
 
 @Composable
-fun Long.toCompositeOverSurface(): Color = Color(this).toCompositeOverSurface()
-
-@Composable
 fun Color.toCompositeOverSurface(): Color = this.copy(0.3f)
     .compositeOver(MaterialTheme.colorScheme.surface)
 

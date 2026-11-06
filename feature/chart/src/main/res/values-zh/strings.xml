@@ -3,11 +3,11 @@
     <string name="no_checkin_record">还没有打卡记录</string>
     <string name="checkin_month_day_format">%1$02d-%2$02d</string>
     <string name="month_tab_label">%1$d月</string>
-    <string name="chart_year_total_days">总天数：%1$d</string>
+    <string name="chart_year_total_days">今年：%1$d天</string>
     <string name="chart_monthly_average">月平均：%1$s天</string>
     <string name="chart_week_total_days">这周：%1$d天</string>
     <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
-    <string name="chart_month_checked_days">%1$d天</string>
+    <string name="chart_month_checked_days">这月：%1$d天</string>
     <string-array name="chart_month_full_labels">
         <item>1月</item>
         <item>2月</item>

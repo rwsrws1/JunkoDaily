@@ -59,7 +59,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -74,7 +73,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.OnSurface
@@ -131,7 +129,6 @@ fun DetailedChartCard(
     } else {
         0f
     }
-    val haptic = rememberClickHaptic()
     val completedDates = remember(cardAndLog.logs) {
         cardAndLog.logs.mapNotNullTo(hashSetOf()) { log ->
             if (log.isCompleted) log.recordDate else null
@@ -220,7 +217,6 @@ fun DetailedChartCard(
             onWeekSelected = { week ->
                 if (week != effectiveWeek) {
                     selectedWeek = week
-                    haptic()
                 }
             },
         )
@@ -260,13 +256,12 @@ fun DetailedChartCard(
             shape = MaterialTheme.shapes.large
         ) {
             Column(
-                Modifier.fillMaxSize()
+                Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 10.dp)
             ) {
-                Spacer(Modifier.size(8.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -323,12 +318,10 @@ fun DetailedChartCard(
                             val month = index + 1
                             if (month != selectedMonth) {
                                 selectedMonth = month
-                                haptic()
                             }
                         }
                     )
                 }
-                Spacer(Modifier.size(8.dp))
             }
         }
     }
@@ -492,6 +485,9 @@ fun DetailedChartCard(
 
 private val CheckInAppearRise = 24.dp
 
+/** 每条日志上下各留这么多，两条日志之间的空隙就是它的两倍。 */
+private val CheckInRowVerticalPadding = 8.dp
+
 @Composable
 private fun CheckInTimelineRow(
     index: Int,
@@ -509,6 +505,8 @@ private fun CheckInTimelineRow(
     val density = LocalDensity.current
     val lineColor = cardColor.copy(alpha = 0.6f)
     val hasNoteOrImage = noteText.isNotBlank() || noteImageBitmap != null
+    val weekdayLabels = stringArrayResource(R.array.detail_weekday_headers)
+    val weekdayText = weekdayLabels.getOrElse(recordDate.dayOfWeek.value % 7) { "" }
     var iconCenterY by remember { mutableFloatStateOf(0f) }
     var remainingWidthPx by remember { mutableIntStateOf(0) }
     val remainingWidthDp = with(density) { remainingWidthPx.toDp() }
@@ -550,7 +548,7 @@ private fun CheckInTimelineRow(
                     )
                 }
             }
-            .padding(vertical = 8.dp),
+            .padding(vertical = CheckInRowVerticalPadding),
         contentAlignment = Alignment.TopStart
     ) {
         Row(
@@ -564,13 +562,9 @@ private fun CheckInTimelineRow(
             verticalAlignment = Alignment.Top
         ) {
             Row(
-                modifier = Modifier
-                    .onGloballyPositioned {
-                        iconCenterY = with(density) { 8.dp.toPx() } + it.size.height / 2f
-                    }
-                    .then(
-                        if (noteText.isNotBlank()) Modifier.alignBy(FirstBaseline) else Modifier
-                    ),
+                modifier = Modifier.onGloballyPositioned {
+                    iconCenterY = with(density) { CheckInRowVerticalPadding.toPx() } + it.size.height / 2f
+                },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -600,55 +594,65 @@ private fun CheckInTimelineRow(
                         )
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "00:00",
-                        modifier = Modifier.alpha(0f),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFeatureSettings = "tnum"
-                        )
-                    )
-                    Text(
-                        text = timeText,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = OnSurface,
-                            fontFeatureSettings = "tnum"
-                        )
-                    )
-                }
             }
-
-            if (hasNoteOrImage) {
-                Spacer(Modifier.width(10.dp))
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .onSizeChanged { remainingWidthPx = it.width }
-                        .then(
-                            if (noteText.isNotBlank()) Modifier.alignBy(FirstBaseline) else Modifier
-                        ),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    if (noteText.isNotBlank()) {
+            Spacer(Modifier.width(8.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = weekdayText,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = OnSurface
+                        )
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = noteText,
+                            text = "00:00",
+                            modifier = Modifier.alpha(0f),
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                color = OnSurface
+                                fontFeatureSettings = "tnum"
                             )
                         )
-                        if (noteImageBitmap != null) {
-                            Spacer(Modifier.height(6.dp))
-                        }
-                    }
-                    noteImageBitmap?.let { bitmap ->
-                        ExpandableNoteImage(
-                            cardId = cardId,
-                            recordDate = recordDate,
-                            bitmap = bitmap,
-                            maxAvailableWidth = remainingWidthDp,
-                            isLandscape = isLandscape
+                        Text(
+                            text = timeText,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = OnSurface,
+                                fontFeatureSettings = "tnum"
+                            )
                         )
+                    }
+                }
+                if (hasNoteOrImage) {
+                    Spacer(Modifier.height(CheckInRowVerticalPadding))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { remainingWidthPx = it.width },
+                        horizontalAlignment = Alignment.Start
+                    ) {
+                        if (noteText.isNotBlank()) {
+                            Text(
+                                text = noteText,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = OnSurface
+                                )
+                            )
+                            if (noteImageBitmap != null) {
+                                Spacer(Modifier.height(6.dp))
+                            }
+                        }
+                        noteImageBitmap?.let { bitmap ->
+                            ExpandableNoteImage(
+                                cardId = cardId,
+                                recordDate = recordDate,
+                                bitmap = bitmap,
+                                maxAvailableWidth = remainingWidthDp,
+                                isLandscape = isLandscape
+                            )
+                        }
                     }
                 }
             }

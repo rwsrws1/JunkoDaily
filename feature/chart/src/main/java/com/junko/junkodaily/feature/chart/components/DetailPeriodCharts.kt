@@ -92,7 +92,7 @@ internal fun monthGridDays(
 }
 
 /** 向白色靠近一档，浅色和深色主题里都更淡。 */
-internal fun Color.fadedOneLevel(): Color = copy(alpha = 0.7f).compositeOver(Color.White)
+internal fun Color.fadedOneLevel(): Color = copy(alpha = 0.3f).compositeOver(Color.White)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -120,10 +120,10 @@ internal fun WeekStatCard(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 10.dp, vertical = 10.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -191,7 +191,7 @@ internal fun MonthStatCard(
                 .padding(horizontal = 10.dp, vertical = 10.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -420,7 +420,7 @@ private fun MonthShapeGrid(
                     }
 
                     val pad = 1.5.dp.toPx()
-                    val horizontalPad = 4.dp.toPx()
+                    val horizontalPad = 6.dp.toPx()
                     val overlayTop = shapeTopForRow(metrics, highlight) - pad
                     val overlayHeight = metrics.boxSize + pad * 2f
                     val firstLeft = (metrics.colWidth - metrics.boxSize) / 2f - horizontalPad
