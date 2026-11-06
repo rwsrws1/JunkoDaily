@@ -289,6 +289,10 @@ class OfflineRoutineRepo @Inject constructor(
         userUsageDataSource.setSingleEventOptionEnabled(value)
     }
 
+    override suspend fun setChartSingleColumn(value: Boolean) {
+        userUsageDataSource.setChartSingleColumn(value)
+    }
+
     override suspend fun setCardMenuGuideCompleted() {
         userUsageDataSource.setCardMenuGuideCompleted()
     }

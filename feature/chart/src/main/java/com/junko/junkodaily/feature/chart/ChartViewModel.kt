@@ -57,6 +57,12 @@ class ChartViewModel @Inject constructor(
                     repo.setHasReturnedFromMonthChart(true)
                 }
             }
+
+            is ChartContract.Intent.SetChartSingleColumn -> {
+                viewModelScope.launch {
+                    repo.setChartSingleColumn(intent.singleColumn)
+                }
+            }
         }
     }
 }

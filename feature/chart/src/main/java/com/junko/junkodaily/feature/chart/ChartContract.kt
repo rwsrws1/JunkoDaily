@@ -15,5 +15,6 @@ class ChartContract {
         data object DismissYearChartHint : Intent
         data object DismissReturnFromYearChartHint : Intent
         data object DismissReturnFromMonthChartHint : Intent
+        data class SetChartSingleColumn(val singleColumn: Boolean) : Intent
     }
 }

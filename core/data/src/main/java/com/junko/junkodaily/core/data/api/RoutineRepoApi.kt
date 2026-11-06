@@ -39,5 +39,6 @@ interface RoutineRepoApi {
     suspend fun setLastSelectedCardImage(value: String)
     suspend fun setLastSelectedCardName(value: String)
     suspend fun setSingleEventOptionEnabled(value: Boolean)
+    suspend fun setChartSingleColumn(value: Boolean)
     suspend fun setCardMenuGuideCompleted()
 }

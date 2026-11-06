@@ -158,6 +158,9 @@ fun ChartViewModelScreen(
         },
         onDismissReturnFromMonthChartHint = {
             viewModel.handleIntent(ChartContract.Intent.DismissReturnFromMonthChartHint)
+        },
+        onChartSingleColumnChange = { singleColumn ->
+            viewModel.handleIntent(ChartContract.Intent.SetChartSingleColumn(singleColumn))
         }
     )
 }
@@ -171,7 +174,8 @@ fun ChartScreen(
     onDeleteCard: (Long) -> Unit = {},
     onDismissYearChartHint: () -> Unit = {},
     onDismissReturnFromYearChartHint: () -> Unit = {},
-    onDismissReturnFromMonthChartHint: () -> Unit = {}
+    onDismissReturnFromMonthChartHint: () -> Unit = {},
+    onChartSingleColumnChange: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -183,7 +187,9 @@ fun ChartScreen(
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
-    var singleColumn by rememberSaveable { mutableStateOf(true) }
+    // 切换后立刻改本地值，避免等 DataStore 回写。冷启动没有本地值时用已保存的偏好。
+    var singleColumnOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val singleColumn = singleColumnOverride ?: uiState.usageData.chartSingleColumn
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
@@ -495,7 +501,10 @@ fun ChartScreen(
                                         animatedVisibilityScope = this@AnimatedContent,
                                         boundsTransform = customBoundsTransform,
                                         singleColumn = singleColumn,
-                                        onSingleColumnChange = { singleColumn = it },
+                                        onSingleColumnChange = { value ->
+                                            singleColumnOverride = value
+                                            onChartSingleColumnChange(value)
+                                        },
                                     )
                                 }
                         }
