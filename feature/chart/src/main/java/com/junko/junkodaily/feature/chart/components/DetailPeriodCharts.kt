@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.feature.chart.R
@@ -90,9 +91,6 @@ internal fun monthGridDays(
         )
     }
 }
-
-/** 向白色靠近一档，浅色和深色主题里都更淡。 */
-internal fun Color.fadedOneLevel(): Color = copy(alpha = 0.3f).compositeOver(Color.White)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -345,12 +343,13 @@ private fun MonthShapeGrid(
     val unitPolygonPath = remember(cardShapeName) {
         PresetShape.fromName(cardShapeName).polygon.normalized()
     }.toPath()
-    val fadedActive = remember(activeColor) { activeColor.fadedOneLevel() }
+    val fadeOn = MaterialTheme.colorScheme.surface
+    val fadedActive = remember(activeColor) { activeColor.fadedOneLevel(color = fadeOn) }
     val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val fadedInactive = remember(inactiveColor) { inactiveColor.fadedOneLevel() }
+    val fadedInactive = remember(inactiveColor) { inactiveColor.fadedOneLevel(color = fadeOn) }
     val numberOnShape = ContainerLowest
-    val ringColor = OnSurface
-    val fadedNumber = remember(numberOnShape) { numberOnShape.fadedOneLevel() }
+    val ringColor = OnSurface.fadedOneLevel(0.6F, fadeOn)
+    val fadedNumber = remember(numberOnShape) { numberOnShape.fadedOneLevel(color = fadeOn) }
     val onWeekSelectedState = rememberUpdatedState(onWeekSelected)
     val headerHeight = textCache.headerHeight
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,11 +26,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -59,6 +65,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -73,14 +80,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import com.junko.junkodaily.core.designsystem.Black
+import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
-import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.White
+import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
-import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
+import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
@@ -95,7 +105,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -163,7 +172,7 @@ fun DetailedChartCard(
                 .fillMaxWidth(if (adaptiveInfo.isPhoneLandscape()) 0.15f else 0.3f)
                 .aspectRatio(1f / 1.5f),
             colors = CardDefaults.cardColors(
-                containerColor = cardColor.toCompositeOverSurface()
+                containerColor = cardColor.fadedOneLevel()
             ),
             shape = MaterialTheme.shapes.large
         ) {
@@ -328,11 +337,31 @@ fun DetailedChartCard(
 
     @Composable
     fun OptionArea(modifier: Modifier = Modifier) {
-        val oneYearAgo = remember(today) { today.minusYears(1) }
+        var logPeriodOrdinal by rememberSaveable(cardAndLog.card.id) {
+            mutableIntStateOf(LogPeriod.Week.ordinal)
+        }
+        val logPeriod = LogPeriod.entries.getOrElse(logPeriodOrdinal) { LogPeriod.Week }
         val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-        val recentYearLogs = remember(cardAndLog.logs, oneYearAgo) {
+        val visibleLogs = remember(
+            cardAndLog.logs,
+            logPeriod,
+            weekDays,
+            selectedYearMonth,
+            currentYear,
+        ) {
+            val weekStart = weekDays.first().date
+            val weekEnd = weekDays.last().date
             cardAndLog.logs.asSequence()
-                .filter { it.isCompleted && it.recordDate != null && !it.recordDate!!.isBefore(oneYearAgo) }
+                .filter { log ->
+                    val date = log.recordDate
+                    log.isCompleted && date != null && when (logPeriod) {
+                        LogPeriod.Week -> !date.isBefore(weekStart) && !date.isAfter(weekEnd)
+                        LogPeriod.Month ->
+                            date.year == selectedYearMonth.year &&
+                                date.monthValue == selectedYearMonth.monthValue
+                        LogPeriod.Year -> date.year == currentYear
+                    }
+                }
                 .sortedWith(
                     compareByDescending<RoutineDailyLog> { it.recordDate }
                         .thenByDescending { it.completedAt }
@@ -349,30 +378,55 @@ fun DetailedChartCard(
             ),
             shape = MaterialTheme.shapes.large
         ) {
-            if (recentYearLogs.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp, horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 10.dp, start = 16.dp, end = 16.dp),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        val collapse = 10.dp.roundToPx()
+                        layout(placeable.width, (placeable.height - collapse).coerceAtLeast(0)) {
+                            placeable.place(0, 0)
+                        }
+                    },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.no_checkin_record),
-                        style = MaterialTheme.typography.bodyLarge.copy(
+                        text = stringResource(R.string.chart_log_title),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium.copy(
                             color = OnSurface
-                        ),
-                        textAlign = TextAlign.Center
+                        )
+                    )
+                    LogPeriodToggle(
+                        selected = logPeriod,
+                        onSelected = { logPeriodOrdinal = it.ordinal }
                     )
                 }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp, horizontal = 16.dp),
-                    horizontalAlignment = Alignment.Start
-                ) {
+                if (visibleLogs.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.no_checkin_record),
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                color = OnSurface
+                            ),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.height(8.dp))
                     val iconShape = cardShape.toShape()
-                    recentYearLogs.forEachIndexed { index, log ->
+                    visibleLogs.forEachIndexed { index, log ->
                         val recordDate = log.recordDate!!
                         val timeText = remember(log.completedAt) {
                             log.completedAt
@@ -400,9 +454,6 @@ fun DetailedChartCard(
                             }
                         }
 
-                        val isFirst = index == 0
-                        val isLast = index == recentYearLogs.lastIndex
-
                         CheckInTimelineRow(
                             index = index,
                             cardId = log.cardId,
@@ -413,8 +464,8 @@ fun DetailedChartCard(
                             iconShape = iconShape,
                             cardColor = cardColor,
                             isLandscape = adaptiveInfo.isPhoneLandscape(),
-                            isFirst = isFirst,
-                            isLast = isLast
+                            isFirst = index == 0,
+                            isLast = index == visibleLogs.lastIndex
                         )
                     }
                 }
@@ -479,6 +530,71 @@ fun DetailedChartCard(
             )
             WeekChart(Modifier.fillMaxWidth(0.9f))
             OptionArea()
+        }
+    }
+}
+
+private enum class LogPeriod(val labelRes: Int) {
+    Week(R.string.chart_log_period_week),
+    Month(R.string.chart_log_period_month),
+    Year(R.string.chart_log_period_year),
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LogPeriodToggle(
+    modifier: Modifier = Modifier,
+    selected: LogPeriod,
+    onSelected: (LogPeriod) -> Unit,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LogPeriod.entries.forEachIndexed { index, period ->
+            val shapes = when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                LogPeriod.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            }
+            LogPeriodToggleButton(
+                text = stringResource(period.labelRes),
+                checked = selected == period,
+                shapes = shapes,
+                onCheckedChange = { checked ->
+                    if (checked) onSelected(period)
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LogPeriodToggleButton(
+    text: String,
+    checked: Boolean,
+    shapes: ToggleButtonShapes,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        buttonSize = ToggleButtonSize.ExtraSmall,
+        shapes = shapes,
+        colors = ToggleButtonDefaults.colors(
+            containerColor = Container,
+            contentColor = OnSurface,
+            checkedContainerColor = Black,
+            checkedContentColor = White
+        ),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = "xxxxx",
+                modifier = Modifier.alpha(0f),
+            )
+            Text(text = text)
         }
     }
 }
@@ -728,7 +844,8 @@ fun AnimatedBarChart(
     )
     val fadedLabelColor = OnSurface.copy(alpha = 0.42f)
     val textStyleBottom = MaterialTheme.typography.bodyMedium.copy(color = OnSurface)
-    val fadedBarColor = remember(color) { color.fadedOneLevel() }
+    val fadeOn = MaterialTheme.colorScheme.surface
+    val fadedBarColor = remember(color) { color.fadedOneLevel(color = fadeOn) }
     val monthLabels = stringArrayResource(R.array.chart_month_labels)
     val onBarSelectedState = rememberUpdatedState(onBarSelected)
 

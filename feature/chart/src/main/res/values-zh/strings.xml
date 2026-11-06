@@ -57,6 +57,10 @@
     </string-array>
     <string name="chart_layout_single_column">单列</string>
     <string name="chart_layout_double_column">双列</string>
+    <string name="chart_log_title">日志</string>
+    <string name="chart_log_period_week">周</string>
+    <string name="chart_log_period_month">月</string>
+    <string name="chart_log_period_year">年</string>
     <string name="hint_click_month_card_for_year">点击查看详细记录</string>
     <string name="hint_click_return">点击返回</string>
     <string name="hint_return_to_month_chart">点击底部返回月度统计</string>

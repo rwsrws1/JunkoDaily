@@ -100,7 +100,7 @@ import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
-import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
+import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
@@ -374,7 +374,7 @@ fun CardBackNoteOverlay(
                     )
                 },
             shape = RoundedCornerShape(cornerRadiusDp),
-            color = activeCard.composeColor.toCompositeOverSurface(),
+            color = activeCard.composeColor.fadedOneLevel(),
             shadowElevation = lerp(6f, 16f, expand).dp
         ) {
             if (!isShowingBack) {

@@ -120,7 +120,7 @@ import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
-import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
+import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.components.BirthdayBanner
@@ -919,7 +919,7 @@ fun CardGrid(
                 PresetShape.fromName(item.cardShape).polygon
             }
             val animColor by animateColorAsState(
-                targetValue = if (item.isCompleted) item.composeColor else item.composeColor.toCompositeOverSurface(),
+                targetValue = if (item.isCompleted) item.composeColor else item.composeColor.fadedOneLevel(),
                 animationSpec = if (isScratching) tween(if (item.isCompleted) 2000 else 1000) else snap(),
                 finishedListener = {
                     if (isScratching && item.isCompleted) {
@@ -947,7 +947,7 @@ fun CardGrid(
                         alpha = if (activeBackCardId == item.cardId) 0f else 1f
                     },
                     frontFaceColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    backFaceColor = item.composeColor.toCompositeOverSurface(),
+                    backFaceColor = item.composeColor.fadedOneLevel(),
                     onFrontFaceClick = onFrontFaceClick,
                     onBackFaceClick = onBackFaceClick,
                     onCompletedCardClick = {

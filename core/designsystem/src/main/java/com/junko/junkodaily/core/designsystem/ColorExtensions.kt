@@ -111,8 +111,10 @@ fun Color.toArgbLong(): Long {
 fun Long.toComposeColor(): Color = Color(this)
 
 @Composable
-fun Color.toCompositeOverSurface(): Color = this.copy(0.3f)
+fun Color.fadedOneLevel(alpha: Float = 0.3f): Color = this.copy(alpha)
     .compositeOver(MaterialTheme.colorScheme.surface)
+
+fun Color.fadedOneLevel(alpha: Float = 0.3f, color: Color): Color = this.copy(alpha).compositeOver(color)
 
 fun Color.adjustSaturationAndLightness(
     deltaHue: Float? = null,

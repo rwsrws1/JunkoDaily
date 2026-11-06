@@ -90,7 +90,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -120,7 +119,7 @@ import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.toComposeColor
-import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
+import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
@@ -909,7 +908,7 @@ fun CardPickerDialog(
                     })
                 },
             shape = MaterialTheme.shapes.extraLarge,
-            color = animColor.toCompositeOverSurface(),
+            color = animColor.fadedOneLevel(),
             shadowElevation = 12.dp
         ) {
             if (!showingNoteBack) {
@@ -918,7 +917,7 @@ fun CardPickerDialog(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                animColor.toCompositeOverSurface()
+                                animColor.fadedOneLevel()
                             )
                             .padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -940,7 +939,7 @@ fun CardPickerDialog(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                animColor.toCompositeOverSurface()
+                                animColor.fadedOneLevel()
                             )
                             .padding(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
