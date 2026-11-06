@@ -156,7 +156,7 @@ fun DetailedChartCard(
                     modifier = Modifier.fillMaxWidth(0.9f),
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                 )
             }

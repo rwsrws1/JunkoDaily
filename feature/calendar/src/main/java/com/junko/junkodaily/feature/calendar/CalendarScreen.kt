@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -81,6 +83,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -91,7 +94,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.toPath
@@ -153,7 +155,7 @@ private class CalendarTextCache(
 
 @Composable
 private fun rememberCalendarTextCache(): CalendarTextCache {
-    val weekdays = stringArrayResource(R.array.weekday_headers)
+    val weekdays = stringArrayResource(R.array.calendar_weekday_headers)
     val textMeasurer = rememberTextMeasurer(cacheSize = 80)
     val density = LocalDensity.current
     val weekdayStyle = MaterialTheme.typography.labelMedium.copy(
@@ -459,95 +461,75 @@ fun CalendarScreen(
                         preset.polygon.normalized().toPath().asComposePath()
                     }
                 }
+                val isPreview = LocalInspectionMode.current
+                val monthPageModifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .padding(
+                        start = if (isLandscape) 12.dp else 16.dp,
+                        end = 16.dp,
+                        top = if (isLandscape) 4.dp else 8.dp,
+                        bottom = if (isLandscape) 12.dp else 84.dp
+                    )
 
-                SharedTransitionLayout {
-                    AnimatedContent(
-                        targetState = isShowDayDetail,
-                        transitionSpec = {
-                            fadeIn(animationSpec = effectSpecFloat, 0f) togetherWith
-                                fadeOut(animationSpec = effectSpecFloat, 0f)
-                        }
-                    ) { isShow ->
-                        if (isShow) {
-                            CalendarDayDetailPage(
-                                selectedDate = selectedDate,
-                                cardsAndLogs = cardsAndLogs,
-                                isLandscape = isLandscape,
-                                cardModifier = Modifier.sharedBounds(
-                                    sharedContentState = rememberSharedContentState("calendar_day_${selectedDate}"),
-                                    animatedVisibilityScope = this@AnimatedContent,
-                                    boundsTransform = customBoundsTransform,
-                                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
-                                ),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .navigationBarsPadding()
-                                    .padding(
-                                        start = if (isLandscape) 12.dp else 16.dp,
-                                        end = 16.dp,
-                                        top = if (isLandscape) 4.dp else 8.dp,
-                                        bottom = if (isLandscape) 12.dp else 84.dp
-                                    )
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(contentScrollState)
-                            ) {
-                                HorizontalPager(
-                                    state = pagerState,
-                                    key = { it },
-                                    pageSize = PageSize.Fill,
-                                    beyondViewportPageCount = 0,
-                                    pageSpacing = 10.dp,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .layout { measurable, constraints ->
-                                            val targetHeight = if (pagerHeightPx > 0) pagerHeightPx else constraints.maxHeight
-                                            val placeable = measurable.measure(
-                                                constraints.copy(
-                                                    minHeight = targetHeight,
-                                                    maxHeight = targetHeight
-                                                )
-                                            )
-                                            layout(placeable.width, placeable.height) {
-                                                placeable.placeRelative(0, 0)
-                                            }
-                                        }
-                                        .background(Container)
-                                ) { page ->
-                                    val pageDay = remember(page, today) {
-                                        today.minusMonths((tabList.lastIndex - page).toLong())
-                                    }
-
-                                    MonthCalendarOverviewPage(
-                                        cardsAndLogs = cardsAndLogs,
-                                        currentYear = pageDay.year,
-                                        currentMonth = pageDay.monthValue,
-                                        isLandscape = isLandscape,
-                                        textCache = textCache,
-                                        unitPolygonPaths = unitPolygonPaths,
-                                        enableSharedTransition = page == pagerState.currentPage,
-                                        sharedTransitionScope = this@SharedTransitionLayout,
+                if (isPreview) {
+                    CalendarMonthPager(
+                        pagerState = pagerState,
+                        pagerHeightPx = pagerHeightPx,
+                        contentScrollState = contentScrollState,
+                        today = today,
+                        tabCount = tabList.size,
+                        cardsAndLogs = cardsAndLogs,
+                        isLandscape = isLandscape,
+                        textCache = textCache,
+                        unitPolygonPaths = unitPolygonPaths,
+                        boundsTransform = customBoundsTransform,
+                        onDayClick = {},
+                        pageModifier = monthPageModifier
+                    )
+                } else {
+                    SharedTransitionLayout {
+                        AnimatedContent(
+                            targetState = isShowDayDetail,
+                            transitionSpec = {
+                                fadeIn(animationSpec = effectSpecFloat, 0f) togetherWith
+                                    fadeOut(animationSpec = effectSpecFloat, 0f)
+                            }
+                        ) { isShow ->
+                            if (isShow) {
+                                CalendarDayDetailPage(
+                                    selectedDate = selectedDate,
+                                    cardsAndLogs = cardsAndLogs,
+                                    isLandscape = isLandscape,
+                                    cardModifier = Modifier.sharedBounds(
+                                        sharedContentState = rememberSharedContentState("calendar_day_${selectedDate}"),
                                         animatedVisibilityScope = this@AnimatedContent,
                                         boundsTransform = customBoundsTransform,
-                                        onDayClick = { clickedDate ->
-                                            selectedDateEpochDay = clickedDate.toEpochDay()
-                                            isShowHeader = false
-                                            isShowDayDetail = true
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .navigationBarsPadding()
-                                            .padding(
-                                                start = if (isLandscape) 12.dp else 16.dp,
-                                                end = 16.dp,
-                                                top = if (isLandscape) 4.dp else 8.dp,
-                                                bottom = if (isLandscape) 12.dp else 84.dp
-                                            )
-                                    )
-                                }
+                                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
+                                    ),
+                                    modifier = monthPageModifier
+                                )
+                            } else {
+                                CalendarMonthPager(
+                                    pagerState = pagerState,
+                                    pagerHeightPx = pagerHeightPx,
+                                    contentScrollState = contentScrollState,
+                                    today = today,
+                                    tabCount = tabList.size,
+                                    cardsAndLogs = cardsAndLogs,
+                                    isLandscape = isLandscape,
+                                    textCache = textCache,
+                                    unitPolygonPaths = unitPolygonPaths,
+                                    sharedTransitionScope = this@SharedTransitionLayout,
+                                    animatedVisibilityScope = this@AnimatedContent,
+                                    boundsTransform = customBoundsTransform,
+                                    onDayClick = { clickedDate ->
+                                        selectedDateEpochDay = clickedDate.toEpochDay()
+                                        isShowHeader = false
+                                        isShowDayDetail = true
+                                    },
+                                    pageModifier = monthPageModifier
+                                )
                             }
                         }
                     }
@@ -606,6 +588,84 @@ fun CalendarScreen(
 }
 
 @Composable
+private fun CalendarMonthPager(
+    pagerState: PagerState,
+    pagerHeightPx: Int,
+    contentScrollState: ScrollState,
+    today: LocalDate,
+    tabCount: Int,
+    cardsAndLogs: List<RoutineCardsAndLogs>,
+    isLandscape: Boolean,
+    textCache: CalendarTextCache,
+    unitPolygonPaths: Map<PresetShape, Path>,
+    boundsTransform: BoundsTransform,
+    onDayClick: (LocalDate) -> Unit,
+    pageModifier: Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(contentScrollState)
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            key = { it },
+            pageSize = PageSize.Fill,
+            beyondViewportPageCount = 0,
+            pageSpacing = 10.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .layout { measurable, constraints ->
+                    val targetHeight = when {
+                        pagerHeightPx > 0 -> pagerHeightPx
+                        constraints.hasBoundedHeight -> constraints.maxHeight
+                        else -> 0
+                    }
+                    val placeable = measurable.measure(
+                        if (targetHeight > 0) {
+                            constraints.copy(
+                                minHeight = targetHeight,
+                                maxHeight = targetHeight
+                            )
+                        } else {
+                            constraints
+                        }
+                    )
+                    layout(placeable.width, placeable.height) {
+                        placeable.placeRelative(0, 0)
+                    }
+                }
+                .background(Container)
+        ) { page ->
+            val pageDay = remember(page, today, tabCount) {
+                today.minusMonths((tabCount - 1 - page).toLong())
+            }
+            val transitionScope = sharedTransitionScope
+            val visibilityScope = animatedVisibilityScope
+
+            MonthCalendarOverviewPage(
+                cardsAndLogs = cardsAndLogs,
+                currentYear = pageDay.year,
+                currentMonth = pageDay.monthValue,
+                isLandscape = isLandscape,
+                textCache = textCache,
+                unitPolygonPaths = unitPolygonPaths,
+                enableSharedTransition = transitionScope != null &&
+                    visibilityScope != null &&
+                    page == pagerState.currentPage,
+                sharedTransitionScope = transitionScope,
+                animatedVisibilityScope = visibilityScope,
+                boundsTransform = boundsTransform,
+                onDayClick = onDayClick,
+                modifier = pageModifier
+            )
+        }
+    }
+}
+
+@Composable
 private fun MonthCalendarOverviewPage(
     cardsAndLogs: List<RoutineCardsAndLogs>,
     currentYear: Int,
@@ -614,8 +674,8 @@ private fun MonthCalendarOverviewPage(
     textCache: CalendarTextCache,
     unitPolygonPaths: Map<PresetShape, Path>,
     enableSharedTransition: Boolean,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
     boundsTransform: BoundsTransform,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
@@ -800,23 +860,27 @@ private fun CalendarDayCell(
     activeCellBgColor: Color,
     dimmedCellBgColor: Color,
     enableSharedTransition: Boolean,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?,
     boundsTransform: BoundsTransform,
     onClick: () -> Unit,
 ) {
     val cellShape = remember { RoundedCornerShape(8.dp) }
-    val sharedModifier = with(sharedTransitionScope) {
-        if (enableSharedTransition) {
+    val sharedModifier = if (
+        enableSharedTransition &&
+        sharedTransitionScope != null &&
+        animatedVisibilityScope != null
+    ) {
+        with(sharedTransitionScope) {
             Modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState("calendar_day_${slot.date}"),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = boundsTransform,
                 clipInOverlayDuringTransition = OverlayClip(cellShape)
             )
-        } else {
-            Modifier
         }
+    } else {
+        Modifier
     }
 
     Spacer(

@@ -1,0 +1,14 @@
+<resources>
+    <string name="no_checkin_record">还没有打卡记录</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d月</string>
+    <string-array name="calendar_weekday_headers">
+        <item>周日</item>
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+    </string-array>
+</resources>

@@ -8,19 +8,24 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -37,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
@@ -51,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
@@ -110,6 +117,7 @@ fun MonthChartCard(
     completedDaysMask: Int = 2,
     textCache: MonthCalendarTextCache = rememberMonthCalendarTextCache(),
     onChartClick: () -> Unit = {},
+    singleColumn: Boolean = false,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     boundsTransform: BoundsTransform,
@@ -127,86 +135,180 @@ fun MonthChartCard(
     val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val cardText = card.cardText
     val completedCount = completedDaysMask.countOneBits()
+    val isLandscape = currentWindowAdaptiveInfo().isPhoneLandscape()
+    val cardAspectRatio = when {
+        !singleColumn -> 1f / 1.2f
+        isLandscape -> 2.6f
+        else -> 1.7f
+    }
 
     Card(
         onClick = onChartClick,
-        modifier = modifier.aspectRatio(1f / 1.2f),
+        modifier = modifier.aspectRatio(cardAspectRatio),
         colors = CardDefaults.cardColors(
             containerColor = ContainerLowest
         ),
     ) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            cardText,
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(horizontal = 10.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(8.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = 10.dp)
-        ) {
-            MonthCalendarGrid(
+        if (singleColumn) {
+            // 左右栏按 weight 固定比例，标题只在左栏内换行省略。
+            Row(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 8.dp)
+            ) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
+                    Text(
+                        text = cardText,
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Start
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        with(sharedTransitionScope) {
+                            Image(
+                                painter = imagePainter,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxSize(0.78f)
+                                    .sharedBounds(
+                                        sharedContentState = rememberSharedContentState("card_bounds${cardId}"),
+                                        animatedVisibilityScope = animatedVisibilityScope,
+                                        boundsTransform = boundsTransform,
+                                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
+                                    ),
+                                contentScale = ContentScale.Fit,
+                                alpha = 1f
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                MonthCalendarPane(
+                    daysInMonths = daysInMonths,
+                    firstDayOffset = firstDayOffset,
+                    completedDaysMask = completedDaysMask,
+                    completedCount = completedCount,
+                    activeColor = cardColor,
+                    inactiveColor = inactiveColor,
+                    unitPolygonPath = unitPolygonPath,
+                    textCache = textCache,
+                    modifier = Modifier
+                        .weight(1.5f)
+                        .fillMaxHeight()
+                )
+            }
+        } else {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                cardText,
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(horizontal = 10.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(8.dp))
+            MonthCalendarPane(
                 daysInMonths = daysInMonths,
                 firstDayOffset = firstDayOffset,
                 completedDaysMask = completedDaysMask,
+                completedCount = completedCount,
                 activeColor = cardColor,
                 inactiveColor = inactiveColor,
                 unitPolygonPath = unitPolygonPath,
                 textCache = textCache,
-                modifier = Modifier.fillMaxSize().padding(bottom = 10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 10.dp),
+                overlay = {
+                    with(sharedTransitionScope) {
+                        Image(
+                            painter = imagePainter,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .sharedBounds(
+                                    sharedContentState = rememberSharedContentState("card_bounds${cardId}"),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = boundsTransform,
+                                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
+                                ),
+                            alpha = 0f
+                        )
+                    }
+                }
             )
-            with(sharedTransitionScope) {
-                Image(
-                    painter = imagePainter,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState("card_bounds${cardId}"),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = boundsTransform,
-                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium)
-                        ),
-                    alpha = 0f
-                )
+        }
+    }
+}
+
+@Composable
+private fun MonthCalendarPane(
+    daysInMonths: Int,
+    firstDayOffset: Int,
+    completedDaysMask: Int,
+    completedCount: Int,
+    activeColor: Color,
+    inactiveColor: Color,
+    unitPolygonPath: Path,
+    textCache: MonthCalendarTextCache,
+    modifier: Modifier = Modifier,
+    overlay: @Composable BoxScope.() -> Unit = {},
+) {
+    Box(modifier) {
+        MonthCalendarGrid(
+            daysInMonths = daysInMonths,
+            firstDayOffset = firstDayOffset,
+            completedDaysMask = completedDaysMask,
+            activeColor = activeColor,
+            inactiveColor = inactiveColor,
+            unitPolygonPath = unitPolygonPath,
+            textCache = textCache,
+            modifier = Modifier.fillMaxSize().padding(bottom = 10.dp)
+        )
+        overlay()
+        Row(
+            Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Spacer(Modifier.weight(4f))
+
+            Spacer(
+                Modifier
+                    .size(15.dp)
+                    .drawPolygonShape(unitPolygonPath, activeColor)
+            )
+            Spacer(Modifier.weight(0.1f))
+            Box {
+                Text("00", Modifier.alpha(0f))
+                Text("$completedCount")
             }
+            Spacer(Modifier.weight(0.4f))
 
-            Row(
-                Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Spacer(Modifier.weight(4f))
-
-                Spacer(
-                    Modifier
-                        .size(15.dp)
-                        .drawPolygonShape(unitPolygonPath, cardColor)
-                )
-                Spacer(Modifier.weight(0.1f))
-                Box {
-                    Text("00", Modifier.alpha(0f))
-                    Text("$completedCount")
-                }
-                Spacer(Modifier.weight(0.4f))
-
-                Spacer(
-                    Modifier
-                        .size(15.dp)
-                        .drawPolygonShape(unitPolygonPath, inactiveColor)
-                )
-                Spacer(Modifier.weight(0.1f))
-                Box {
-                    Text("00", Modifier.alpha(0f))
-                    Text("${daysInMonths - completedCount}")
-                }
-                Spacer(Modifier.weight(0.1f))
+            Spacer(
+                Modifier
+                    .size(15.dp)
+                    .drawPolygonShape(unitPolygonPath, inactiveColor)
+            )
+            Spacer(Modifier.weight(0.1f))
+            Box {
+                Text("00", Modifier.alpha(0f))
+                Text("${daysInMonths - completedCount}")
             }
+            Spacer(Modifier.weight(0.1f))
         }
     }
 }
@@ -328,12 +430,30 @@ private fun Modifier.drawPolygonShape(
 @Preview
 @Composable
 private fun Preview() {
+    MonthChartCardPreview()
+}
+
+@Preview(name = "单列", widthDp = 390, heightDp = 280)
+@Composable
+private fun PreviewSingleColumn() {
+    MonthChartCardPreview(singleColumn = true)
+}
+
+@Preview(name = "横屏", widthDp = 840, heightDp = 400)
+@Composable
+private fun PreviewLandscape() {
+    MonthChartCardPreview(singleColumn = true)
+}
+
+@Composable
+private fun MonthChartCardPreview(singleColumn: Boolean = false) {
     SharedTransitionLayout {
         AnimatedContent(
             targetState = true
         ) { isShow ->
             if (isShow) {
                 MonthChartCard(
+                    singleColumn = singleColumn,
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this@AnimatedContent,
                     boundsTransform = BoundsTransform { _, _ -> tween<Rect>() },

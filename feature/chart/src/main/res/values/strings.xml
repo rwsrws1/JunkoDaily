@@ -28,6 +28,8 @@
         <item>Fri</item>
         <item>Sat</item>
     </string-array>
+    <string name="chart_layout_single_column">Single column</string>
+    <string name="chart_layout_double_column">Two columns</string>
     <string name="hint_click_month_card_for_year">Tap to view detailed records</string>
     <string name="hint_click_return">Tap to go back</string>
     <string name="hint_return_to_month_chart">Tap bottom button to return to monthly view</string>

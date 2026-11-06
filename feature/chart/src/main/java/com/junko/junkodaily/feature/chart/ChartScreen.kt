@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -45,6 +47,7 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -56,6 +59,10 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -79,6 +86,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -172,6 +180,7 @@ fun ChartScreen(
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
+    var singleColumn by rememberSaveable { mutableStateOf(true) }
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
 
     val today = remember { LocalDate.now() }
@@ -448,37 +457,39 @@ fun ChartScreen(
                                     .fillMaxSize()
                                     .background(Container)
                             ) { page ->
-                                val pageDay = remember(page, today) {
-                                    today.minusMonths((tabList.lastIndex - page).toLong())
+                                    val pageDay = remember(page, today) {
+                                        today.minusMonths((tabList.lastIndex - page).toLong())
+                                    }
+
+                                    val lazyGridState = rememberLazyGridState()
+
+                                    MonthChartPage(
+                                        cardsAndLogs = cardsAndLogs,
+                                        currentYear = pageDay.year,
+                                        currentMonth = pageDay.monthValue,
+                                        adaptiveInfo = adaptiveInfo,
+                                        state = lazyGridState,
+                                        trackFirstCardBounds = showDetailHint && page == pagerState.currentPage,
+                                        onChartClick = { cardId ->
+                                            if (step == OnboardingStep.OpenDetailRecord) {
+                                                onDismissYearChartHint()
+                                            }
+                                            clickCardId = cardId
+                                            isShowHeader = false
+                                            isShowWithYear = true
+                                        },
+                                        onFirstCardPositioned = { bounds ->
+                                            if (page == pagerState.currentPage) {
+                                                firstMonthCardBounds = bounds
+                                            }
+                                        },
+                                        sharedTransitionScope = this@SharedTransitionLayout,
+                                        animatedVisibilityScope = this@AnimatedContent,
+                                        boundsTransform = customBoundsTransform,
+                                        singleColumn = singleColumn,
+                                        onSingleColumnChange = { singleColumn = it },
+                                    )
                                 }
-
-                                val lazyGridState = rememberLazyGridState()
-
-                                MonthChartPage(
-                                    cardsAndLogs = cardsAndLogs,
-                                    currentYear = pageDay.year,
-                                    currentMonth = pageDay.monthValue,
-                                    adaptiveInfo = adaptiveInfo,
-                                    state = lazyGridState,
-                                    trackFirstCardBounds = showDetailHint && page == pagerState.currentPage,
-                                    onChartClick = { cardId ->
-                                        if (step == OnboardingStep.OpenDetailRecord) {
-                                            onDismissYearChartHint()
-                                        }
-                                        clickCardId = cardId
-                                        isShowHeader = false
-                                        isShowWithYear = true
-                                    },
-                                    onFirstCardPositioned = { bounds ->
-                                        if (page == pagerState.currentPage) {
-                                            firstMonthCardBounds = bounds
-                                        }
-                                    },
-                                    sharedTransitionScope = this@SharedTransitionLayout,
-                                    animatedVisibilityScope = this@AnimatedContent,
-                                    boundsTransform = customBoundsTransform,
-                                )
-                            }
                         }
                     }
                 }
@@ -580,6 +591,8 @@ private fun MonthChartPage(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     boundsTransform: BoundsTransform,
+    singleColumn: Boolean = true,
+    onSingleColumnChange: (Boolean) -> Unit = {},
 ) {
     val isLandscape = adaptiveInfo.isPhoneLandscape()
     val scaleFactor = if (isLandscape) 1f else 1f
@@ -593,7 +606,7 @@ private fun MonthChartPage(
         )
     }
 
-    val minSize = if (isLandscape) 150.dp else 150.dp
+    val minSize = 150.dp
     val yearMonth = remember(currentYear, currentMonth) {
         YearMonth.of(currentYear, currentMonth)
     }
@@ -606,17 +619,40 @@ private fun MonthChartPage(
 
         LazyVerticalGrid(
             modifier = Modifier.fillMaxSize(),
-            columns = GridCells.Adaptive(minSize),
+            columns = if (singleColumn) GridCells.Fixed(1) else GridCells.Adaptive(minSize),
             state = state,
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = 10.dp,
+                top = 4.dp,
                 bottom = if (isLandscape) 10.dp else 90.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item(
+                key = "layout_mode_toggle",
+                span = { GridItemSpan(maxLineSpan) },
+                contentType = "layout_mode_toggle"
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val collapse = 8.dp.roundToPx()
+                            layout(placeable.width, (placeable.height - collapse).coerceAtLeast(0)) {
+                                placeable.place(0, 0)
+                            }
+                        },
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    ChartLayoutModeToggle(
+                        singleColumn = singleColumn,
+                        onSingleColumnChange = onSingleColumnChange
+                    )
+                }
+            }
             itemsIndexed(
                 items = cardsAndLogs,
                 key = { _, item -> item.card.id },
@@ -663,7 +699,8 @@ private fun MonthChartPage(
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = boundsTransform,
-                        cardId = item.card.id
+                        cardId = item.card.id,
+                        singleColumn = singleColumn
                     )
                 }
             }
@@ -715,6 +752,66 @@ private fun YearChartPage(
 
 //        }
 //    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ChartLayoutModeToggle(
+    singleColumn: Boolean,
+    onSingleColumnChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ChartLayoutToggleButton(
+            checked = !singleColumn,
+            iconRes = if (singleColumn) R.drawable.grid_on else R.drawable.grid_on_filled,
+            contentDescription = stringResource(R.string.chart_layout_double_column),
+            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+            onCheckedChange = { checked ->
+                if (checked) onSingleColumnChange(false)
+            }
+        )
+        ChartLayoutToggleButton(
+            checked = singleColumn,
+            iconRes = if (singleColumn) R.drawable.table_rows_filled else R.drawable.table_rows,
+            contentDescription = stringResource(R.string.chart_layout_single_column),
+            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+            onCheckedChange = { checked ->
+                if (checked) onSingleColumnChange(true)
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ChartLayoutToggleButton(
+    checked: Boolean,
+    iconRes: Int,
+    contentDescription: String,
+    shapes: ToggleButtonShapes,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        shapes = shapes,
+        colors = ToggleButtonDefaults.colors(
+            containerColor = ContainerLowest,
+            contentColor = OnSurface,
+            checkedContainerColor = Black,
+            checkedContentColor = White
+        ),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            modifier = Modifier.size(16.dp)
+        )
+    }
 }
 
 @Preview
