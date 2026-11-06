@@ -6,9 +6,8 @@
     <string name="card_note_placeholder">Write something…</string>
     <string name="card_note_add_image">Add Image</string>
     <string name="card_name_placeholder">Give it a name</string>
-    <string name="picker_random">Random</string>
+    <string name="picker_random">Shuffle</string>
     <string name="picker_complete">Done</string>
-    <string name="picker_single_event">Once</string>
     <string name="picker_go_to_note">Add note</string>
     <string name="hint_swipe_previous_date">Swipe left to view earlier dates</string>
     <string name="hint_click_card_to_check_in">Tap to check in</string>

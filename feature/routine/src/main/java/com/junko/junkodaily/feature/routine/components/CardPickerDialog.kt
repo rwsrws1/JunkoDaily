@@ -60,8 +60,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -146,9 +144,7 @@ fun FullscreenCustomOverlay(
     onImageSelected: (String) -> Unit = {},
     onNameSelected: (String) -> Unit = {},
     eventDate: LocalDate = LocalDate.now(),
-    showSingleEventOption: Boolean = false,
-    initialSingleEvent: Boolean = false,
-    onSingleEventSelected: (Boolean) -> Unit = {},
+    singleEventMode: Boolean = false,
 ) {
     var pickerSessionId by rememberSaveable { mutableIntStateOf(0) }
     var wasShowing by rememberSaveable { mutableStateOf(false) }
@@ -225,9 +221,7 @@ fun FullscreenCustomOverlay(
                     onImageSelected = onImageSelected,
                     onNameSelected = onNameSelected,
                     eventDate = eventDate,
-                    showSingleEventOption = showSingleEventOption,
-                    initialSingleEvent = initialSingleEvent,
-                    onSingleEventSelected = onSingleEventSelected,
+                    singleEventMode = singleEventMode,
                     onDismiss = onDismiss
                 )
             }
@@ -247,9 +241,7 @@ fun CardPickerDialog(
     onImageSelected: (String) -> Unit = {},
     onNameSelected: (String) -> Unit = {},
     eventDate: LocalDate = LocalDate.now(),
-    showSingleEventOption: Boolean = false,
-    initialSingleEvent: Boolean = false,
-    onSingleEventSelected: (Boolean) -> Unit = {},
+    singleEventMode: Boolean = false,
     onDismiss: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -275,8 +267,7 @@ fun CardPickerDialog(
     }
     var isSubmitting by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val singleEventAvailable = showSingleEventOption && editingCard == null && !showGuide
-    var isSingleEvent by rememberSaveable { mutableStateOf(initialSingleEvent) }
+    val singleEventModeActive = singleEventMode && editingCard == null && !showGuide
     var isNoteMode by rememberSaveable { mutableStateOf(false) }
     val flipProgress = remember { Animatable(if (isNoteMode) 1f else 0f) }
     var flipJob by remember { mutableStateOf<Job?>(null) }
@@ -570,63 +561,25 @@ fun CardPickerDialog(
                         }
                     }
                     Spacer(Modifier.size(8.dp))
-                    if (singleEventAvailable) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Slider(
-                                state = slideState,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .onGloballyPositioned { sliderBounds = it.boundsInRoot() },
-                                enabled = true,
-                                onValueChange = {
-                                    clearNameFieldFocus()
-                                    slideState.value = it
-                                    if (showGuide && guideStep == 5) {
-                                        guideStep = 6
-                                    }
-                                },
-                                onValueChangeFinished = null,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = animColor,
-                                    activeTrackColor = animColor,
-                                    inactiveTrackColor = animColor.copy(alpha = 0.24f)
-                                ),
-                                interactionSource = remember { MutableInteractionSource() }
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            SingleEventToggle(
-                                checked = isSingleEvent,
-                                onCheckedChange = {
-                                    clearNameFieldFocus()
-                                    isSingleEvent = it
-                                    onSingleEventSelected(it)
-                                }
-                            )
-                        }
-                    } else {
-                        Slider(
-                            state = slideState,
-                            modifier = Modifier.onGloballyPositioned { sliderBounds = it.boundsInRoot() },
-                            enabled = true,
-                            onValueChange = {
-                                clearNameFieldFocus()
-                                slideState.value = it
-                                if (showGuide && guideStep == 5) {
-                                    guideStep = 6
-                                }
-                            },
-                            onValueChangeFinished = null,
-                            colors = SliderDefaults.colors(
-                                thumbColor = animColor,
-                                activeTrackColor = animColor,
-                                inactiveTrackColor = animColor.copy(alpha = 0.24f)
-                            ),
-                            interactionSource = remember { MutableInteractionSource() }
-                        )
-                    }
+                    Slider(
+                        state = slideState,
+                        modifier = Modifier.onGloballyPositioned { sliderBounds = it.boundsInRoot() },
+                        enabled = true,
+                        onValueChange = {
+                            clearNameFieldFocus()
+                            slideState.value = it
+                            if (showGuide && guideStep == 5) {
+                                guideStep = 6
+                            }
+                        },
+                        onValueChangeFinished = null,
+                        colors = SliderDefaults.colors(
+                            thumbColor = animColor,
+                            activeTrackColor = animColor,
+                            inactiveTrackColor = animColor.copy(alpha = 0.24f)
+                        ),
+                        interactionSource = remember { MutableInteractionSource() }
+                    )
                     Spacer(Modifier.size(8.dp))
                 }
             }
@@ -683,7 +636,7 @@ fun CardPickerDialog(
                                 }
                                 return@ButtonPrimary
                             }
-                            if (singleEventAvailable && isSingleEvent) {
+                            if (singleEventModeActive) {
                                 val needWaitKeyboardHide = isImeVisible || isTextFieldFocused
                                 focusManager.clearFocus(force = true)
                                 keyboardController?.hide()
@@ -740,7 +693,7 @@ fun CardPickerDialog(
                             }
                         }
                     ) {
-                        val goToNote = singleEventAvailable && isSingleEvent
+                        val goToNote = singleEventModeActive
                         Text(
                             text = stringResource(
                                 if (goToNote) R.string.picker_go_to_note else R.string.picker_complete
@@ -1149,43 +1102,6 @@ fun CardPickerDialog(
                     guideStep = 3
                 }
             }
-        )
-    }
-}
-
-@Composable
-private fun SingleEventToggle(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.picker_single_event),
-            modifier = Modifier.clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = { onCheckedChange(!checked) }
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.surface,
-            maxLines = 1
-        )
-        Spacer(Modifier.width(4.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.inverseSurface,
-                checkedTrackColor = MaterialTheme.colorScheme.surface,
-                checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = MaterialTheme.colorScheme.surface,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
-                uncheckedBorderColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
-            )
         )
     }
 }

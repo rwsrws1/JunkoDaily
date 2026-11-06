@@ -200,10 +200,6 @@ fun RoutineScreen(
     var hasPickedImage by rememberSaveable { mutableStateOf(false) }
     var lastSelectedName by rememberSaveable { mutableStateOf("") }
     var hasPickedName by rememberSaveable { mutableStateOf(false) }
-    var lastSelectedSingleEvent by rememberSaveable { mutableStateOf(false) }
-    var hasPickedSingleEvent by rememberSaveable { mutableStateOf(false) }
-    var hasTrackedSingleEventOption by rememberSaveable { mutableStateOf(false) }
-    var trackedSingleEventOption by rememberSaveable { mutableStateOf(false) }
     val newestCard = remember(uiState.cardWithLogsMap) {
         uiState.cardWithLogsMap.values
             .asSequence()
@@ -222,29 +218,6 @@ fun RoutineScreen(
         val stored = uiState.usageData.lastSelectedCardName.ifBlank { newestCard?.cardText.orEmpty() }
         if (stored.isNotBlank()) {
             lastSelectedName = stored
-        }
-    }
-    LaunchedEffect(
-        uiState.isLoading,
-        uiState.usageData.singleEventOptionEnabled,
-        uiState.usageData.lastSelectedSingleEvent,
-    ) {
-        if (uiState.isLoading) return@LaunchedEffect
-        val optionEnabled = uiState.usageData.singleEventOptionEnabled
-        if (!hasTrackedSingleEventOption) {
-            hasTrackedSingleEventOption = true
-            trackedSingleEventOption = optionEnabled
-            if (!hasPickedSingleEvent) {
-                lastSelectedSingleEvent = uiState.usageData.lastSelectedSingleEvent
-            }
-            return@LaunchedEffect
-        }
-        if (trackedSingleEventOption != optionEnabled) {
-            trackedSingleEventOption = optionEnabled
-            hasPickedSingleEvent = true
-            lastSelectedSingleEvent = optionEnabled
-        } else if (!hasPickedSingleEvent) {
-            lastSelectedSingleEvent = uiState.usageData.lastSelectedSingleEvent
         }
     }
     var editingCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
@@ -693,7 +666,7 @@ fun RoutineScreen(
                 ) {
                     Icon(
                         painter = painterResource(
-                            if (uiState.usageData.singleEventOptionEnabled && lastSelectedSingleEvent) {
+                            if (uiState.usageData.singleEventOptionEnabled) {
                                 AppIcons.addNotes
                             } else {
                                 AppIcons.add
@@ -808,13 +781,7 @@ fun RoutineScreen(
                         handler(RoutineContract.Intent.RememberCardName(name))
                     },
                     eventDate = uiState.selectedDate,
-                    showSingleEventOption = uiState.usageData.singleEventOptionEnabled,
-                    initialSingleEvent = lastSelectedSingleEvent,
-                    onSingleEventSelected = { enabled ->
-                        hasPickedSingleEvent = true
-                        lastSelectedSingleEvent = enabled
-                        handler(RoutineContract.Intent.RememberSingleEvent(enabled))
-                    },
+                    singleEventMode = uiState.usageData.singleEventOptionEnabled,
                 )
 
                 CardBackNoteOverlay(

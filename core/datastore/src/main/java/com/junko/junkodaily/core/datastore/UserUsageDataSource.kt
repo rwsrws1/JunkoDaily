@@ -31,7 +31,6 @@ class UserUsageDataSource @Inject constructor(
         val HAS_CLICKED_CALENDAR_BUTTON = booleanPreferencesKey("has_clicked_calendar_button")
         val LAST_SELECTED_CARD_IMAGE = stringPreferencesKey("last_selected_card_image")
         val LAST_SELECTED_CARD_NAME = stringPreferencesKey("last_selected_card_name")
-        val LAST_SELECTED_SINGLE_EVENT = booleanPreferencesKey("last_selected_single_event")
         val SINGLE_EVENT_OPTION_ENABLED = booleanPreferencesKey("single_event_option_enabled")
     }
 
@@ -52,7 +51,6 @@ class UserUsageDataSource @Inject constructor(
             hasClickedCalendarButton = preferences[Keys.HAS_CLICKED_CALENDAR_BUTTON] ?: false,
             lastSelectedCardImage = preferences[Keys.LAST_SELECTED_CARD_IMAGE].orEmpty(),
             lastSelectedCardName = preferences[Keys.LAST_SELECTED_CARD_NAME].orEmpty(),
-            lastSelectedSingleEvent = preferences[Keys.LAST_SELECTED_SINGLE_EVENT] ?: false,
             singleEventOptionEnabled = preferences[Keys.SINGLE_EVENT_OPTION_ENABLED] ?: false,
         )
     }
@@ -117,15 +115,8 @@ class UserUsageDataSource @Inject constructor(
         dataStore.edit { it[Keys.LAST_SELECTED_CARD_NAME] = value }
     }
 
-    suspend fun setLastSelectedSingleEvent(value: Boolean) {
-        dataStore.edit { it[Keys.LAST_SELECTED_SINGLE_EVENT] = value }
-    }
-
     suspend fun setSingleEventOptionEnabled(value: Boolean) {
-        dataStore.edit {
-            it[Keys.SINGLE_EVENT_OPTION_ENABLED] = value
-            it[Keys.LAST_SELECTED_SINGLE_EVENT] = value
-        }
+        dataStore.edit { it[Keys.SINGLE_EVENT_OPTION_ENABLED] = value }
     }
 
     suspend fun setCardMenuGuideCompleted() {
