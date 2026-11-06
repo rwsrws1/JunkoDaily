@@ -418,13 +418,14 @@ private fun CheckInTimelineRow(
     var remainingWidthPx by remember { mutableIntStateOf(0) }
     val remainingWidthDp = with(density) { remainingWidthPx.toDp() }
     val appearProgress = remember(cardId, recordDate) { Animatable(0f) }
+    val animationSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
 
     LaunchedEffect(cardId, recordDate, index) {
         appearProgress.snapTo(0f)
         delay(index * 80L)
         appearProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing)
+            animationSpec = animationSpec
         )
     }
 

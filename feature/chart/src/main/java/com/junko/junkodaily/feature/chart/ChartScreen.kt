@@ -84,10 +84,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -116,6 +118,7 @@ import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.feature.chart.components.DetailedChartCard
 import com.junko.junkodaily.feature.chart.components.MonthChartCard
 import com.junko.junkodaily.feature.chart.components.rememberMonthCalendarTextCache
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -202,6 +205,8 @@ fun ChartScreen(
 
     var isShowWithYear by rememberSaveable { mutableStateOf(false) }
     var clickCardId by rememberSaveable { mutableLongStateOf(0) }
+    // 从年视图返回时月历页会重新进入组合。这时跳过渐入，避免和共享元素过渡叠在一起。
+    var skipMonthChartAppear by remember { mutableStateOf(false) }
     val isDetailedChartVisible = isShowWithYear && cardsAndLogs.any { it.card.id == clickCardId }
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var firstMonthCardBounds by remember { mutableStateOf(Rect.Zero) }
@@ -476,8 +481,11 @@ fun ChartScreen(
                                             }
                                             clickCardId = cardId
                                             isShowHeader = false
+                                            skipMonthChartAppear = true
                                             isShowWithYear = true
                                         },
+                                        animateAppearance = !skipMonthChartAppear,
+                                        onAppearConsumed = { skipMonthChartAppear = false },
                                         onFirstCardPositioned = { bounds ->
                                             if (page == pagerState.currentPage) {
                                                 firstMonthCardBounds = bounds
@@ -577,6 +585,9 @@ fun ChartScreen(
     }
 }
 
+private val MonthChartAppearRise = 100.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonthChartPage(
     modifier: Modifier = Modifier,
@@ -593,6 +604,8 @@ private fun MonthChartPage(
     boundsTransform: BoundsTransform,
     singleColumn: Boolean = true,
     onSingleColumnChange: (Boolean) -> Unit = {},
+    animateAppearance: Boolean = true,
+    onAppearConsumed: () -> Unit = {},
 ) {
     val isLandscape = adaptiveInfo.isPhoneLandscape()
     val scaleFactor = if (isLandscape) 1f else 1f
@@ -607,28 +620,54 @@ private fun MonthChartPage(
     }
 
     val minSize = 150.dp
+    val contentHorizontalPadding = 20.dp
+    val columnSpacing = 14.dp
     val yearMonth = remember(currentYear, currentMonth) {
         YearMonth.of(currentYear, currentMonth)
     }
     val daysInMonths = yearMonth.lengthOfMonth()
     // 周日对应列索引 0，周一至周六对应列索引 1..6
     val firstDayOffset = yearMonth.atDay(1).dayOfWeek.value % 7
+    val appearSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val animateOnEnter = remember { animateAppearance }
+    val appearStartedAt = remember { System.currentTimeMillis() }
+    // 进度挂在页面上。LazyVerticalGrid 回收 item 后仍沿用同一 Animatable，滑回来不会重播。
+    val appearProgressByCard = remember {
+        mutableMapOf<Long, Animatable<Float, AnimationVector1D>>()
+    }
+    LaunchedEffect(Unit) {
+        onAppearConsumed()
+    }
 
     CompositionLocalProvider(LocalDensity provides scaledDensity) {
         val textCache = rememberMonthCalendarTextCache()
+        val density = LocalDensity.current
+        var gridWidthPx by remember { mutableIntStateOf(0) }
+        val columnCount = remember(gridWidthPx, singleColumn, density, minSize, columnSpacing, contentHorizontalPadding) {
+            if (singleColumn || gridWidthPx <= 0) {
+                if (singleColumn) 1 else 0
+            } else {
+                val available = gridWidthPx - with(density) { (contentHorizontalPadding * 2).roundToPx() }
+                val spacingPx = with(density) { columnSpacing.roundToPx() }
+                val minCellPx = with(density) { minSize.roundToPx() }
+                ((available.coerceAtLeast(0) + spacingPx) / (minCellPx + spacingPx)).coerceAtLeast(1)
+            }
+        }
 
         LazyVerticalGrid(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { gridWidthPx = it.width },
             columns = if (singleColumn) GridCells.Fixed(1) else GridCells.Adaptive(minSize),
             state = state,
             contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
+                start = contentHorizontalPadding,
+                end = contentHorizontalPadding,
                 top = 4.dp,
                 bottom = if (isLandscape) 10.dp else 90.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(columnSpacing)
         ) {
             item(
                 key = "layout_mode_toggle",
@@ -674,9 +713,37 @@ private fun MonthChartPage(
                     }
                     mask
                 }
+                val isAtTop = state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0
+                val appearProgress = remember(item.card.id) {
+                    appearProgressByCard.getOrPut(item.card.id) {
+                        Animatable(if (animateOnEnter && isAtTop) 0f else 1f)
+                    }
+                }
+                val rowIndex = if (columnCount > 0) index / columnCount else index
+                LaunchedEffect(item.card.id, rowIndex, columnCount, isAtTop) {
+                    if (!animateOnEnter || appearProgress.value >= 1f) return@LaunchedEffect
+                    if (!isAtTop) {
+                        appearProgress.snapTo(1f)
+                        return@LaunchedEffect
+                    }
+                    if (columnCount <= 0) return@LaunchedEffect
+                    if (appearProgress.value == 0f) {
+                        val remainingDelay = rowIndex * 240L - (System.currentTimeMillis() - appearStartedAt)
+                        if (remainingDelay > 0L) delay(remainingDelay)
+                    }
+                    appearProgress.animateTo(
+                        targetValue = 1f,
+                        animationSpec = appearSpec
+                    )
+                }
                 with(sharedTransitionScope) {
                     MonthChartCard(
                         modifier = modifier
+                            .graphicsLayer {
+                                val progress = appearProgress.value
+                                alpha = progress
+                                translationY = (1f - progress) * MonthChartAppearRise.toPx()
+                            }
                             .then(
                                 if (index == 0 && trackFirstCardBounds) {
                                     Modifier.onGloballyPositioned { onFirstCardPositioned(it.boundsInRoot()) }
