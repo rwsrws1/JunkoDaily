@@ -798,13 +798,16 @@ private fun MonthCalendarOverviewPage(
             }
         ) { measurables, constraints ->
             val cellGap = 4.dp.toPx()
+            // Fix: Check whether constraints are bounded to prevent Constraints.Infinity (Int.MAX_VALUE) from resulting in invalid cell dimensions and layout crash.
+            val safeMaxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+            val safeMaxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
             if (!isLandscape) {
                 val headerHeight = textCache.maxWeekdayHeightPx + 6.dp.toPx()
                 val headerBottomGap = 4.dp.toPx()
-                val colWidth = ((constraints.maxWidth - cellGap * (DAYS_PER_WEEK - 1)) / DAYS_PER_WEEK)
+                val colWidth = ((safeMaxWidth - cellGap * (DAYS_PER_WEEK - 1)) / DAYS_PER_WEEK)
                     .coerceAtLeast(0f)
                 val gridTop = headerHeight + headerBottomGap
-                val availableGridHeight = (constraints.maxHeight - gridTop).coerceAtLeast(0f)
+                val availableGridHeight = (safeMaxHeight - gridTop).coerceAtLeast(0f)
                 val rowHeight = ((availableGridHeight - cellGap * (CALENDAR_WEEKS - 1)) / CALENDAR_WEEKS)
                     .coerceAtLeast(0f)
 
@@ -813,7 +816,7 @@ private fun MonthCalendarOverviewPage(
                 val cellConstraints = Constraints.fixed(cellW, cellH)
                 val placeables = measurables.map { it.measure(cellConstraints) }
 
-                layout(constraints.maxWidth, constraints.maxHeight) {
+                layout(safeMaxWidth, safeMaxHeight) {
                     for (slotIdx in placeables.indices) {
                         val row = slotIdx / DAYS_PER_WEEK
                         val col = slotIdx % DAYS_PER_WEEK
@@ -825,10 +828,10 @@ private fun MonthCalendarOverviewPage(
             } else {
                 val headerWidth = textCache.maxWeekdayWidthPx + 8.dp.toPx()
                 val headerRightGap = 6.dp.toPx()
-                val rowHeight = ((constraints.maxHeight - cellGap * (DAYS_PER_WEEK - 1)) / DAYS_PER_WEEK)
+                val rowHeight = ((safeMaxHeight - cellGap * (DAYS_PER_WEEK - 1)) / DAYS_PER_WEEK)
                     .coerceAtLeast(0f)
                 val gridLeft = headerWidth + headerRightGap
-                val availableGridWidth = (constraints.maxWidth - gridLeft).coerceAtLeast(0f)
+                val availableGridWidth = (safeMaxWidth - gridLeft).coerceAtLeast(0f)
                 val colWidth = ((availableGridWidth - cellGap * (CALENDAR_WEEKS - 1)) / CALENDAR_WEEKS)
                     .coerceAtLeast(0f)
 
@@ -837,7 +840,7 @@ private fun MonthCalendarOverviewPage(
                 val cellConstraints = Constraints.fixed(cellW, cellH)
                 val placeables = measurables.map { it.measure(cellConstraints) }
 
-                layout(constraints.maxWidth, constraints.maxHeight) {
+                layout(safeMaxWidth, safeMaxHeight) {
                     for (slotIdx in placeables.indices) {
                         val weekCol = slotIdx / DAYS_PER_WEEK
                         val weekdayRow = slotIdx % DAYS_PER_WEEK
