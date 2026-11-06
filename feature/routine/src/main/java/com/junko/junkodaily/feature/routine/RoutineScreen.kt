@@ -89,6 +89,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -1012,31 +1013,25 @@ fun CardGrid(
                                 )
                             }
                             Spacer(Modifier.weight(1f))
-                            Text(
-                                text = item.cardText,
-                                modifier = Modifier.fillMaxWidth(0.9f),
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                            )
-                            Spacer(Modifier.weight(1f))
-                        }
-                        if (item.singleEventDate != null) {
+                            val cardTitleStyle = LocalTextStyle.current
+                            val cardTitleHeight = with(LocalDensity.current) {
+                                cardTitleStyle.lineHeight.toDp() * 2
+                            }
                             Box(
                                 modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(8.dp)
-                                    .size(16.dp)
-                                    .clip(CircleShape),
+                                    .fillMaxWidth(0.9f)
+                                    .height(cardTitleHeight),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.looks_one),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(11.dp),
-                                    tint = MaterialTheme.colorScheme.inverseSurface
+                                Text(
+                                    text = item.cardText,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    style = cardTitleStyle,
                                 )
                             }
+                            Spacer(Modifier.weight(1f))
                         }
                         if (item.noteText.isNotBlank() || item.noteImage.isNotBlank()) {
                             Box(

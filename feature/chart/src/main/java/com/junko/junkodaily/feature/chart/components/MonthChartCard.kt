@@ -130,12 +130,12 @@ fun MonthChartCard(
 
     Card(
         onClick = onChartClick,
-        modifier = modifier.aspectRatio(1f / 1.3f),
+        modifier = modifier.aspectRatio(1f / 1.2f),
         colors = CardDefaults.cardColors(
             containerColor = ContainerLowest
         ),
     ) {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             cardText,
             Modifier
@@ -176,40 +176,38 @@ fun MonthChartCard(
                     alpha = 0f
                 )
             }
-        }
 
-        Spacer(Modifier.height(5.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Spacer(Modifier.weight(1f))
 
-            Spacer(
-                Modifier
-                    .size(15.dp)
-                    .drawPolygonShape(unitPolygonPath, cardColor)
-            )
-            Spacer(Modifier.weight(0.05f))
-            Box {
-                Text("00", Modifier.alpha(0f))
-                Text("$completedCount")
+                Spacer(
+                    Modifier
+                        .size(15.dp)
+                        .drawPolygonShape(unitPolygonPath, cardColor)
+                )
+                Spacer(Modifier.weight(0.05f))
+                Box {
+                    Text("00", Modifier.alpha(0f))
+                    Text("$completedCount")
+                }
+                Spacer(Modifier.weight(0.1f))
+
+                Spacer(
+                    Modifier
+                        .size(15.dp)
+                        .drawPolygonShape(unitPolygonPath, inactiveColor)
+                )
+                Spacer(Modifier.weight(0.05f))
+                Box {
+                    Text("00", Modifier.alpha(0f))
+                    Text("${daysInMonths - completedCount}")
+                }
+                Spacer(Modifier.weight(0.1f))
             }
-            Spacer(Modifier.weight(0.1f))
-
-            Spacer(
-                Modifier
-                    .size(15.dp)
-                    .drawPolygonShape(unitPolygonPath, inactiveColor)
-            )
-            Spacer(Modifier.weight(0.05f))
-            Box {
-                Text("00", Modifier.alpha(0f))
-                Text("${daysInMonths - completedCount}")
-            }
-            Spacer(Modifier.weight(0.1f))
         }
-        Spacer(Modifier.height(5.dp))
     }
 }
 
@@ -227,8 +225,8 @@ private fun MonthCalendarGrid(
     textCache: MonthCalendarTextCache,
     modifier: Modifier = Modifier,
 ) {
-    val totalSlots = firstDayOffset + daysInMonths
-    val rows = (totalSlots + 6) / 7
+    // 行高始终按 6 行分配。短月份只把日期画在实际占用的 4 或 5 行上，多边形尺寸与六行月份一致。
+    val layoutRows = 6
 
     Spacer(
         modifier = modifier.drawWithCache {
@@ -236,8 +234,8 @@ private fun MonthCalendarGrid(
             val rowSpacing = 3.dp.toPx()
             val colWidth = (size.width - colSpacing * 6f) / 7f
             val headerHeight = textCache.headerHeightPx
-            val availableGridHeight = (size.height - headerHeight - rowSpacing * rows).coerceAtLeast(0f)
-            val rowHeight = if (rows > 0) availableGridHeight / rows else 0f
+            val availableGridHeight = (size.height - headerHeight - rowSpacing * layoutRows).coerceAtLeast(0f)
+            val rowHeight = availableGridHeight / layoutRows
             val boxSize = minOf(colWidth, rowHeight).coerceAtLeast(0f)
 
             val dayShapePath = Path()
@@ -345,3 +343,4 @@ private fun Preview() {
         }
     }
 }
+    

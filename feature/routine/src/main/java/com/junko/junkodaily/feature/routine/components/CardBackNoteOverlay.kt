@@ -8,6 +8,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -45,6 +47,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,6 +80,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -86,6 +90,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -94,6 +99,7 @@ import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
+import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toCompositeOverSurface
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
@@ -130,6 +136,7 @@ fun CardBackNoteOverlay(
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
     val handler = LocalHandler.current
+    val isPreview = LocalInspectionMode.current
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isLandscape = adaptiveInfo.isPhoneLandscape()
 
@@ -167,10 +174,15 @@ fun CardBackNoteOverlay(
         wasImeVisible = isImeVisible
     }
 
-    val flipProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
-    val expandProgress = remember(activeCard.cardId, recordDate) { Animatable(0f) }
+    val flipProgress = remember(activeCard.cardId, recordDate) {
+        Animatable(if (isPreview) 1f else 0f)
+    }
+    val expandProgress = remember(activeCard.cardId, recordDate) {
+        Animatable(if (isPreview) 1f else 0f)
+    }
 
     LaunchedEffect(activeCard.cardId, recordDate) {
+        if (isPreview) return@LaunchedEffect
         flipProgress.snapTo(0f)
         expandProgress.snapTo(0f)
         coroutineScope {
@@ -226,13 +238,13 @@ fun CardBackNoteOverlay(
         }
     }
 
-    BackHandler {
-        triggerClose(false)
+    if (!isPreview) {
+        BackHandler {
+            triggerClose(false)
+        }
     }
 
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
+    val photoPickerLauncher = rememberNotePhotoPicker(enabled = !isPreview) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
                 val savedPath = copyNoteImageToInternalStorage(
@@ -304,7 +316,7 @@ fun CardBackNoteOverlay(
         lerp(16.dp.toPx(), 28.dp.toPx(), expand).toDp()
     }
     val rotationYDeg = flipProgress.value * 180f
-    val isShowingBack = rotationYDeg > 90f
+    val isShowingBack = isPreview || rotationYDeg > 90f
     val backContentAlpha = ((expand - 0.2f) / 0.8f).coerceIn(0f, 1f)
     val autoShowKeyboard = activeCard.noteText.isBlank() && activeCard.noteImage.isBlank()
     val inputFinished = showCompleteHint &&
@@ -346,8 +358,10 @@ fun CardBackNoteOverlay(
                 }
                 .size(width = currentWidthDp, height = currentHeightDp)
                 .graphicsLayer {
-                    rotationY = rotationYDeg
-                    cameraDistance = 16f * this.density
+                    if (!isPreview) {
+                        rotationY = rotationYDeg
+                        cameraDistance = 16f * this.density
+                    }
                 }
                 .pointerInput(Unit) {
                     detectTapGestures(
@@ -385,13 +399,24 @@ fun CardBackNoteOverlay(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(
-                        text = activeCard.cardText,
-                        modifier = Modifier.fillMaxWidth(0.9f),
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                    )
+                    val cardTitleStyle = LocalTextStyle.current
+                    val cardTitleHeight = with(LocalDensity.current) {
+                        cardTitleStyle.lineHeight.toDp() * 2
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.9f)
+                            .height(cardTitleHeight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = activeCard.cardText,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            style = cardTitleStyle,
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
                 }
             } else {
@@ -400,7 +425,9 @@ fun CardBackNoteOverlay(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            rotationY = 180f
+                            if (!isPreview) {
+                                rotationY = 180f
+                            }
                             alpha = backContentAlpha
                         }
                         .padding(14.dp)
@@ -421,7 +448,7 @@ fun CardBackNoteOverlay(
                             onPickImageClick = {
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
-                                photoPickerLauncher.launch(
+                                photoPickerLauncher?.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
@@ -517,9 +544,10 @@ private fun NoteAndImageSection(
     onRemoveImageClick: () -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val isPreview = LocalInspectionMode.current
 
     LaunchedEffect(autoShowKeyboard) {
-        if (!autoShowKeyboard) return@LaunchedEffect
+        if (!autoShowKeyboard || isPreview) return@LaunchedEffect
         focusRequester.requestFocus()
         keyboardController?.show()
     }
@@ -823,4 +851,70 @@ private fun applyExifOrientation(
     return runCatching {
         Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }.getOrDefault(bitmap)
+}
+
+@Composable
+private fun rememberNotePhotoPicker(
+    enabled: Boolean,
+    onResult: (Uri?) -> Unit,
+): ManagedActivityResultLauncher<PickVisualMediaRequest, Uri?>? {
+    if (!enabled) return null
+    return rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = onResult,
+    )
+}
+
+private val PreviewRecordDate: LocalDate = LocalDate.of(2026, 11, 6)
+
+private fun previewNoteCard(noteText: String) = RoutineCardWithLog(
+    cardId = 1L,
+    cardText = "晨间拉伸",
+    cardColor = 0xFF6B8F71,
+    cardShape = "Heart",
+    isCompleted = true,
+    noteText = noteText,
+)
+
+@Composable
+private fun CardBackNoteOverlayPreviewFrame(
+    noteText: String,
+    showCompleteHint: Boolean = false,
+) {
+    AppTheme {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val bounds = with(LocalDensity.current) {
+                Rect(0f, 0f, maxWidth.toPx(), maxHeight.toPx())
+            }
+            CardBackNoteOverlay(
+                activeCard = previewNoteCard(noteText),
+                recordDate = PreviewRecordDate,
+                originBounds = Rect.Zero,
+                containerBounds = bounds,
+                showCompleteHint = showCompleteHint,
+                onDismiss = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "备注为空", showBackground = true, widthDp = 390, heightDp = 780)
+@Composable
+private fun CardBackNoteOverlayEmptyPreview() {
+    CardBackNoteOverlayPreviewFrame(noteText = "")
+}
+
+@Preview(name = "已填写并提示完成", showBackground = true, widthDp = 390, heightDp = 780)
+@Composable
+private fun CardBackNoteOverlayFilledPreview() {
+    CardBackNoteOverlayPreviewFrame(
+        noteText = "今天练了 20 分钟，肩颈舒服多了。",
+        showCompleteHint = true,
+    )
+}
+
+@Preview(name = "横屏", showBackground = true, widthDp = 840, heightDp = 400)
+@Composable
+private fun CardBackNoteOverlayLandscapePreview() {
+    CardBackNoteOverlayPreviewFrame(noteText = "散步 30 分钟")
 }

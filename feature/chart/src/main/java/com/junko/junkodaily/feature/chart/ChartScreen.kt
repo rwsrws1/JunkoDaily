@@ -614,8 +614,8 @@ private fun MonthChartPage(
                 top = 10.dp,
                 bottom = if (isLandscape) 10.dp else 90.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             itemsIndexed(
                 items = cardsAndLogs,
