@@ -21,8 +21,10 @@ import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -35,8 +37,10 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
@@ -44,11 +48,14 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.property.PresetShape
+import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.feature.chart.R
 import java.time.LocalDate
 import java.time.YearMonth
@@ -56,6 +63,10 @@ import java.time.YearMonth
 internal const val DETAIL_GRID_COLUMNS = 7
 internal const val DETAIL_GRID_ROWS = 6
 private const val DETAIL_GRID_CELLS = DETAIL_GRID_COLUMNS * DETAIL_GRID_ROWS
+private val WeekColumnSpacing = 4.dp
+private val WeekLabelShapeGap = 2.dp
+private val WeekShapeRowBudget = 76.dp
+private val WeekShapeMaxInset = 4.dp
 
 internal data class StatDay(
     val date: LocalDate,
@@ -140,9 +151,7 @@ internal fun WeekStatCard(
                 cardShapeName = cardShapeName,
                 activeColor = activeColor,
                 inactiveColor = inactiveColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(76.dp)
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -160,7 +169,7 @@ internal fun MonthStatCard(
     onWeekSelected: (Int) -> Unit,
 ) {
     if (days.size != DETAIL_GRID_CELLS) return
-    val monthLabels = stringArrayResource(R.array.chart_month_labels)
+    val monthLabels = stringArrayResource(R.array.chart_month_full_labels)
     val summaryStyle = MaterialTheme.typography.bodyLarge.copy(
         color = OnSurface,
         fontFeatureSettings = "tnum"
@@ -181,19 +190,30 @@ internal fun MonthStatCard(
                 .fillMaxSize()
                 .padding(horizontal = 10.dp, vertical = 10.dp)
         ) {
-            Text(
-                text = stringResource(R.string.chart_month_checked_days, monthLabel, checked),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = summaryStyle
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = monthLabel,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = summaryStyle
+                )
+                Text(
+                    text = stringResource(R.string.chart_month_checked_days, checked),
+                    maxLines = 1,
+                    style = summaryStyle
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                // 换月时重开高亮动画，避免白条从上一月的行滑过来。
+                // 换月时重开高亮动画，避免线圈从上一月的行滑过来。
                 key(yearMonth) {
                     val highlightRow by animateFloatAsState(
                         targetValue = week.toFloat(),
@@ -204,7 +224,6 @@ internal fun MonthStatCard(
                         days = days,
                         cardShapeName = cardShapeName,
                         activeColor = activeColor,
-                        selectedWeek = week,
                         highlightRow = highlightRow,
                         onWeekSelected = onWeekSelected,
                         modifier = Modifier.fillMaxSize()
@@ -229,69 +248,86 @@ private fun WeekShapeRow(
         PresetShape.fromName(cardShapeName).polygon.normalized()
     }.toPath()
     val numberOnShape = ContainerLowest
-    val monthTagOnShape = OnSurface
 
     Spacer(
-        modifier = modifier.drawWithCache {
-            val colSpacing = 4.dp.toPx()
-            val colWidth = ((size.width - colSpacing * (DETAIL_GRID_COLUMNS - 1)) / DETAIL_GRID_COLUMNS)
-                .coerceAtLeast(0f)
-            val headerHeight = textCache.headerHeight
-            val shapeArea = (size.height - headerHeight - 4.dp.toPx()).coerceAtLeast(0f)
-            val boxSize = minOf(colWidth, shapeArea).coerceAtLeast(0f)
-            val shapePath = scaledShapePath(unitPolygonPath, boxSize)
-
-            onDrawBehind {
-                for (col in 0 until minOf(DETAIL_GRID_COLUMNS, textCache.weekdayLayouts.size)) {
-                    val layout = textCache.weekdayLayouts[col]
-                    val colLeft = col * (colWidth + colSpacing)
-                    drawText(
-                        textLayoutResult = layout,
-                        topLeft = Offset(
-                            x = colLeft + (colWidth - layout.size.width) / 2f,
-                            y = 0f
-                        )
-                    )
+        modifier = modifier
+            .layout { measurable, constraints ->
+                val width = if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth
+                } else {
+                    constraints.minWidth
                 }
-                if (boxSize <= 0f) return@onDrawBehind
+                val colSpacingPx = WeekColumnSpacing.roundToPx()
+                val gapPx = WeekLabelShapeGap.roundToPx()
+                val colWidth = (
+                    (width - colSpacingPx * (DETAIL_GRID_COLUMNS - 1)) / DETAIL_GRID_COLUMNS
+                    ).coerceAtLeast(0)
+                val headerPx = textCache.headerHeight.toInt().coerceAtLeast(0)
+                val maxBox = (WeekShapeRowBudget.roundToPx() - headerPx - WeekShapeMaxInset.roundToPx())
+                    .coerceAtLeast(0)
+                val box = minOf(colWidth, maxBox)
+                val height = headerPx + gapPx + box
+                val placeable = measurable.measure(Constraints.fixed(width, height))
+                layout(placeable.width, placeable.height) {
+                    placeable.place(0, 0)
+                }
+            }
+            .drawWithCache {
+                val colSpacing = WeekColumnSpacing.toPx()
+                val labelGap = WeekLabelShapeGap.toPx()
+                val colWidth = ((size.width - colSpacing * (DETAIL_GRID_COLUMNS - 1)) / DETAIL_GRID_COLUMNS)
+                    .coerceAtLeast(0f)
+                val headerHeight = textCache.headerHeight
+                val shapeTop = headerHeight + labelGap
+                val maxBox = (WeekShapeRowBudget.toPx() - headerHeight - WeekShapeMaxInset.toPx())
+                    .coerceAtLeast(0f)
+                val boxSize = minOf(
+                    colWidth,
+                    maxBox,
+                    (size.height - shapeTop).coerceAtLeast(0f)
+                ).coerceAtLeast(0f)
+                val shapePath = scaledShapePath(unitPolygonPath, boxSize)
 
-                for (col in days.indices) {
-                    val day = days[col]
-                    val colLeft = col * (colWidth + colSpacing)
-                    val shapeLeft = colLeft + (colWidth - boxSize) / 2f
-                    val shapeTop = size.height - boxSize
-                    val shapeColor = when {
-                        day.completed -> activeColor
-                        else -> inactiveColor
-                    }
-                    translate(left = shapeLeft, top = shapeTop) {
-                        drawPath(path = shapePath, color = shapeColor, style = Fill)
-                    }
-
-                    val dayLayout = textCache.dayLayouts.getOrNull(day.date.dayOfMonth - 1)
-                    if (dayLayout != null) {
+                onDrawBehind {
+                    for (col in 0 until minOf(DETAIL_GRID_COLUMNS, textCache.weekdayLayouts.size)) {
+                        val layout = textCache.weekdayLayouts[col]
+                        val colLeft = col * (colWidth + colSpacing)
                         drawText(
-                            textLayoutResult = dayLayout,
-                            color = numberOnShape,
+                            textLayoutResult = layout,
                             topLeft = Offset(
-                                x = shapeLeft + (boxSize - dayLayout.size.width) / 2f,
-                                y = shapeTop + (boxSize - dayLayout.size.height) / 2f
+                                x = colLeft + (colWidth - layout.size.width) / 2f,
+                                y = 0f
                             )
                         )
                     }
-                    if (!day.inSelectedMonth) {
-                        val tag = textCache.monthTagLayouts.getOrNull(day.date.monthValue - 1)
-                        if (tag != null) {
+                    if (boxSize <= 0f) return@onDrawBehind
+
+                    for (col in days.indices) {
+                        val day = days[col]
+                        val colLeft = col * (colWidth + colSpacing)
+                        val shapeLeft = colLeft + (colWidth - boxSize) / 2f
+                        val shapeColor = when {
+                            day.completed -> activeColor
+                            else -> inactiveColor
+                        }
+                        translate(left = shapeLeft, top = shapeTop) {
+                            drawPath(path = shapePath, color = shapeColor, style = Fill)
+                        }
+
+                        val dayLayout = textCache.dayLayouts.getOrNull(day.date.dayOfMonth - 1)
+                        if (dayLayout != null) {
                             drawText(
-                                textLayoutResult = tag,
-                                color = monthTagOnShape,
-                                topLeft = Offset(shapeLeft + 2.dp.toPx(), shapeTop + 1.dp.toPx())
+                                textLayoutResult = dayLayout,
+                                color = numberOnShape,
+                                topLeft = Offset(
+                                    x = shapeLeft + (boxSize - dayLayout.size.width) / 2f,
+                                    y = shapeTop + (boxSize - dayLayout.size.height) / 2f
+                                )
                             )
                         }
                     }
                 }
             }
-        }
     )
 }
 
@@ -301,7 +337,6 @@ private fun MonthShapeGrid(
     days: List<StatDay>,
     cardShapeName: String,
     activeColor: Color,
-    selectedWeek: Int,
     highlightRow: Float,
     onWeekSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -314,9 +349,8 @@ private fun MonthShapeGrid(
     val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val fadedInactive = remember(inactiveColor) { inactiveColor.fadedOneLevel() }
     val numberOnShape = ContainerLowest
-    val highlightNumber = OnSurface
-    val fadedNumber = OnSurface.copy(alpha = 0.55f)
-    val monthTagColor = OnSurface.copy(alpha = 0.8f)
+    val ringColor = OnSurface
+    val fadedNumber = remember(numberOnShape) { numberOnShape.fadedOneLevel() }
     val onWeekSelectedState = rememberUpdatedState(onWeekSelected)
     val headerHeight = textCache.headerHeight
 
@@ -341,19 +375,16 @@ private fun MonthShapeGrid(
                 }
             }
             .drawWithCache {
-                val labelReserve = (textCache.monthTagLayouts.maxOfOrNull { it.size.height }?.toFloat() ?: 0f) +
-                    2.dp.toPx()
                 val metrics = monthGridMetrics(
                     width = size.width,
                     height = size.height,
                     headerHeight = headerHeight,
                     colSpacing = 3.dp.toPx(),
-                    rowSpacing = 3.dp.toPx(),
-                    labelReserve = labelReserve
+                    rowSpacing = 3.dp.toPx()
                 )
                 val shapePath = scaledShapePath(unitPolygonPath, metrics.boxSize)
                 val highlight = highlightRow
-                val week = selectedWeek
+                val ringStroke = Stroke(width = 1.5.dp.toPx())
 
                 onDrawBehind {
                     val weekdays = textCache.weekdayLayouts
@@ -389,20 +420,21 @@ private fun MonthShapeGrid(
                     }
 
                     val pad = 1.5.dp.toPx()
+                    val horizontalPad = 4.dp.toPx()
                     val overlayTop = shapeTopForRow(metrics, highlight) - pad
                     val overlayHeight = metrics.boxSize + pad * 2f
-                    val firstLeft = (metrics.colWidth - metrics.boxSize) / 2f - pad
+                    val firstLeft = (metrics.colWidth - metrics.boxSize) / 2f - horizontalPad
                     val lastRight = (DETAIL_GRID_COLUMNS - 1) * (metrics.colWidth + metrics.colSpacing) +
-                        (metrics.colWidth + metrics.boxSize) / 2f + pad
+                        (metrics.colWidth + metrics.boxSize) / 2f + horizontalPad
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.42f),
-                        topLeft = Offset(firstLeft.coerceAtLeast(0f), overlayTop),
+                        color = ringColor,
+                        topLeft = Offset(firstLeft, overlayTop),
                         size = Size(
-                            width = (lastRight.coerceAtMost(size.width) - firstLeft.coerceAtLeast(0f))
-                                .coerceAtLeast(0f),
+                            width = (lastRight - firstLeft).coerceAtLeast(0f),
                             height = overlayHeight
                         ),
-                        cornerRadius = CornerRadius(overlayHeight / 2f)
+                        cornerRadius = CornerRadius(overlayHeight / 2f),
+                        style = ringStroke
                     )
 
                     for (index in days.indices) {
@@ -414,11 +446,7 @@ private fun MonthShapeGrid(
                         val shapeTop = shapeTopForRow(metrics, row.toFloat())
                         val dayLayout = textCache.dayLayouts.getOrNull(day.date.dayOfMonth - 1)
                         if (dayLayout != null) {
-                            val numberColor = when {
-                                row == week -> highlightNumber
-                                day.inSelectedMonth -> numberOnShape
-                                else -> fadedNumber
-                            }
+                            val numberColor = if (day.inSelectedMonth) numberOnShape else fadedNumber
                             drawText(
                                 textLayoutResult = dayLayout,
                                 color = numberColor,
@@ -427,16 +455,6 @@ private fun MonthShapeGrid(
                                     y = shapeTop + (metrics.boxSize - dayLayout.size.height) / 2f
                                 )
                             )
-                        }
-                        if (!day.inSelectedMonth) {
-                            val tag = textCache.monthTagLayouts.getOrNull(day.date.monthValue - 1)
-                            if (tag != null) {
-                                drawText(
-                                    textLayoutResult = tag,
-                                    color = monthTagColor,
-                                    topLeft = Offset(origin.x + 1.dp.toPx(), origin.y)
-                                )
-                            }
                         }
                     }
                 }
@@ -447,15 +465,13 @@ private fun MonthShapeGrid(
 private class DetailStatTextCache(
     val weekdayLayouts: List<TextLayoutResult>,
     val dayLayouts: List<TextLayoutResult>,
-    val monthTagLayouts: List<TextLayoutResult>,
     val headerHeight: Float,
 )
 
 @Composable
 private fun rememberDetailStatTextCache(): DetailStatTextCache {
-    val weekdays = stringArrayResource(R.array.weekday_headers)
-    val monthLabels = stringArrayResource(R.array.chart_month_labels)
-    val textMeasurer = rememberTextMeasurer(cacheSize = 64)
+    val weekdays = stringArrayResource(R.array.detail_weekday_headers)
+    val textMeasurer = rememberTextMeasurer(cacheSize = 48)
     val weekdayStyle = MaterialTheme.typography.labelSmall.copy(
         fontSize = 10.sp,
         textAlign = TextAlign.Center,
@@ -467,13 +483,7 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
         fontFeatureSettings = "tnum",
         letterSpacing = 0.sp
     )
-    val monthTagStyle = MaterialTheme.typography.labelSmall.copy(
-        fontSize = 8.sp,
-        lineHeight = 10.sp,
-        color = OnSurface,
-        letterSpacing = 0.sp
-    )
-    return remember(weekdays, monthLabels, weekdayStyle, dayStyle, monthTagStyle) {
+    return remember(weekdays, weekdayStyle, dayStyle) {
         val weekdayLayouts = weekdays.map { label ->
             textMeasurer.measure(text = label, style = weekdayStyle, maxLines = 1)
         }
@@ -481,9 +491,6 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
             weekdayLayouts = weekdayLayouts,
             dayLayouts = List(31) { index ->
                 textMeasurer.measure(text = "${index + 1}", style = dayStyle, maxLines = 1)
-            },
-            monthTagLayouts = monthLabels.map { label ->
-                textMeasurer.measure(text = label, style = monthTagStyle, maxLines = 1)
             },
             headerHeight = weekdayLayouts.maxOfOrNull { it.size.height }?.toFloat() ?: 0f
         )
@@ -505,20 +512,18 @@ private fun monthGridMetrics(
     headerHeight: Float,
     colSpacing: Float,
     rowSpacing: Float,
-    labelReserve: Float = 0f,
 ): MonthGridMetrics {
     val colWidth = ((width - colSpacing * (DETAIL_GRID_COLUMNS - 1)) / DETAIL_GRID_COLUMNS)
         .coerceAtLeast(0f)
     val rowHeight = ((height - headerHeight - rowSpacing * DETAIL_GRID_ROWS) / DETAIL_GRID_ROWS)
         .coerceAtLeast(0f)
-    val shapeBound = (rowHeight - labelReserve).coerceAtLeast(0f)
     return MonthGridMetrics(
         colSpacing = colSpacing,
         rowSpacing = rowSpacing,
         colWidth = colWidth,
         headerHeight = headerHeight,
         rowHeight = rowHeight,
-        boxSize = minOf(colWidth, shapeBound).coerceAtLeast(0f)
+        boxSize = minOf(colWidth, rowHeight).coerceAtLeast(0f)
     )
 }
 
@@ -531,7 +536,7 @@ private fun cellOrigin(metrics: MonthGridMetrics, col: Int, row: Float): Offset 
 
 private fun shapeTopForRow(metrics: MonthGridMetrics, row: Float): Float {
     val origin = cellOrigin(metrics, col = 0, row = row)
-    return origin.y + metrics.rowHeight - metrics.boxSize
+    return origin.y + (metrics.rowHeight - metrics.boxSize) / 2f
 }
 
 private fun scaledShapePath(unitPolygonPath: Path, boxSize: Float): Path {
@@ -541,4 +546,56 @@ private fun scaledShapePath(unitPolygonPath: Path, boxSize: Float): Path {
     path.transform(Matrix().apply { scale(x = boxSize, y = boxSize) })
     path.translate(Offset(boxSize / 2f, boxSize / 2f) - path.getBounds().center)
     return path
+}
+
+private val PreviewYearMonth = YearMonth.of(2026, 11)
+private val PreviewActiveColor = Color.hsl(140f, 0.35f, 0.45f)
+
+private fun previewMonthDays(): List<StatDay> {
+    val completed = buildSet {
+        for (day in 1..30) {
+            if (day % 3 != 0) add(LocalDate.of(2026, 11, day))
+        }
+        for (day in listOf(26, 28, 30)) {
+            add(LocalDate.of(2026, 10, day))
+        }
+        for (day in listOf(2, 4, 6, 8, 10, 12)) {
+            add(LocalDate.of(2026, 12, day))
+        }
+    }
+    return monthGridDays(PreviewYearMonth, completed)
+}
+
+@Preview(name = "周", widthDp = 360, showBackground = true)
+@Composable
+private fun WeekStatCardPreview() {
+    AppTheme {
+        WeekStatCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            cardShapeName = "Puffy",
+            activeColor = PreviewActiveColor,
+            days = previewMonthDays().take(DETAIL_GRID_COLUMNS),
+        )
+    }
+}
+
+@Preview(name = "月", widthDp = 360, heightDp = 400, showBackground = true)
+@Composable
+private fun MonthStatCardPreview() {
+    AppTheme {
+        var selectedWeek by remember { mutableIntStateOf(0) }
+        MonthStatCard(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            cardShapeName = "Puffy",
+            activeColor = PreviewActiveColor,
+            yearMonth = PreviewYearMonth,
+            days = previewMonthDays(),
+            selectedWeek = selectedWeek,
+            onWeekSelected = { selectedWeek = it },
+        )
+    }
 }

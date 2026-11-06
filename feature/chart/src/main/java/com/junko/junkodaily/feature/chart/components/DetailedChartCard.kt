@@ -448,7 +448,11 @@ fun DetailedChartCard(
                     Modifier.fillMaxWidth(0.62f),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    WeekChart(Modifier.fillMaxWidth())
+                    YearChartArea(
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f / 0.42f)
+                    )
                     MonthChart(
                         chartModifier
                             .fillMaxWidth()
@@ -456,11 +460,7 @@ fun DetailedChartCard(
                     )
                 }
             }
-            YearChartArea(
-                Modifier
-                    .fillMaxWidth(0.92f)
-                    .aspectRatio(1f / 0.42f)
-            )
+            WeekChart(Modifier.fillMaxWidth(0.92f))
             OptionArea()
         }
     } else {
@@ -473,18 +473,18 @@ fun DetailedChartCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ImageArea()
-            WeekChart(Modifier.fillMaxWidth(0.9f))
+            YearChartArea(
+                Modifier
+                    .fillMaxWidth(0.9f)
+                    .aspectRatio(1f / 0.6f)
+            )
             // 竖屏月历始终按 6 行铺开，共享动画落到这块月统计上。
             MonthChart(
                 chartModifier
                     .fillMaxWidth(0.9f)
                     .aspectRatio(1.02f)
             )
-            YearChartArea(
-                Modifier
-                    .fillMaxWidth(0.9f)
-                    .aspectRatio(1f / 0.6f)
-            )
+            WeekChart(Modifier.fillMaxWidth(0.9f))
             OptionArea()
         }
     }
