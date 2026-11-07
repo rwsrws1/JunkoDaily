@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -50,6 +53,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.junko.junkodaily.R
 import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.Container
+import com.junko.junkodaily.core.designsystem.ContainerLowest
+import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.LocalOverlayPortalState
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.OverlayPortalState
@@ -234,7 +239,9 @@ private fun TopLevelNavigationBar(
     onTrackedNavPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val performClickHaptic = rememberClickHaptic()
-    NavigationBar {
+    NavigationBar(
+        containerColor = Container
+    ) {
         TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
             val selected = navKey == currentKey
             NavigationBarItem(
@@ -259,7 +266,14 @@ private fun TopLevelNavigationBar(
                     Modifier.onGloballyPositioned(onTrackedNavPositioned)
                 } else {
                     Modifier
-                }
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = ContainerLowest,
+                    selectedTextColor = OnSurface,
+                    indicatorColor = OnSurface,
+                    unselectedIconColor = OnSurface,
+                    unselectedTextColor = OnSurface,
+                )
             )
         }
     }
@@ -273,7 +287,9 @@ private fun TopLevelNavigationRail(
     onTrackedNavPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val performClickHaptic = rememberClickHaptic()
-    NavigationRail {
+    NavigationRail(
+        containerColor = Container
+    ) {
         TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
             val selected = navKey == currentKey
             NavigationRailItem(
@@ -298,7 +314,14 @@ private fun TopLevelNavigationRail(
                     Modifier.onGloballyPositioned(onTrackedNavPositioned)
                 } else {
                     Modifier
-                }
+                },
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = ContainerLowest,
+                    selectedTextColor = OnSurface,
+                    indicatorColor = OnSurface,
+                    unselectedIconColor = OnSurface,
+                    unselectedTextColor = OnSurface,
+                )
             )
         }
     }
