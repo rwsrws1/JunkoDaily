@@ -164,7 +164,7 @@ fun DetailedChartCard(
     fun ImageArea() {
         Card(
             Modifier
-                .fillMaxWidth(if (adaptiveInfo.isPhoneLandscape()) 0.15f else 0.3f)
+                .fillMaxWidth(if (adaptiveInfo.isPhoneLandscape()) 0.18f else 0.3f)
                 .aspectRatio(1f / 1.5f),
             colors = CardDefaults.cardColors(
                 containerColor = cardColor.fadedOneLevel()
@@ -477,29 +477,25 @@ fun DetailedChartCard(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            ImageArea()
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth(0.9f),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ImageArea()
-                Column(
-                    Modifier.fillMaxWidth(0.62f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    YearChartArea(
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f / 0.42f)
-                    )
-                    MonthChart(
-                        chartModifier
-                            .fillMaxWidth()
-                            .aspectRatio(1.15f)
-                    )
-                }
+                YearChartArea(
+                    Modifier
+                        .weight(1f)
+                        .aspectRatio(1.2f)
+                )
+                Spacer(Modifier.width(12.dp))
+                MonthChart(
+                    chartModifier
+                        .weight(1f)
+                        .aspectRatio(1.2f)
+                )
             }
-            WeekChart(Modifier.fillMaxWidth(0.92f))
+            WeekChart(Modifier.fillMaxWidth(0.9f))
             OptionArea()
         }
     } else {
