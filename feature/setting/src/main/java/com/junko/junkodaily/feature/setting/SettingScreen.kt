@@ -6,8 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
@@ -196,15 +196,15 @@ fun SettingScreen(
         floatingActionButton = {
             AnimatedVisibility(
                 visible = showBackButton,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
+                enter = scaleIn(
+                    initialScale = 0f,
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 ) + fadeIn(
                     animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
                     initialAlpha = 0.5f
                 ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
+                exit = scaleOut(
+                    targetScale = 0f,
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 ) + fadeOut(
                     animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),

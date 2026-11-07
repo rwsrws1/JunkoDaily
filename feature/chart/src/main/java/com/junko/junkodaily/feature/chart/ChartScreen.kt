@@ -11,8 +11,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -352,12 +352,12 @@ fun ChartScreen(
             floatingActionButton = {
                 AnimatedVisibility(
                     visible = isDetailedChartVisible,
-                    enter = slideInVertically(
-                        initialOffsetY = { it },
+                    enter = scaleIn(
+                        initialScale = 0f,
                         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                     ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it },
+                    exit = scaleOut(
+                        targetScale = 0f,
                         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                     ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
                 ) {
