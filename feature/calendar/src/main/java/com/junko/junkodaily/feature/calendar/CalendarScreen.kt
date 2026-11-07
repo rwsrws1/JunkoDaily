@@ -75,6 +75,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -270,6 +271,46 @@ fun CalendarScreen(
     val selectedDate = remember(selectedDateEpochDay) {
         LocalDate.ofEpochDay(selectedDateEpochDay)
     }
+    // 离开这个页面时，月历可能被量成 0 高度，横滑页和竖滑偏移都会被夹回初始位置。
+    // 高度掉到 0 的那一帧不覆盖已经记下的位置，回到页面并且高度有效后再写回去。
+    val contentScrollState = rememberScrollState()
+    var savedPagerPage by rememberSaveable { mutableIntStateOf(tabList.lastIndex) }
+    var savedContentScroll by rememberSaveable { mutableIntStateOf(0) }
+    var pagerRestorePending by remember { mutableStateOf(true) }
+    var contentScrollRestorePending by remember { mutableStateOf(savedContentScroll > 0) }
+
+    LaunchedEffect(Unit) {
+        var previousPageSize = 0
+        snapshotFlow {
+            pagerState.currentPage to pagerState.layoutInfo.pageSize
+        }.collect { (page, pageSize) ->
+            val pageSizeWasPositive = previousPageSize > 0
+            previousPageSize = pageSize
+            // 高度掉到 0 时当前页会被改成 0。那一帧不能覆盖已经记下的月份。
+            if (!pagerRestorePending && pageSize > 0 && pageSizeWasPositive) {
+                savedPagerPage = page
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        var previousMax = 0
+        snapshotFlow {
+            contentScrollState.value to contentScrollState.maxValue
+        }.collect { (value, max) ->
+            val validMax = max > 0 && max != Int.MAX_VALUE
+            val rangeWasValid = previousMax > 0
+            previousMax = if (validMax) max else 0
+            if (!contentScrollRestorePending && validMax && rangeWasValid) {
+                savedContentScroll = value
+            }
+        }
+    }
+    if (pagerRestorePending && pagerState.layoutInfo.pageSize > 0) {
+        if (pagerState.currentPage != savedPagerPage) {
+            pagerState.requestScrollToPage(savedPagerPage)
+        }
+        pagerRestorePending = false
+    }
 
     val spatialSpecRect = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val effectSpecFloat = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
@@ -420,7 +461,6 @@ fun CalendarScreen(
                 }
             }
         ) { paddingValues ->
-            val contentScrollState = rememberScrollState()
             var pagerHeightPx by remember { mutableIntStateOf(0) }
             val headerCollapsibleState = rememberPullCollapsibleHeaderState(
                 expanded = isShowHeader,
@@ -464,6 +504,7 @@ fun CalendarScreen(
                                 selected = isSelected,
                                 onClick = {
                                     selectPage = index
+                                    savedPagerPage = index
                                     scope.launch {
                                         pagerState.animateScrollToPage(selectPage)
                                     }
@@ -569,10 +610,22 @@ fun CalendarScreen(
                                     animatedVisibilityScope = this@AnimatedContent,
                                     boundsTransform = customBoundsTransform,
                                     onDayClick = { clickedDate ->
+                                        savedContentScroll = contentScrollState.value
+                                        contentScrollRestorePending = true
                                         selectedDateEpochDay = clickedDate.toEpochDay()
                                         isShowHeader = false
                                         skipCalendarCellAppear = true
                                         isShowDayDetail = true
+                                    },
+                                    preservedScrollOffset = if (contentScrollRestorePending) {
+                                        savedContentScroll
+                                    } else {
+                                        0
+                                    },
+                                    scrollRestoreEnabled = contentScrollRestorePending && !isShowDayDetail,
+                                    onScrollRestored = { restored ->
+                                        savedContentScroll = restored
+                                        contentScrollRestorePending = false
                                     },
                                     animateAppearance = !skipCalendarCellAppear,
                                     onAppearConsumed = { skipCalendarCellAppear = false },
@@ -584,6 +637,33 @@ fun CalendarScreen(
             }
         }
 
+    }
+}
+
+private fun Modifier.restoreContentScroll(
+    enabled: Boolean,
+    state: ScrollState,
+    savedValue: Int,
+    pagerHeightPx: Int,
+    onRestored: (Int) -> Unit,
+): Modifier {
+    if (!enabled) return this
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val viewport = Snapshot.withoutReadObservation { state.viewportSize }
+        val max = Snapshot.withoutReadObservation { state.maxValue }
+        if (pagerHeightPx > 0 && viewport > 0 && max > 0 && max != Int.MAX_VALUE) {
+            val current = Snapshot.withoutReadObservation { state.value }
+            val target = savedValue.coerceIn(0, max)
+            val delta = target - current
+            if (delta != 0) {
+                state.dispatchRawDelta(delta.toFloat())
+            }
+            onRestored(Snapshot.withoutReadObservation { state.value })
+        }
+        layout(placeable.width, placeable.height) {
+            placeable.placeRelative(0, 0)
+        }
     }
 }
 
@@ -604,6 +684,9 @@ private fun CalendarMonthPager(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     animateAppearance: Boolean = true,
     onAppearConsumed: () -> Unit = {},
+    preservedScrollOffset: Int = 0,
+    scrollRestoreEnabled: Boolean = false,
+    onScrollRestored: (Int) -> Unit = {},
 ) {
     val legendItems = remember(cardsAndLogs, pagerState.currentPage, today, tabCount) {
         val pageDay = today.minusMonths((tabCount - 1 - pagerState.currentPage).toLong())
@@ -613,6 +696,13 @@ private fun CalendarMonthPager(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .restoreContentScroll(
+                enabled = scrollRestoreEnabled,
+                state = contentScrollState,
+                savedValue = preservedScrollOffset,
+                pagerHeightPx = pagerHeightPx,
+                onRestored = onScrollRestored,
+            )
             .verticalScroll(contentScrollState)
     ) {
         HorizontalPager(
@@ -673,6 +763,7 @@ private fun CalendarMonthPager(
                         top = if (isLandscape) 4.dp else 8.dp,
                     ),
                 contentScrollState = contentScrollState,
+                preservedScrollOffset = preservedScrollOffset,
                 animateAppearance = animateAppearance,
                 onAppearConsumed = onAppearConsumed,
             )
@@ -705,6 +796,7 @@ private fun MonthCalendarOverviewPage(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     contentScrollState: ScrollState,
+    preservedScrollOffset: Int = 0,
     animateAppearance: Boolean = true,
     onAppearConsumed: () -> Unit = {},
 ) {
@@ -755,7 +847,9 @@ private fun MonthCalendarOverviewPage(
     val activeCellBgColor = Container.copy(alpha = 0.65f)
     val dimmedCellBgColor = Container.copy(alpha = 0.28f)
     val appearSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    val playEntrance = remember { animateAppearance && contentScrollState.value == 0 }
+    val playEntrance = remember {
+        animateAppearance && preservedScrollOffset == 0 && contentScrollState.value == 0
+    }
     val appearProgress = remember {
         List(TOTAL_CALENDAR_SLOTS) { Animatable(if (playEntrance) 0f else 1f) }
     }
