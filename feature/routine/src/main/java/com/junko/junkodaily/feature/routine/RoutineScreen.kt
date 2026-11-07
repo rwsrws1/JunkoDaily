@@ -225,7 +225,7 @@ fun RoutineScreen(
     var isCheckInAnimating by remember { mutableStateOf(false) }
     var guideMenuOpen by remember { mutableStateOf(false) }
 
-    val pageSize = remember { 30 }
+    val pageSize = remember { 32 }
     val tabList = remember { List(pageSize) { it } }
     var selectPage by rememberSaveable { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })

@@ -28,14 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
@@ -214,7 +214,7 @@ internal fun MonthStatCard(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                // 换月时重开高亮动画，避免线圈从上一月的行滑过来。
+                // 换月时重开高亮动画，避免括号从上一月的行滑过来。
                 key(yearMonth) {
                     val highlightRow by animateFloatAsState(
                         targetValue = week.toFloat(),
@@ -401,7 +401,11 @@ private fun MonthShapeGrid(
                 val shapePath = scaledShapePath(unitPolygonPath, metrics.boxSize)
                 val shapeBounds = shapePath.getBounds()
                 val highlight = highlightRow
-                val ringStroke = Stroke(width = 1.5.dp.toPx())
+                val ringStroke = Stroke(
+                    width = 1.5.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                )
 
                 onDrawBehind {
                     val weekdays = textCache.weekdayLayouts
@@ -439,19 +443,19 @@ private fun MonthShapeGrid(
                     val pad = 1.5.dp.toPx()
                     val horizontalPad = 6.dp.toPx()
                     val overlayTop = shapeTopForRow(metrics, highlight) - pad
-                    val overlayHeight = metrics.boxSize + pad * 2f
+                    val overlayBottom = overlayTop + metrics.boxSize + pad * 2f
                     val firstLeft = (metrics.colWidth - metrics.boxSize) / 2f - horizontalPad
                     val lastRight = (DETAIL_GRID_COLUMNS - 1) * (metrics.colWidth + metrics.colSpacing) +
                         (metrics.colWidth + metrics.boxSize) / 2f + horizontalPad
-                    drawRoundRect(
+                    drawWeekEndBrackets(
+                        left = firstLeft,
+                        top = overlayTop,
+                        right = lastRight,
+                        bottom = overlayBottom,
+                        armLength = (overlayBottom - overlayTop) * 0.24f,
+                        cornerRadius = 3.dp.toPx(),
                         color = ringColor,
-                        topLeft = Offset(firstLeft, overlayTop),
-                        size = Size(
-                            width = (lastRight - firstLeft).coerceAtLeast(0f),
-                            height = overlayHeight
-                        ),
-                        cornerRadius = CornerRadius(overlayHeight / 2f),
-                        style = ringStroke
+                        stroke = ringStroke,
                     )
 
                     for (index in days.indices) {
@@ -507,6 +511,7 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
         letterSpacing = 0.sp
     )
     val dayStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 13.sp,
         textAlign = TextAlign.Center,
         fontFeatureSettings = "tnum",
         letterSpacing = 0.sp
@@ -539,6 +544,79 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
             headerHeight = weekdayLayouts.maxOfOrNull { it.size.height }?.toFloat() ?: 0f
         )
     }
+}
+
+private fun DrawScope.drawWeekEndBrackets(
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+    armLength: Float,
+    cornerRadius: Float,
+    color: Color,
+    stroke: Stroke,
+) {
+    val width = right - left
+    val height = bottom - top
+    if (width <= 0f || height <= 0f) return
+    val arm = armLength.coerceIn(0f, width * 0.22f)
+    val corner = cornerRadius.coerceIn(0f, minOf(arm, height / 2f))
+    val brackets = Path().apply {
+        addEndBracket(edgeX = left, top = top, bottom = bottom, arm = arm, corner = corner, opensRight = true)
+        addEndBracket(edgeX = right, top = top, bottom = bottom, arm = arm, corner = corner, opensRight = false)
+    }
+    drawPath(path = brackets, color = color, style = stroke)
+}
+
+private fun Path.addEndBracket(
+    edgeX: Float,
+    top: Float,
+    bottom: Float,
+    arm: Float,
+    corner: Float,
+    opensRight: Boolean,
+) {
+    val direction = if (opensRight) 1f else -1f
+    val armTip = edgeX + direction * arm
+    if (corner <= 0f) {
+        moveTo(armTip, top)
+        lineTo(edgeX, top)
+        lineTo(edgeX, bottom)
+        lineTo(armTip, bottom)
+        return
+    }
+    moveTo(armTip, top)
+    lineTo(edgeX + direction * corner, top)
+    arcTo(
+        rect = bracketCornerRect(edgeX = edgeX, edgeY = top, corner = corner, direction = direction, atTop = true),
+        startAngleDegrees = -90f,
+        sweepAngleDegrees = if (opensRight) -90f else 90f,
+        forceMoveTo = false,
+    )
+    lineTo(edgeX, bottom - corner)
+    arcTo(
+        rect = bracketCornerRect(edgeX = edgeX, edgeY = bottom, corner = corner, direction = direction, atTop = false),
+        startAngleDegrees = if (opensRight) 180f else 0f,
+        sweepAngleDegrees = if (opensRight) -90f else 90f,
+        forceMoveTo = false,
+    )
+    lineTo(armTip, bottom)
+}
+
+private fun bracketCornerRect(
+    edgeX: Float,
+    edgeY: Float,
+    corner: Float,
+    direction: Float,
+    atTop: Boolean,
+): Rect {
+    val span = corner * 2f
+    return Rect(
+        left = if (direction > 0f) edgeX else edgeX - span,
+        top = if (atTop) edgeY else edgeY - span,
+        right = if (direction > 0f) edgeX + span else edgeX,
+        bottom = if (atTop) edgeY + span else edgeY,
+    )
 }
 
 private fun DrawScope.drawShapeTodayMark(
