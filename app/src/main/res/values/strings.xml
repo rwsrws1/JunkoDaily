@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Junko Daily</string>
+    <string name="app_name">Daily Card</string>
     <string name="routine">Daily</string>
     <string name="chart">Statistics</string>
     <string name="calendar">Calendar</string>
