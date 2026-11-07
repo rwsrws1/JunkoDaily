@@ -6,8 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,11 +44,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +62,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,6 +84,10 @@ private val WeekLabelShapeGap = 2.dp
 private val WeekShapeRowBudget = 76.dp
 private val WeekShapeMaxInset = 4.dp
 private val MonthGridSpacing = 3.dp
+private val MonthPagerHorizontalPadding = 10.dp
+private val WeekBracketStroke = 2.dp
+private val WeekBracketArm = 6.dp
+private val WeekBracketGap = 2.dp
 private const val MONTH_PAGE_COUNT = 12
 
 internal data class StatDay(
@@ -201,7 +209,7 @@ internal fun WeekStatCard(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp)
+                .padding(vertical = 10.dp)
         ) {
             key(year) {
                 val selectedPage = weekStarts.indexOf(weekStart).coerceAtLeast(0)
@@ -219,7 +227,7 @@ internal fun WeekStatCard(
                 val end = titleDays.last().date
                 val checked = titleDays.count { it.completed }
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -242,45 +250,33 @@ internal fun WeekStatCard(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val density = LocalDensity.current
-                    val stripHeight = with(density) {
-                        weekStripHeightPx(
-                            widthPx = constraints.maxWidth,
-                            headerPx = textCache.headerHeight.toInt().coerceAtLeast(0),
-                            columnSpacingPx = WeekColumnSpacing.roundToPx(),
-                            labelGapPx = WeekLabelShapeGap.roundToPx(),
-                            budgetPx = WeekShapeRowBudget.roundToPx(),
-                            maxInsetPx = WeekShapeMaxInset.roundToPx(),
-                        ).toDp()
-                    }
-                    // 星期文字盖在滑动内容上，左右滑只移动下面的日期格子。
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(stripHeight)
-                            .clipToBounds()
-                    ) {
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                            beyondViewportPageCount = 1,
-                            key = { it },
-                        ) { page ->
-                            val days = weekStatDays(weekStarts[page], completedDates)
-                            WeekShapeRow(
-                                days = days,
-                                cardShapeName = cardShapeName,
-                                activeColor = activeColor,
-                                inactiveColor = inactiveColor,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                        WeekdayHeader(
-                            columnSpacing = WeekColumnSpacing,
-                            modifier = Modifier.align(Alignment.TopCenter)
+                // 星期文字盖在滑动内容上，左右滑只移动下面的日期格子。
+                Box(
+                    Modifier
+                        .weekStripSize(textCache.headerHeight.toInt().coerceAtLeast(0))
+                        .clipToBounds()
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        beyondViewportPageCount = 1,
+                        key = { it },
+                        pageSpacing = 10.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp)
+                    ) { page ->
+                        val days = weekStatDays(weekStarts[page], completedDates)
+                        WeekShapeRow(
+                            days = days,
+                            cardShapeName = cardShapeName,
+                            activeColor = activeColor,
+                            inactiveColor = inactiveColor,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
+                    WeekdayHeader(
+                        columnSpacing = WeekColumnSpacing,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
                 }
             }
         }
@@ -335,10 +331,10 @@ internal fun MonthStatCard(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 10.dp)
+                .padding(vertical = 10.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -367,6 +363,8 @@ internal fun MonthStatCard(
                     modifier = Modifier.fillMaxSize(),
                     beyondViewportPageCount = 1,
                     key = { it },
+                    pageSpacing = 10.dp,
+                    contentPadding = PaddingValues(horizontal = MonthPagerHorizontalPadding)
                 ) { page ->
                     val pageMonth = YearMonth.of(year, page + 1)
                     val pageDays = remember(pageMonth, completedDates) {
@@ -384,8 +382,8 @@ internal fun MonthStatCard(
                     columnSpacing = MonthGridSpacing,
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
-                // 下划线只画一份，盖在格子上面，不跟着每一页各画一条。
-                WeekRowUnderline(
+                // 中括号只画一对，盖在选中周两侧，不跟着每一页各画一对。
+                WeekRowBrackets(
                     yearMonth = selectedYearMonth,
                     week = week,
                     modifier = Modifier.fillMaxSize()
@@ -689,7 +687,7 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
 }
 
 @Composable
-private fun WeekRowUnderline(
+private fun WeekRowBrackets(
     yearMonth: YearMonth,
     week: Int,
     modifier: Modifier = Modifier,
@@ -698,7 +696,7 @@ private fun WeekRowUnderline(
     val fadeOn = MaterialTheme.colorScheme.surface
     val lineColor = OnSurface.fadedOneLevel(0.6f, fadeOn)
     val headerHeight = textCache.headerHeight
-    // 换月时直接落在新的那一行，避免横线从上一月的位置滑过来。
+    // 换月时直接落在新的那一行，避免括号从上一月的位置滑过来。
     val highlight = remember(yearMonth) { Animatable(week.toFloat()) }
     LaunchedEffect(yearMonth, week) {
         highlight.animateTo(
@@ -708,29 +706,84 @@ private fun WeekRowUnderline(
     }
     Spacer(
         modifier.drawWithCache {
+            val pageInset = MonthPagerHorizontalPadding.toPx()
+            val pageWidth = (size.width - pageInset * 2f).coerceAtLeast(0f)
             val metrics = monthGridMetrics(
-                width = size.width,
+                width = pageWidth,
                 height = size.height,
                 headerHeight = headerHeight,
                 colSpacing = MonthGridSpacing.toPx(),
                 rowSpacing = MonthGridSpacing.toPx(),
             )
+            val strokeWidth = WeekBracketStroke.toPx()
+            val armLength = WeekBracketArm.toPx()
+            val shapeGap = WeekBracketGap.toPx()
+            val inset = strokeWidth / 2f
+            val shapeInsetX = (metrics.colWidth - metrics.boxSize) / 2f
+            val firstShapeLeft = pageInset + shapeInsetX
+            val lastShapeRight = pageInset +
+                (DETAIL_GRID_COLUMNS - 1) * (metrics.colWidth + metrics.colSpacing) +
+                shapeInsetX + metrics.boxSize
             val row = highlight.value
-            val strokeWidth = 2.dp.toPx()
             onDrawBehind {
                 if (metrics.boxSize <= 0f || size.width <= strokeWidth) return@onDrawBehind
-                val inset = strokeWidth / 2f
-                val shapeBottom = shapeTopForRow(metrics, row) + metrics.boxSize
-                val y = (shapeBottom + 2.dp.toPx()).coerceIn(inset, size.height - inset)
-                drawLine(
+                val rawTop = shapeTopForRow(metrics, row)
+                val top = rawTop.coerceIn(inset, size.height - inset)
+                val bottom = (rawTop + metrics.boxSize).coerceIn(top, size.height - inset)
+                if (bottom - top <= strokeWidth) return@onDrawBehind
+                val leftX = (firstShapeLeft - shapeGap - armLength).coerceAtLeast(inset)
+                val leftArm = (firstShapeLeft - shapeGap - leftX).coerceAtLeast(0f)
+                val rightX = (lastShapeRight + shapeGap + armLength)
+                    .coerceAtMost(size.width - inset)
+                val rightArm = (rightX - lastShapeRight - shapeGap).coerceAtLeast(0f)
+                drawWeekBracket(
                     color = lineColor,
-                    start = Offset(inset, y),
-                    end = Offset(size.width - inset, y),
+                    x = leftX,
+                    top = top,
+                    bottom = bottom,
+                    arm = leftArm,
+                    openingRight = true,
                     strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
+                )
+                drawWeekBracket(
+                    color = lineColor,
+                    x = rightX,
+                    top = top,
+                    bottom = bottom,
+                    arm = rightArm,
+                    openingRight = false,
+                    strokeWidth = strokeWidth,
                 )
             }
         }
+    )
+}
+
+private fun DrawScope.drawWeekBracket(
+    color: Color,
+    x: Float,
+    top: Float,
+    bottom: Float,
+    arm: Float,
+    openingRight: Boolean,
+    strokeWidth: Float,
+) {
+    if (arm <= 0f || bottom <= top) return
+    val path = Path().apply {
+        val armEnd = if (openingRight) x + arm else x - arm
+        moveTo(armEnd, top)
+        lineTo(x, top)
+        lineTo(x, bottom)
+        lineTo(armEnd, bottom)
+    }
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(
+            width = strokeWidth,
+            cap = StrokeCap.Butt,
+            join = StrokeJoin.Miter,
+        ),
     )
 }
 
@@ -761,6 +814,23 @@ private class MonthGridMetrics(
     val rowHeight: Float,
     val boxSize: Float,
 )
+
+/** 宽度用父约束，高度按列宽和形状预算一次算完。 */
+private fun Modifier.weekStripSize(headerPx: Int): Modifier = layout { measurable, constraints ->
+    val widthPx = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+    val heightPx = weekStripHeightPx(
+        widthPx = widthPx,
+        headerPx = headerPx,
+        columnSpacingPx = WeekColumnSpacing.roundToPx(),
+        labelGapPx = WeekLabelShapeGap.roundToPx(),
+        budgetPx = WeekShapeRowBudget.roundToPx(),
+        maxInsetPx = WeekShapeMaxInset.roundToPx(),
+    )
+    val placeable = measurable.measure(Constraints.fixed(widthPx, heightPx))
+    layout(widthPx, heightPx) {
+        placeable.placeRelative(0, 0)
+    }
+}
 
 private fun weekStripHeightPx(
     widthPx: Int,
