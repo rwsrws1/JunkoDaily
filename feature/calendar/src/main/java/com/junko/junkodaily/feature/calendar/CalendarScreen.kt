@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -122,6 +121,7 @@ import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.usesNavigationRail
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toComposeColor
@@ -142,8 +142,6 @@ private const val DAYS_PER_WEEK = 7
 private const val TOTAL_CALENDAR_SLOTS = CALENDAR_WEEKS * DAYS_PER_WEEK
 private const val MAX_SHAPES_PER_CELL = 15
 private val CalendarCellAppearRise = 24.dp
-/** 竖屏底部悬浮栏叠在内容上的高度。滚到这里时，图例底部会停在悬浮栏上方。 */
-private val FloatingNavScrollClearance = 84.dp
 
 @Immutable
 private data class CalendarDayShape(
@@ -295,9 +293,9 @@ fun CalendarScreen(
                 .background(Container)
                 .then(
                     if (isLandscape) {
-                        Modifier
-                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                            .padding(start = 84.dp)
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                        )
                     } else {
                         Modifier
                     }
@@ -492,7 +490,7 @@ fun CalendarScreen(
                         start = if (isLandscape) 12.dp else 16.dp,
                         end = 16.dp,
                         top = if (isLandscape) 4.dp else 8.dp,
-                        bottom = if (isLandscape) 12.dp else 84.dp
+                        bottom = 12.dp
                     )
 
                 if (isPreview) {
@@ -564,37 +562,37 @@ fun CalendarScreen(
         }
 
         Box(
-            modifier = if (isLandscape) {
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(y = 126.dp)
-                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                    .padding(start = 18.dp)
-            } else {
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(x = 126.dp)
-            }
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+                .then(
+                    if (adaptiveInfo.usesNavigationRail()) {
+                        Modifier
+                            .navigationBarsPadding()
+                            .windowInsetsPadding(
+                                WindowInsets.displayCutout.only(WindowInsetsSides.End)
+                            )
+                    } else if (isLandscape) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.displayCutout.only(WindowInsetsSides.End)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             AnimatedVisibility(
                 visible = isShowDayDetail,
                 enter = slideInVertically(
-                    initialOffsetY = { if (isLandscape) it * 2 else it },
+                    initialOffsetY = { it },
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
                 exit = slideOutVertically(
-                    targetOffsetY = { if (isLandscape) it * 2 else it },
+                    targetOffsetY = { it },
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
             ) {
                 FloatingActionButtonPrimary(
-                    modifier = if (isLandscape) {
-                        Modifier
-                    } else {
-                        Modifier
-                            .navigationBarsPadding()
-                            .padding(bottom = 18.dp)
-                    },
                     onClick = {
                         isShowDayDetail = false
                     },
@@ -712,9 +710,6 @@ private fun CalendarMonthPager(
                 bottom = 8.dp,
             ),
         )
-        if (!isLandscape) {
-            Spacer(Modifier.height(FloatingNavScrollClearance))
-        }
     }
 }
 

@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -117,6 +116,7 @@ import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.usesNavigationRail
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
@@ -357,9 +357,9 @@ fun RoutineScreen(
                 .background(Container)
                 .then(
                     if (isLandscape) {
-                        Modifier
-                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                            .padding(start = 84.dp)
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                        )
                     } else {
                         Modifier
                     }
@@ -622,37 +622,37 @@ fun RoutineScreen(
         }
 
         Box(
-            modifier = if (isLandscape) {
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(y = 126.dp)
-                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                    .padding(start = 18.dp)
-            } else {
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(x = 126.dp)
-            }
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+                .then(
+                    if (adaptiveInfo.usesNavigationRail()) {
+                        Modifier
+                            .navigationBarsPadding()
+                            .windowInsetsPadding(
+                                WindowInsets.displayCutout.only(WindowInsetsSides.End)
+                            )
+                    } else if (isLandscape) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.displayCutout.only(WindowInsetsSides.End)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             AnimatedVisibility(
                 visible = isInitialFabEntered && isFabShow,
                 enter = slideInVertically(
-                    initialOffsetY = { if (isLandscape) it * 2 else it },
+                    initialOffsetY = { it },
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
                 exit = slideOutVertically(
-                    targetOffsetY = { if (isLandscape) it * 2 else it },
+                    targetOffsetY = { it },
                     animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
                 ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
             ) {
                 FloatingActionButtonPrimary(
-                    modifier = if (isLandscape) {
-                        Modifier
-                    } else {
-                        Modifier
-                            .navigationBarsPadding()
-                            .padding(bottom = 18.dp)
-                    },
                     onClick = {
                         editingCard = null
                         isShowCardPicker = true
@@ -863,7 +863,7 @@ fun CardGrid(
             start = 20.dp,
             end = 20.dp,
             top = 10.dp,
-            bottom = if (isLandscape) 10.dp else 90.dp
+            bottom = if (isLandscape) 10.dp else 16.dp
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
