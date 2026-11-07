@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -141,8 +142,9 @@ fun DetailedChartCard(
     var selectedMonth by rememberSaveable(currentYear) {
         mutableIntStateOf(initialMonth.coerceIn(1, 12))
     }
-    var selectedWeek by rememberSaveable(currentYear, selectedMonth) {
-        mutableIntStateOf(-1)
+    // 选中周用周日的日期记，不绑在某一个月上，才能从月末继续翻到下个月。
+    var selectedWeekStartEpoch by rememberSaveable(currentYear) {
+        mutableLongStateOf(Long.MIN_VALUE)
     }
     val selectedYearMonth = remember(currentYear, selectedMonth) {
         YearMonth.of(currentYear, selectedMonth)
@@ -154,7 +156,13 @@ fun DetailedChartCard(
         val index = ChronoUnit.DAYS.between(monthDays.first().date, today).toInt()
         if (index in monthDays.indices) index / DETAIL_GRID_COLUMNS else 0
     }
-    val effectiveWeek = if (selectedWeek in 0 until DETAIL_GRID_ROWS) selectedWeek else defaultWeek
+    val explicitWeek = if (selectedWeekStartEpoch == Long.MIN_VALUE) {
+        -1
+    } else {
+        weekRowInMonth(selectedYearMonth, LocalDate.ofEpochDay(selectedWeekStartEpoch))
+    }
+    val effectiveWeek = if (explicitWeek >= 0) explicitWeek else defaultWeek
+    val effectiveWeekStart = monthDays[effectiveWeek * DETAIL_GRID_COLUMNS].date
     val weekDays = monthDays.subList(
         effectiveWeek * DETAIL_GRID_COLUMNS,
         (effectiveWeek + 1) * DETAIL_GRID_COLUMNS
@@ -205,7 +213,19 @@ fun DetailedChartCard(
             modifier = modifier,
             cardShapeName = cardAndLog.card.cardShape,
             activeColor = cardColor,
-            days = weekDays,
+            year = currentYear,
+            weekStart = effectiveWeekStart,
+            completedDates = completedDates,
+            onWeekStartSelected = { start ->
+                val epoch = start.toEpochDay()
+                if (epoch != selectedWeekStartEpoch) {
+                    selectedWeekStartEpoch = epoch
+                }
+                if (weekRowInMonth(selectedYearMonth, start) < 0) {
+                    val month = monthOwningWeek(currentYear, start)
+                    if (month != selectedMonth) selectedMonth = month
+                }
+            },
         )
     }
 
@@ -215,12 +235,20 @@ fun DetailedChartCard(
             modifier = modifier,
             cardShapeName = cardAndLog.card.cardShape,
             activeColor = cardColor,
-            yearMonth = selectedYearMonth,
-            days = monthDays,
+            year = currentYear,
+            month = selectedMonth,
+            completedDates = completedDates,
             selectedWeek = effectiveWeek,
+            onMonthSelected = { month ->
+                if (month != selectedMonth) {
+                    selectedMonth = month
+                }
+            },
             onWeekSelected = { week ->
-                if (week != effectiveWeek) {
-                    selectedWeek = week
+                val start = monthDays[week * DETAIL_GRID_COLUMNS].date
+                val epoch = start.toEpochDay()
+                if (epoch != selectedWeekStartEpoch) {
+                    selectedWeekStartEpoch = epoch
                 }
             },
         )

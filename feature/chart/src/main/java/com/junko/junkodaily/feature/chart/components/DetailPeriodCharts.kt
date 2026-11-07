@@ -1,10 +1,12 @@
 package com.junko.junkodaily.feature.chart.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -19,14 +24,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -35,14 +44,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
@@ -52,7 +59,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.designsystem.ContainerLowest
@@ -61,6 +68,7 @@ import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.feature.chart.R
+import kotlinx.coroutines.flow.drop
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -71,6 +79,8 @@ private val WeekColumnSpacing = 4.dp
 private val WeekLabelShapeGap = 2.dp
 private val WeekShapeRowBudget = 76.dp
 private val WeekShapeMaxInset = 4.dp
+private val MonthGridSpacing = 3.dp
+private const val MONTH_PAGE_COUNT = 12
 
 internal data class StatDay(
     val date: LocalDate,
@@ -78,18 +88,86 @@ internal data class StatDay(
     val completed: Boolean,
 )
 
+/** 月历格子的起始日：当月 1 号所在周的周日。 */
+internal fun monthGridStart(yearMonth: YearMonth): LocalDate {
+    val first = yearMonth.atDay(1)
+    return first.minusDays((first.dayOfWeek.value % 7).toLong())
+}
+
+/** 这一周在该月 6 行里的行号。不在这个月的格子里就返回 -1。 */
+internal fun weekRowInMonth(yearMonth: YearMonth, weekStart: LocalDate): Int {
+    val delta = (weekStart.toEpochDay() - monthGridStart(yearMonth).toEpochDay()).toInt()
+    if (delta < 0 || delta >= DETAIL_GRID_CELLS || delta % DETAIL_GRID_COLUMNS != 0) return -1
+    return delta / DETAIL_GRID_COLUMNS
+}
+
+/** 今年月历里出现过的周，按周日去重后排好。跨月的重叠周只保留一次。 */
+internal fun yearWeekStarts(year: Int): List<LocalDate> {
+    val starts = LinkedHashSet<LocalDate>()
+    for (month in 1..MONTH_PAGE_COUNT) {
+        val gridStart = monthGridStart(YearMonth.of(year, month))
+        repeat(DETAIL_GRID_ROWS) { row ->
+            starts.add(gridStart.plusDays((row * DETAIL_GRID_COLUMNS).toLong()))
+        }
+    }
+    return starts.toList()
+}
+
+/** 这一周落在今年哪个月。同一周跨两个月时，取更早的那个月。 */
+internal fun monthOwningWeek(year: Int, weekStart: LocalDate): Int {
+    for (month in 1..MONTH_PAGE_COUNT) {
+        if (weekRowInMonth(YearMonth.of(year, month), weekStart) >= 0) return month
+    }
+    return weekStart.monthValue.coerceIn(1, MONTH_PAGE_COUNT)
+}
+
 /** 以周日为第 0 列，固定铺满 6 周。月首之前、月末之后的格子属于相邻月份。 */
 internal fun monthGridDays(
     yearMonth: YearMonth,
     completedDates: Set<LocalDate>,
 ): List<StatDay> {
-    val first = yearMonth.atDay(1)
-    val start = first.minusDays((first.dayOfWeek.value % 7).toLong())
+    val start = monthGridStart(yearMonth)
     return List(DETAIL_GRID_CELLS) { offset ->
         val date = start.plusDays(offset.toLong())
         StatDay(
             date = date,
             inSelectedMonth = date.year == yearMonth.year && date.monthValue == yearMonth.monthValue,
+            completed = date in completedDates,
+        )
+    }
+}
+
+@Composable
+private fun SyncPagerToPage(
+    pagerState: PagerState,
+    page: Int,
+    onPageSettled: (Int) -> Unit,
+) {
+    val pageState = rememberUpdatedState(page)
+    val onPageSettledState = rememberUpdatedState(onPageSettled)
+    LaunchedEffect(page) {
+        if (pagerState.settledPage != page) {
+            pagerState.scrollToPage(page)
+        }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .drop(1)
+            .collect { settled ->
+                if (settled != pageState.value) onPageSettledState.value(settled)
+            }
+    }
+}
+
+private fun weekStatDays(
+    weekStart: LocalDate,
+    completedDates: Set<LocalDate>,
+): List<StatDay> {
+    return List(DETAIL_GRID_COLUMNS) { offset ->
+        val date = weekStart.plusDays(offset.toLong())
+        StatDay(
+            date = date,
+            inSelectedMonth = true,
             completed = date in completedDates,
         )
     }
@@ -101,17 +179,19 @@ internal fun WeekStatCard(
     modifier: Modifier = Modifier,
     cardShapeName: String,
     activeColor: Color,
-    days: List<StatDay>,
+    year: Int,
+    weekStart: LocalDate,
+    completedDates: Set<LocalDate>,
+    onWeekStartSelected: (LocalDate) -> Unit,
 ) {
-    if (days.size != DETAIL_GRID_COLUMNS) return
     val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val summaryStyle = MaterialTheme.typography.bodyLarge.copy(
         color = OnSurface,
         fontFeatureSettings = "tnum"
     )
-    val start = days.first().date
-    val end = days.last().date
-    val checked = days.count { it.completed }
+    val textCache = rememberDetailStatTextCache()
+    val weekStarts = remember(year) { yearWeekStarts(year) }
+    if (weekStarts.isEmpty()) return
 
     Card(
         modifier = modifier,
@@ -123,37 +203,86 @@ internal fun WeekStatCard(
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 10.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.chart_week_range,
-                        start.monthValue,
-                        start.dayOfMonth,
-                        end.monthValue,
-                        end.dayOfMonth
-                    ),
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = summaryStyle
+            key(year) {
+                val selectedPage = weekStarts.indexOf(weekStart).coerceAtLeast(0)
+                val pagerState = rememberPagerState(initialPage = selectedPage) { weekStarts.size }
+                SyncPagerToPage(
+                    pagerState = pagerState,
+                    page = selectedPage,
+                    onPageSettled = { page ->
+                        onWeekStartSelected(weekStarts[page])
+                    },
                 )
-                Text(
-                    text = stringResource(R.string.chart_week_total_days, checked),
-                    maxLines = 1,
-                    style = summaryStyle
-                )
+                val titlePage = pagerState.currentPage.coerceIn(0, weekStarts.lastIndex)
+                val titleDays = weekStatDays(weekStarts[titlePage], completedDates)
+                val start = titleDays.first().date
+                val end = titleDays.last().date
+                val checked = titleDays.count { it.completed }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.chart_week_range,
+                            start.monthValue,
+                            start.dayOfMonth,
+                            end.monthValue,
+                            end.dayOfMonth
+                        ),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = summaryStyle
+                    )
+                    Text(
+                        text = stringResource(R.string.chart_week_total_days, checked),
+                        maxLines = 1,
+                        style = summaryStyle
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val density = LocalDensity.current
+                    val stripHeight = with(density) {
+                        weekStripHeightPx(
+                            widthPx = constraints.maxWidth,
+                            headerPx = textCache.headerHeight.toInt().coerceAtLeast(0),
+                            columnSpacingPx = WeekColumnSpacing.roundToPx(),
+                            labelGapPx = WeekLabelShapeGap.roundToPx(),
+                            budgetPx = WeekShapeRowBudget.roundToPx(),
+                            maxInsetPx = WeekShapeMaxInset.roundToPx(),
+                        ).toDp()
+                    }
+                    // 星期文字盖在滑动内容上，左右滑只移动下面的日期格子。
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(stripHeight)
+                            .clipToBounds()
+                    ) {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            beyondViewportPageCount = 1,
+                            key = { it },
+                        ) { page ->
+                            val days = weekStatDays(weekStarts[page], completedDates)
+                            WeekShapeRow(
+                                days = days,
+                                cardShapeName = cardShapeName,
+                                activeColor = activeColor,
+                                inactiveColor = inactiveColor,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        WeekdayHeader(
+                            columnSpacing = WeekColumnSpacing,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            WeekShapeRow(
-                days = days,
-                cardShapeName = cardShapeName,
-                activeColor = activeColor,
-                inactiveColor = inactiveColor,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }
@@ -164,22 +293,39 @@ internal fun MonthStatCard(
     modifier: Modifier = Modifier,
     cardShapeName: String,
     activeColor: Color,
-    yearMonth: YearMonth,
-    days: List<StatDay>,
+    year: Int,
+    month: Int,
+    completedDates: Set<LocalDate>,
     selectedWeek: Int,
+    onMonthSelected: (Int) -> Unit,
     onWeekSelected: (Int) -> Unit,
 ) {
-    if (days.size != DETAIL_GRID_CELLS) return
     val monthLabels = stringArrayResource(R.array.chart_month_full_labels)
     val summaryStyle = MaterialTheme.typography.bodyLarge.copy(
         color = OnSurface,
         fontFeatureSettings = "tnum"
     )
-    val monthLabel = monthLabels.getOrElse(yearMonth.monthValue - 1) {
-        yearMonth.monthValue.toString()
-    }
-    val checked = days.count { it.inSelectedMonth && it.completed }
+    val monthPage = (month - 1).coerceIn(0, MONTH_PAGE_COUNT - 1)
+    val selectedYearMonth = YearMonth.of(year, monthPage + 1)
     val week = selectedWeek.coerceIn(0, DETAIL_GRID_ROWS - 1)
+    val pagerState = rememberPagerState(initialPage = monthPage) { MONTH_PAGE_COUNT }
+    val titleYearMonth = YearMonth.of(
+        year,
+        pagerState.currentPage.coerceIn(0, MONTH_PAGE_COUNT - 1) + 1
+    )
+    val monthLabel = monthLabels.getOrElse(titleYearMonth.monthValue - 1) {
+        titleYearMonth.monthValue.toString()
+    }
+    val checked = remember(titleYearMonth, completedDates) {
+        monthGridDays(titleYearMonth, completedDates).count { day ->
+            day.inSelectedMonth && day.completed
+        }
+    }
+    SyncPagerToPage(
+        pagerState = pagerState,
+        page = monthPage,
+        onPageSettled = { page -> onMonthSelected(page + 1) },
+    )
 
     Card(
         modifier = modifier,
@@ -209,30 +355,78 @@ internal fun MonthStatCard(
                 )
             }
             Spacer(Modifier.height(6.dp))
+            // 星期文字盖在滑动内容上，左右滑只移动下面的日期格子。
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .clipToBounds()
             ) {
-                // 换月时重开高亮动画，避免括号从上一月的行滑过来。
-                key(yearMonth) {
-                    val highlightRow by animateFloatAsState(
-                        targetValue = week.toFloat(),
-                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
-                        label = "weekHighlight"
-                    )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 1,
+                    key = { it },
+                ) { page ->
+                    val pageMonth = YearMonth.of(year, page + 1)
+                    val pageDays = remember(pageMonth, completedDates) {
+                        monthGridDays(pageMonth, completedDates)
+                    }
                     MonthShapeGrid(
-                        days = days,
+                        days = pageDays,
                         cardShapeName = cardShapeName,
                         activeColor = activeColor,
-                        highlightRow = highlightRow,
                         onWeekSelected = onWeekSelected,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+                WeekdayHeader(
+                    columnSpacing = MonthGridSpacing,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+                // 下划线只画一份，盖在格子上面，不跟着每一页各画一条。
+                WeekRowUnderline(
+                    yearMonth = selectedYearMonth,
+                    week = week,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }
+}
+
+@Composable
+private fun WeekdayHeader(
+    columnSpacing: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val textCache = rememberDetailStatTextCache()
+    val headerHeight = with(LocalDensity.current) { textCache.headerHeight.toDp() }
+    Spacer(
+        modifier
+            .fillMaxWidth()
+            .height(headerHeight)
+            .drawWithCache {
+                val colSpacing = columnSpacing.toPx()
+                val colWidth = (
+                    (size.width - colSpacing * (DETAIL_GRID_COLUMNS - 1)) / DETAIL_GRID_COLUMNS
+                    ).coerceAtLeast(0f)
+                onDrawBehind {
+                    val layouts = textCache.weekdayLayouts
+                    for (col in 0 until minOf(DETAIL_GRID_COLUMNS, layouts.size)) {
+                        val layout = layouts[col]
+                        val colLeft = col * (colWidth + colSpacing)
+                        drawText(
+                            textLayoutResult = layout,
+                            topLeft = Offset(
+                                x = colLeft + (colWidth - layout.size.width) / 2f,
+                                y = (size.height - layout.size.height) / 2f
+                            )
+                        )
+                    }
+                }
+            }
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -254,27 +448,6 @@ private fun WeekShapeRow(
 
     Spacer(
         modifier = modifier
-            .layout { measurable, constraints ->
-                val width = if (constraints.hasBoundedWidth) {
-                    constraints.maxWidth
-                } else {
-                    constraints.minWidth
-                }
-                val colSpacingPx = WeekColumnSpacing.roundToPx()
-                val gapPx = WeekLabelShapeGap.roundToPx()
-                val colWidth = (
-                    (width - colSpacingPx * (DETAIL_GRID_COLUMNS - 1)) / DETAIL_GRID_COLUMNS
-                    ).coerceAtLeast(0)
-                val headerPx = textCache.headerHeight.toInt().coerceAtLeast(0)
-                val maxBox = (WeekShapeRowBudget.roundToPx() - headerPx - WeekShapeMaxInset.roundToPx())
-                    .coerceAtLeast(0)
-                val box = minOf(colWidth, maxBox)
-                val height = headerPx + gapPx + box
-                val placeable = measurable.measure(Constraints.fixed(width, height))
-                layout(placeable.width, placeable.height) {
-                    placeable.place(0, 0)
-                }
-            }
             .drawWithCache {
                 val colSpacing = WeekColumnSpacing.toPx()
                 val labelGap = WeekLabelShapeGap.toPx()
@@ -293,17 +466,6 @@ private fun WeekShapeRow(
                 val shapeBounds = shapePath.getBounds()
 
                 onDrawBehind {
-                    for (col in 0 until minOf(DETAIL_GRID_COLUMNS, textCache.weekdayLayouts.size)) {
-                        val layout = textCache.weekdayLayouts[col]
-                        val colLeft = col * (colWidth + colSpacing)
-                        drawText(
-                            textLayoutResult = layout,
-                            topLeft = Offset(
-                                x = colLeft + (colWidth - layout.size.width) / 2f,
-                                y = 0f
-                            )
-                        )
-                    }
                     if (boxSize <= 0f) return@onDrawBehind
 
                     for (col in days.indices) {
@@ -350,7 +512,6 @@ private fun MonthShapeGrid(
     days: List<StatDay>,
     cardShapeName: String,
     activeColor: Color,
-    highlightRow: Float,
     onWeekSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -365,7 +526,6 @@ private fun MonthShapeGrid(
     val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val fadedInactive = remember(inactiveColor) { inactiveColor.fadedOneLevel(color = fadeOn) }
     val numberOnShape = ContainerLowest
-    val ringColor = OnSurface.fadedOneLevel(0.6F, fadeOn)
     val fadedNumber = remember(numberOnShape) { numberOnShape.fadedOneLevel(color = fadeOn) }
     val onWeekSelectedState = rememberUpdatedState(onWeekSelected)
     val headerHeight = textCache.headerHeight
@@ -373,21 +533,39 @@ private fun MonthShapeGrid(
     Spacer(
         modifier = modifier
             .pointerInput(headerHeight) {
-                detectTapGestures { tap ->
-                    val metrics = monthGridMetrics(
-                        width = size.width.toFloat(),
-                        height = size.height.toFloat(),
-                        headerHeight = headerHeight,
-                        colSpacing = 3.dp.toPx(),
-                        rowSpacing = 3.dp.toPx()
-                    )
-                    if (tap.y <= metrics.headerHeight || metrics.rowHeight <= 0f) {
-                        return@detectTapGestures
+                val touchSlop = viewConfiguration.touchSlop
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val pointerId = down.id
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == pointerId }
+                            ?: return@awaitEachGesture
+                        if (change.isConsumed) return@awaitEachGesture
+                        val dx = change.position.x - down.position.x
+                        val dy = change.position.y - down.position.y
+                        if (dx * dx + dy * dy > touchSlop * touchSlop) {
+                            return@awaitEachGesture
+                        }
+                        if (!change.pressed) {
+                            val metrics = monthGridMetrics(
+                                width = size.width.toFloat(),
+                                height = size.height.toFloat(),
+                                headerHeight = headerHeight,
+                                colSpacing = MonthGridSpacing.toPx(),
+                                rowSpacing = MonthGridSpacing.toPx()
+                            )
+                            if (change.position.y <= metrics.headerHeight || metrics.rowHeight <= 0f) {
+                                return@awaitEachGesture
+                            }
+                            val row = (
+                                (change.position.y - metrics.headerHeight) /
+                                    (metrics.rowHeight + metrics.rowSpacing)
+                                ).toInt().coerceIn(0, DETAIL_GRID_ROWS - 1)
+                            onWeekSelectedState.value(row)
+                            return@awaitEachGesture
+                        }
                     }
-                    val row = (
-                        (tap.y - metrics.headerHeight) / (metrics.rowHeight + metrics.rowSpacing)
-                        ).toInt().coerceIn(0, DETAIL_GRID_ROWS - 1)
-                    onWeekSelectedState.value(row)
                 }
             }
             .drawWithCache {
@@ -395,31 +573,13 @@ private fun MonthShapeGrid(
                     width = size.width,
                     height = size.height,
                     headerHeight = headerHeight,
-                    colSpacing = 3.dp.toPx(),
-                    rowSpacing = 3.dp.toPx()
+                    colSpacing = MonthGridSpacing.toPx(),
+                    rowSpacing = MonthGridSpacing.toPx()
                 )
                 val shapePath = scaledShapePath(unitPolygonPath, metrics.boxSize)
                 val shapeBounds = shapePath.getBounds()
-                val highlight = highlightRow
-                val ringStroke = Stroke(
-                    width = 1.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                )
 
                 onDrawBehind {
-                    val weekdays = textCache.weekdayLayouts
-                    for (col in 0 until minOf(DETAIL_GRID_COLUMNS, weekdays.size)) {
-                        val layout = weekdays[col]
-                        val colLeft = col * (metrics.colWidth + metrics.colSpacing)
-                        drawText(
-                            textLayoutResult = layout,
-                            topLeft = Offset(
-                                x = colLeft + (metrics.colWidth - layout.size.width) / 2f,
-                                y = (metrics.headerHeight - layout.size.height) / 2f
-                            )
-                        )
-                    }
                     if (metrics.boxSize <= 0f) return@onDrawBehind
 
                     for (index in days.indices) {
@@ -439,24 +599,6 @@ private fun MonthShapeGrid(
                             drawPath(path = shapePath, color = shapeColor, style = Fill)
                         }
                     }
-
-                    val pad = 1.5.dp.toPx()
-                    val horizontalPad = 6.dp.toPx()
-                    val overlayTop = shapeTopForRow(metrics, highlight) - pad
-                    val overlayBottom = overlayTop + metrics.boxSize + pad * 2f
-                    val firstLeft = (metrics.colWidth - metrics.boxSize) / 2f - horizontalPad
-                    val lastRight = (DETAIL_GRID_COLUMNS - 1) * (metrics.colWidth + metrics.colSpacing) +
-                        (metrics.colWidth + metrics.boxSize) / 2f + horizontalPad
-                    drawWeekEndBrackets(
-                        left = firstLeft,
-                        top = overlayTop,
-                        right = lastRight,
-                        bottom = overlayBottom,
-                        armLength = (overlayBottom - overlayTop) * 0.24f,
-                        cornerRadius = 3.dp.toPx(),
-                        color = ringColor,
-                        stroke = ringStroke,
-                    )
 
                     for (index in days.indices) {
                         val day = days[index]
@@ -546,76 +688,49 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
     }
 }
 
-private fun DrawScope.drawWeekEndBrackets(
-    left: Float,
-    top: Float,
-    right: Float,
-    bottom: Float,
-    armLength: Float,
-    cornerRadius: Float,
-    color: Color,
-    stroke: Stroke,
+@Composable
+private fun WeekRowUnderline(
+    yearMonth: YearMonth,
+    week: Int,
+    modifier: Modifier = Modifier,
 ) {
-    val width = right - left
-    val height = bottom - top
-    if (width <= 0f || height <= 0f) return
-    val arm = armLength.coerceIn(0f, width * 0.22f)
-    val corner = cornerRadius.coerceIn(0f, minOf(arm, height / 2f))
-    val brackets = Path().apply {
-        addEndBracket(edgeX = left, top = top, bottom = bottom, arm = arm, corner = corner, opensRight = true)
-        addEndBracket(edgeX = right, top = top, bottom = bottom, arm = arm, corner = corner, opensRight = false)
+    val textCache = rememberDetailStatTextCache()
+    val fadeOn = MaterialTheme.colorScheme.surface
+    val lineColor = OnSurface.fadedOneLevel(0.6f, fadeOn)
+    val headerHeight = textCache.headerHeight
+    // 换月时直接落在新的那一行，避免横线从上一月的位置滑过来。
+    val highlight = remember(yearMonth) { Animatable(week.toFloat()) }
+    LaunchedEffect(yearMonth, week) {
+        highlight.animateTo(
+            targetValue = week.toFloat(),
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+        )
     }
-    drawPath(path = brackets, color = color, style = stroke)
-}
-
-private fun Path.addEndBracket(
-    edgeX: Float,
-    top: Float,
-    bottom: Float,
-    arm: Float,
-    corner: Float,
-    opensRight: Boolean,
-) {
-    val direction = if (opensRight) 1f else -1f
-    val armTip = edgeX + direction * arm
-    if (corner <= 0f) {
-        moveTo(armTip, top)
-        lineTo(edgeX, top)
-        lineTo(edgeX, bottom)
-        lineTo(armTip, bottom)
-        return
-    }
-    moveTo(armTip, top)
-    lineTo(edgeX + direction * corner, top)
-    arcTo(
-        rect = bracketCornerRect(edgeX = edgeX, edgeY = top, corner = corner, direction = direction, atTop = true),
-        startAngleDegrees = -90f,
-        sweepAngleDegrees = if (opensRight) -90f else 90f,
-        forceMoveTo = false,
-    )
-    lineTo(edgeX, bottom - corner)
-    arcTo(
-        rect = bracketCornerRect(edgeX = edgeX, edgeY = bottom, corner = corner, direction = direction, atTop = false),
-        startAngleDegrees = if (opensRight) 180f else 0f,
-        sweepAngleDegrees = if (opensRight) -90f else 90f,
-        forceMoveTo = false,
-    )
-    lineTo(armTip, bottom)
-}
-
-private fun bracketCornerRect(
-    edgeX: Float,
-    edgeY: Float,
-    corner: Float,
-    direction: Float,
-    atTop: Boolean,
-): Rect {
-    val span = corner * 2f
-    return Rect(
-        left = if (direction > 0f) edgeX else edgeX - span,
-        top = if (atTop) edgeY else edgeY - span,
-        right = if (direction > 0f) edgeX + span else edgeX,
-        bottom = if (atTop) edgeY + span else edgeY,
+    Spacer(
+        modifier.drawWithCache {
+            val metrics = monthGridMetrics(
+                width = size.width,
+                height = size.height,
+                headerHeight = headerHeight,
+                colSpacing = MonthGridSpacing.toPx(),
+                rowSpacing = MonthGridSpacing.toPx(),
+            )
+            val row = highlight.value
+            val strokeWidth = 2.dp.toPx()
+            onDrawBehind {
+                if (metrics.boxSize <= 0f || size.width <= strokeWidth) return@onDrawBehind
+                val inset = strokeWidth / 2f
+                val shapeBottom = shapeTopForRow(metrics, row) + metrics.boxSize
+                val y = (shapeBottom + 2.dp.toPx()).coerceIn(inset, size.height - inset)
+                drawLine(
+                    color = lineColor,
+                    start = Offset(inset, y),
+                    end = Offset(size.width - inset, y),
+                    strokeWidth = strokeWidth,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
     )
 }
 
@@ -646,6 +761,21 @@ private class MonthGridMetrics(
     val rowHeight: Float,
     val boxSize: Float,
 )
+
+private fun weekStripHeightPx(
+    widthPx: Int,
+    headerPx: Int,
+    columnSpacingPx: Int,
+    labelGapPx: Int,
+    budgetPx: Int,
+    maxInsetPx: Int,
+): Int {
+    val colWidth = (
+        (widthPx - columnSpacingPx * (DETAIL_GRID_COLUMNS - 1)) / DETAIL_GRID_COLUMNS
+        ).coerceAtLeast(0)
+    val maxBox = (budgetPx - headerPx - maxInsetPx).coerceAtLeast(0)
+    return headerPx + labelGapPx + minOf(colWidth, maxBox)
+}
 
 private fun monthGridMetrics(
     width: Float,
@@ -711,13 +841,22 @@ private fun previewMonthDays(): List<StatDay> {
 @Composable
 private fun WeekStatCardPreview() {
     AppTheme {
+        val days = previewMonthDays()
+        var weekStart by remember { mutableStateOf(days.first().date) }
         WeekStatCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             cardShapeName = "Puffy",
             activeColor = PreviewActiveColor,
-            days = previewMonthDays().take(DETAIL_GRID_COLUMNS),
+            year = PreviewYearMonth.year,
+            weekStart = weekStart,
+            completedDates = remember(days) {
+                days.mapNotNullTo(hashSetOf()) { day ->
+                    if (day.completed) day.date else null
+                }
+            },
+            onWeekStartSelected = { weekStart = it },
         )
     }
 }
@@ -726,16 +865,24 @@ private fun WeekStatCardPreview() {
 @Composable
 private fun MonthStatCardPreview() {
     AppTheme {
+        var month by remember { mutableIntStateOf(PreviewYearMonth.monthValue) }
         var selectedWeek by remember { mutableIntStateOf(0) }
+        val days = previewMonthDays()
         MonthStatCard(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp),
             cardShapeName = "Puffy",
             activeColor = PreviewActiveColor,
-            yearMonth = PreviewYearMonth,
-            days = previewMonthDays(),
+            year = PreviewYearMonth.year,
+            month = month,
+            completedDates = remember(days) {
+                days.mapNotNullTo(hashSetOf()) { day ->
+                    if (day.completed) day.date else null
+                }
+            },
             selectedWeek = selectedWeek,
+            onMonthSelected = { month = it },
             onWeekSelected = { selectedWeek = it },
         )
     }
