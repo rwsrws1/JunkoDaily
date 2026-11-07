@@ -3,6 +3,7 @@ package com.junko.junkodaily.feature.chart
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
@@ -13,7 +14,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
@@ -67,6 +66,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,6 +75,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -133,6 +134,25 @@ val FloatAnimatableSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
     restore = { Animatable(it) } // 恢复时，用保存的 Float 值重新创建 Animatable
 )
 
+private val MonthGridStatesSaver = listSaver<List<LazyGridState>, Int>(
+    save = { states ->
+        buildList(states.size * 2) {
+            states.forEach { state ->
+                add(state.firstVisibleItemIndex)
+                add(state.firstVisibleItemScrollOffset)
+            }
+        }
+    },
+    restore = { restored ->
+        List(restored.size / 2) { index ->
+            LazyGridState(
+                firstVisibleItemIndex = restored[index * 2],
+                firstVisibleItemScrollOffset = restored[index * 2 + 1]
+            )
+        }
+    }
+)
+
 @Composable
 fun ChartViewModelScreen(
     modifier: Modifier = Modifier,
@@ -182,6 +202,14 @@ fun ChartScreen(
     val tabList = remember { List(pageSize) { it } }
     var selectPage by remember { mutableIntStateOf(tabList.lastIndex) }
     val pagerState = rememberPagerState(initialPage = selectPage, pageCount = { pageSize })
+    // 月历在 AnimatedContent 里进出组合。滚动状态留在外面，返回才不会回到顶部。
+    // 退出时列表还可能被量成 0 高度，位置会被夹到顶，所以点开详情时另外记下，回来再写回。
+    val monthGridStates = rememberSaveable(saver = MonthGridStatesSaver) {
+        List(pageSize) { LazyGridState() }
+    }
+    var pendingMonthScrollPage by rememberSaveable { mutableIntStateOf(-1) }
+    var pendingMonthScrollIndex by rememberSaveable { mutableIntStateOf(0) }
+    var pendingMonthScrollOffset by rememberSaveable { mutableIntStateOf(0) }
     val performClickHaptic = rememberClickHaptic()
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
@@ -458,8 +486,12 @@ fun ChartScreen(
                     AnimatedContent(
                         targetState = isShowWithYear,
                         transitionSpec = {
-                            fadeIn(animationSpec = effectSpecFloat, 0f) togetherWith
-                            fadeOut(animationSpec = effectSpecFloat, 0f)
+                            // 默认的尺寸过渡会在切换时把月历量成中间高度，滚动会被夹回顶部。
+                            ContentTransform(
+                                targetContentEnter = fadeIn(animationSpec = effectSpecFloat, 0f),
+                                initialContentExit = fadeOut(animationSpec = effectSpecFloat, 0f),
+                                sizeTransform = null
+                            )
                         }
                     ) { isShow ->
                         val selectedItem = cardsAndLogs.firstOrNull { it.card.id == clickCardId }
@@ -506,7 +538,22 @@ fun ChartScreen(
                                         today.minusMonths((tabList.lastIndex - page).toLong())
                                     }
 
-                                    val lazyGridState = rememberLazyGridState()
+                                    val lazyGridState = monthGridStates[page]
+                                    if (!isShowWithYear && page == pendingMonthScrollPage) {
+                                        val viewportReady = lazyGridState.layoutInfo.viewportSize.height > 0
+                                        val scrollRestored = viewportReady &&
+                                            lazyGridState.firstVisibleItemIndex == pendingMonthScrollIndex &&
+                                            lazyGridState.firstVisibleItemScrollOffset == pendingMonthScrollOffset
+                                        if (!scrollRestored) {
+                                            lazyGridState.requestScrollToItem(
+                                                pendingMonthScrollIndex,
+                                                pendingMonthScrollOffset
+                                            )
+                                        }
+                                        if (viewportReady) {
+                                            SideEffect { pendingMonthScrollPage = -1 }
+                                        }
+                                    }
 
                                     MonthChartPage(
                                         cardsAndLogs = cardsAndLogs,
@@ -519,6 +566,9 @@ fun ChartScreen(
                                             if (step == OnboardingStep.OpenDetailRecord) {
                                                 onDismissYearChartHint()
                                             }
+                                            pendingMonthScrollPage = page
+                                            pendingMonthScrollIndex = lazyGridState.firstVisibleItemIndex
+                                            pendingMonthScrollOffset = lazyGridState.firstVisibleItemScrollOffset
                                             clickCardId = cardId
                                             isShowHeader = false
                                             skipMonthChartAppear = true
