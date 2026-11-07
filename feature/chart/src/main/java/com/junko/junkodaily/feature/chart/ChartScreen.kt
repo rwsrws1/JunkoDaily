@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -112,7 +111,6 @@ import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
-import com.junko.junkodaily.core.designsystem.usesNavigationRail
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
@@ -352,6 +350,40 @@ fun ChartScreen(
                         containerColor = Container
                     )
                 )
+            },
+            floatingActionButton = {
+                AnimatedVisibility(
+                    visible = isDetailedChartVisible,
+                    enter = slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it },
+                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
+                ) {
+                    FloatingActionButtonPrimary(
+                        modifier = if (showReturnHint) {
+                            Modifier.onGloballyPositioned { returnBtnBounds = it.boundsInRoot() }
+                        } else {
+                            Modifier
+                        },
+                        onClick = {
+                            dismissReturnHint()
+                            isShowWithYear = false
+                        },
+                        containerColor = ContainerLowest,
+                        contentColor = OnSurface,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            painter = painterResource(AppIcons.back),
+                            contentDescription = null,
+                            tint = OnSurface
+                        )
+                    }
+                }
             }
         ) { paddingValues ->
             val headerCollapsibleState = rememberPullCollapsibleHeaderState(
@@ -519,62 +551,6 @@ fun ChartScreen(
 
             }
 
-        }
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 16.dp)
-                .then(
-                    if (adaptiveInfo.usesNavigationRail()) {
-                        Modifier
-                            .navigationBarsPadding()
-                            .windowInsetsPadding(
-                                WindowInsets.displayCutout.only(WindowInsetsSides.End)
-                            )
-                    } else if (isLandscape) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.displayCutout.only(WindowInsetsSides.End)
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-        ) {
-            AnimatedVisibility(
-                visible = isDetailedChartVisible,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) + fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0.5f),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                ) + fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), 0f)
-            ) {
-                FloatingActionButtonPrimary(
-                    modifier = Modifier.then(
-                        if (showReturnHint) {
-                            Modifier.onGloballyPositioned { returnBtnBounds = it.boundsInRoot() }
-                        } else {
-                            Modifier
-                        }
-                    ),
-                    onClick = {
-                        dismissReturnHint()
-                        isShowWithYear = false
-                    },
-                    containerColor = ContainerLowest,
-                    contentColor = OnSurface,
-                    shape = CircleShape
-                ) {
-                    Icon(
-                        painter = painterResource(AppIcons.back),
-                        contentDescription = null,
-                        tint = OnSurface
-                    )
-                }
-            }
         }
 
         if (showDetailHint) {
