@@ -30,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -46,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -242,6 +245,8 @@ private fun WeekShapeRow(
     modifier: Modifier = Modifier,
 ) {
     val textCache = rememberDetailStatTextCache()
+    val today = remember { LocalDate.now() }
+    val todayColor = OnSurface
     val unitPolygonPath = remember(cardShapeName) {
         PresetShape.fromName(cardShapeName).polygon.normalized()
     }.toPath()
@@ -285,6 +290,7 @@ private fun WeekShapeRow(
                     (size.height - shapeTop).coerceAtLeast(0f)
                 ).coerceAtLeast(0f)
                 val shapePath = scaledShapePath(unitPolygonPath, boxSize)
+                val shapeBounds = shapePath.getBounds()
 
                 onDrawBehind {
                     for (col in 0 until minOf(DETAIL_GRID_COLUMNS, textCache.weekdayLayouts.size)) {
@@ -323,6 +329,15 @@ private fun WeekShapeRow(
                                 )
                             )
                         }
+                        if (day.date == today) {
+                            drawShapeTodayMark(
+                                layout = textCache.todayLayout,
+                                color = todayColor,
+                                shapeLeft = shapeLeft,
+                                shapeTop = shapeTop,
+                                shapeBounds = shapeBounds,
+                            )
+                        }
                     }
                 }
             }
@@ -340,6 +355,8 @@ private fun MonthShapeGrid(
     modifier: Modifier = Modifier,
 ) {
     val textCache = rememberDetailStatTextCache()
+    val today = remember { LocalDate.now() }
+    val todayColor = OnSurface
     val unitPolygonPath = remember(cardShapeName) {
         PresetShape.fromName(cardShapeName).polygon.normalized()
     }.toPath()
@@ -382,6 +399,7 @@ private fun MonthShapeGrid(
                     rowSpacing = 3.dp.toPx()
                 )
                 val shapePath = scaledShapePath(unitPolygonPath, metrics.boxSize)
+                val shapeBounds = shapePath.getBounds()
                 val highlight = highlightRow
                 val ringStroke = Stroke(width = 1.5.dp.toPx())
 
@@ -455,6 +473,15 @@ private fun MonthShapeGrid(
                                 )
                             )
                         }
+                        if (day.date == today) {
+                            drawShapeTodayMark(
+                                layout = textCache.todayLayout,
+                                color = todayColor,
+                                shapeLeft = shapeLeft,
+                                shapeTop = shapeTop,
+                                shapeBounds = shapeBounds,
+                            )
+                        }
                     }
                 }
             }
@@ -464,12 +491,14 @@ private fun MonthShapeGrid(
 private class DetailStatTextCache(
     val weekdayLayouts: List<TextLayoutResult>,
     val dayLayouts: List<TextLayoutResult>,
+    val todayLayout: TextLayoutResult,
     val headerHeight: Float,
 )
 
 @Composable
 private fun rememberDetailStatTextCache(): DetailStatTextCache {
     val weekdays = stringArrayResource(R.array.detail_weekday_headers)
+    val todayLabel = stringResource(R.string.chart_stat_today)
     val textMeasurer = rememberTextMeasurer(cacheSize = 48)
     val weekdayStyle = MaterialTheme.typography.labelSmall.copy(
         fontSize = 10.sp,
@@ -482,7 +511,17 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
         fontFeatureSettings = "tnum",
         letterSpacing = 0.sp
     )
-    return remember(weekdays, weekdayStyle, dayStyle) {
+    val todayStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 8.sp,
+        lineHeight = 8.sp,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Top,
+            trim = LineHeightStyle.Trim.Both,
+        ),
+        color = OnSurface,
+        letterSpacing = 0.sp,
+    )
+    return remember(weekdays, todayLabel, weekdayStyle, dayStyle, todayStyle) {
         val weekdayLayouts = weekdays.map { label ->
             textMeasurer.measure(text = label, style = weekdayStyle, maxLines = 1)
         }
@@ -491,9 +530,34 @@ private fun rememberDetailStatTextCache(): DetailStatTextCache {
             dayLayouts = List(31) { index ->
                 textMeasurer.measure(text = "${index + 1}", style = dayStyle, maxLines = 1)
             },
+            todayLayout = textMeasurer.measure(
+                text = todayLabel,
+                style = todayStyle,
+                maxLines = 1,
+                softWrap = false,
+            ),
             headerHeight = weekdayLayouts.maxOfOrNull { it.size.height }?.toFloat() ?: 0f
         )
     }
+}
+
+private fun DrawScope.drawShapeTodayMark(
+    layout: TextLayoutResult,
+    color: Color,
+    shapeLeft: Float,
+    shapeTop: Float,
+    shapeBounds: Rect,
+) {
+    val inset = 1.dp.toPx()
+    drawText(
+        textLayoutResult = layout,
+        color = color,
+        topLeft = Offset(
+            x = (shapeLeft + shapeBounds.right - layout.size.width - inset)
+                .coerceAtLeast(shapeLeft),
+            y = shapeTop + shapeBounds.top + inset,
+        )
+    )
 }
 
 private class MonthGridMetrics(

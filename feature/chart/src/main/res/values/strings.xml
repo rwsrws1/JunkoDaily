@@ -9,6 +9,7 @@
     <string name="chart_week_total_days">This week: %1$d days</string>
     <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
     <string name="chart_month_checked_days">This month: %1$d days</string>
+    <string name="chart_stat_today">Today</string>
     <string-array name="chart_month_full_labels">
         <item>January</item>
         <item>February</item>
