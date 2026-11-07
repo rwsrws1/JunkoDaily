@@ -21,13 +21,24 @@ class SettingViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             repo.getUserUsageData().collect { usage ->
-                _uiState.update { it.copy(singleEventOptionEnabled = usage.singleEventOptionEnabled) }
+                _uiState.update {
+                    it.copy(
+                        dynamicColorEnabled = usage.dynamicColorEnabled,
+                        singleEventOptionEnabled = usage.singleEventOptionEnabled,
+                    )
+                }
             }
         }
     }
 
     suspend fun exportData(): String = withProcessing {
         repo.exportCardsAndLogsToJson()
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch {
+            handleIntent(SettingContract.Intent.SetDynamicColor(enabled))
+        }
     }
 
     fun setSingleEventOption(enabled: Boolean) {
@@ -40,6 +51,11 @@ class SettingViewModel @Inject constructor(
         when (intent) {
             is SettingContract.Intent.ImportData -> withProcessing {
                 repo.importCardsAndLogsFromJson(intent.json)
+            }
+
+            is SettingContract.Intent.SetDynamicColor -> {
+                _uiState.update { it.copy(dynamicColorEnabled = intent.enabled) }
+                repo.setDynamicColorEnabled(intent.enabled)
             }
 
             is SettingContract.Intent.SetSingleEventOption -> {

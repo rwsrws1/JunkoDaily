@@ -109,11 +109,9 @@ import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.toPath
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.junko.junkodaily.core.common.rememberClickHaptic
-import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
-import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
@@ -326,7 +324,7 @@ fun CalendarScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
-                                    .background(Black),
+                                    .background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center
                             ) {
                                 AnimatedContent(
@@ -341,7 +339,7 @@ fun CalendarScreen(
                                                     selectedDate.dayOfMonth
                                                 ),
                                                 style = MaterialTheme.typography.titleSmallEmphasized.copy(
-                                                    color = White,
+                                                    color = MaterialTheme.colorScheme.onPrimary,
                                                     fontFeatureSettings = "tnum"
                                                 ),
                                                 maxLines = 1
@@ -351,14 +349,14 @@ fun CalendarScreen(
                                         showHeader -> {
                                             Text(
                                                 "$yearStr",
-                                                style = MaterialTheme.typography.titleMediumEmphasized.copy(color = White)
+                                                style = MaterialTheme.typography.titleMediumEmphasized.copy(color = MaterialTheme.colorScheme.onPrimary)
                                             )
                                         }
 
                                         else -> {
                                             Text(
                                                 "$yearStr",
-                                                style = MaterialTheme.typography.labelSmall.copy(color = White)
+                                                style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onPrimary)
                                             )
                                         }
                                     }
@@ -411,8 +409,6 @@ fun CalendarScreen(
                         onClick = {
                             isShowDayDetail = false
                         },
-                        containerColor = ContainerLowest,
-                        contentColor = OnSurface,
                         shape = CircleShape
                     ) {
                         Icon(
@@ -477,7 +473,7 @@ fun CalendarScreen(
                                     .padding(horizontal = 4.dp, vertical = 5.dp)
                                     .aspectRatio(1f / 1f)
                                     .clip(MaterialTheme.shapes.medium)
-                                    .background(if (isSelected) Black else ContainerLowest),
+                                    .background(if (isSelected) MaterialTheme.colorScheme.primary else ContainerLowest),
                                 selectedContentColor = Color.White,
                                 unselectedContentColor = Container
                             ) {

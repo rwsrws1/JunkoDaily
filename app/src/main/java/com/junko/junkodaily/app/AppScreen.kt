@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.main.MainScreen
 import com.junko.junkodaily.main.MainViewModel
 
@@ -19,11 +20,13 @@ fun AppScreen(
         splashScreen.setKeepOnScreenCondition { usage == null }
     }
     val readyUsage = usage
-    if (readyUsage != null) {
-        MainScreen(
-            usageData = readyUsage,
-            onDismissChartNavHint = viewModel::dismissChartNavHint,
-            onDismissCalendarHint = viewModel::dismissCalendarHint
-        )
+    AppTheme(dynamicColor = readyUsage?.dynamicColorEnabled == true) {
+        if (readyUsage != null) {
+            MainScreen(
+                usageData = readyUsage,
+                onDismissChartNavHint = viewModel::dismissChartNavHint,
+                onDismissCalendarHint = viewModel::dismissCalendarHint
+            )
+        }
     }
 }

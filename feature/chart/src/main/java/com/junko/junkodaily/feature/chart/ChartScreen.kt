@@ -97,11 +97,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.junko.junkodaily.core.common.rememberClickHaptic
-import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
-import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
@@ -310,16 +308,16 @@ fun ChartScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
-                                    .background(Black),
+                                    .background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center
                             ) {
                                 AnimatedContent(
                                     targetState = isShowWithYear || isShowHeader
                                 ) { isShow ->
                                     if (isShow) {
-                                        Text("$yearStr", style = MaterialTheme.typography.titleMediumEmphasized.copy(color = White))
+                                        Text("$yearStr", style = MaterialTheme.typography.titleMediumEmphasized.copy(color = MaterialTheme.colorScheme.onPrimary))
                                     } else {
-                                        Text("$yearStr", style = MaterialTheme.typography.labelSmall.copy(color = White))
+                                        Text("$yearStr", style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onPrimary))
                                     }
                                 }
                             }
@@ -373,8 +371,6 @@ fun ChartScreen(
                             dismissReturnHint()
                             isShowWithYear = false
                         },
-                        containerColor = ContainerLowest,
-                        contentColor = OnSurface,
                         shape = CircleShape
                     ) {
                         Icon(
@@ -431,7 +427,7 @@ fun ChartScreen(
                                     .padding(horizontal = 4.dp, vertical = 5.dp)
                                     .aspectRatio(1f / 1f)
                                     .clip(MaterialTheme.shapes.medium)
-                                    .background(if (isSelected) Black else ContainerLowest),
+                                    .background(if (isSelected) MaterialTheme.colorScheme.primary else ContainerLowest),
                                 selectedContentColor = Color.White,
                                 unselectedContentColor = Container
                             ) {
@@ -885,12 +881,6 @@ private fun ChartLayoutToggleButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
         shapes = shapes,
-        colors = ToggleButtonDefaults.colors(
-            containerColor = ContainerLowest,
-            contentColor = OnSurface,
-            checkedContainerColor = Black,
-            checkedContentColor = White
-        ),
     ) {
         Icon(
             painter = painterResource(iconRes),

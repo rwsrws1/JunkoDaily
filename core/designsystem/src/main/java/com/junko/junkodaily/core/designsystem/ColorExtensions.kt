@@ -20,14 +20,6 @@ val OnSurface: Color
     @Composable
     get() = MaterialTheme.colorScheme.onSurface
 
-val Black: Color
-    @Composable
-    get() = Color.Black
-
-val White: Color
-    @Composable
-    get() = Color.White
-
 val PresetColorList: List<Long> by lazy {
     generateDistinctColorLongs(
         count = 20,

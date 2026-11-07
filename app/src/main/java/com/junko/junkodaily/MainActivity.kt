@@ -7,7 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.junko.junkodaily.app.AppScreen
 import com.junko.junkodaily.app.OldAppScreen
-import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -17,9 +16,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AppTheme {
-                AppScreen(splashScreen = splashScreen)
-            }
+            AppScreen(splashScreen = splashScreen)
         }
     }
 }

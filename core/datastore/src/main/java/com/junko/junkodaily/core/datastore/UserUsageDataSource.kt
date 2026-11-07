@@ -32,6 +32,7 @@ class UserUsageDataSource @Inject constructor(
         val LAST_SELECTED_CARD_IMAGE = stringPreferencesKey("last_selected_card_image")
         val LAST_SELECTED_CARD_NAME = stringPreferencesKey("last_selected_card_name")
         val SINGLE_EVENT_OPTION_ENABLED = booleanPreferencesKey("single_event_option_enabled")
+        val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val CHART_SINGLE_COLUMN = booleanPreferencesKey("chart_single_column")
     }
 
@@ -53,6 +54,7 @@ class UserUsageDataSource @Inject constructor(
             lastSelectedCardImage = preferences[Keys.LAST_SELECTED_CARD_IMAGE].orEmpty(),
             lastSelectedCardName = preferences[Keys.LAST_SELECTED_CARD_NAME].orEmpty(),
             singleEventOptionEnabled = preferences[Keys.SINGLE_EVENT_OPTION_ENABLED] ?: false,
+            dynamicColorEnabled = preferences[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
             chartSingleColumn = preferences[Keys.CHART_SINGLE_COLUMN] ?: true,
         )
     }
@@ -119,6 +121,10 @@ class UserUsageDataSource @Inject constructor(
 
     suspend fun setSingleEventOptionEnabled(value: Boolean) {
         dataStore.edit { it[Keys.SINGLE_EVENT_OPTION_ENABLED] = value }
+    }
+
+    suspend fun setDynamicColorEnabled(value: Boolean) {
+        dataStore.edit { it[Keys.DYNAMIC_COLOR_ENABLED] = value }
     }
 
     suspend fun setChartSingleColumn(value: Boolean) {

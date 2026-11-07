@@ -23,12 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.junko.junkodaily.core.designsystem.ContainerLowest
-import com.junko.junkodaily.core.designsystem.OnSurface
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -131,8 +128,6 @@ fun FloatingActionButtonPrimary(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = CircleShape,
-    containerColor: Color = ContainerLowest,
-    contentColor: Color = OnSurface,
     content: @Composable () -> Unit
 ) {
     val scale = remember { Animatable(1f) }
@@ -175,8 +170,6 @@ fun FloatingActionButtonPrimary(
             ),
         onClick = rememberDebounce { onClick() },
         shape = shape,
-        containerColor = containerColor,
-        contentColor = contentColor,
         interactionSource = interactionSource,
         elevation = FloatingActionButtonDefaults.elevation(
             defaultElevation = 6.dp,

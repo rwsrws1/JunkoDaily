@@ -15,6 +15,8 @@
     <string name="cancel">Cancel</string>
     <string name="app_version_format">Version v%1$s</string>
     <string name="settings_title">Settings</string>
+    <string name="setting_dynamic_color_title">Use dynamic color</string>
+    <string name="setting_dynamic_color_description">When enabled, app colors follow the system theme color. Requires Android 12 or later.</string>
     <string name="setting_single_event_title">Single-record mode</string>
     <string name="setting_single_event_description">When enabled, new cards become one-time events for that day only. Turn this on after your daily cards are already set up.</string>
     <string name="preset_image_brush">Brush Teeth</string>

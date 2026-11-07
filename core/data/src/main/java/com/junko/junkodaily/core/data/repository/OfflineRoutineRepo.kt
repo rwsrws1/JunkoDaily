@@ -289,6 +289,10 @@ class OfflineRoutineRepo @Inject constructor(
         userUsageDataSource.setSingleEventOptionEnabled(value)
     }
 
+    override suspend fun setDynamicColorEnabled(value: Boolean) {
+        userUsageDataSource.setDynamicColorEnabled(value)
+    }
+
     override suspend fun setChartSingleColumn(value: Boolean) {
         userUsageDataSource.setChartSingleColumn(value)
     }

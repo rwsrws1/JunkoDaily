@@ -14,7 +14,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -33,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -80,11 +78,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.junko.junkodaily.core.designsystem.Black
-import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
-import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
@@ -582,12 +577,6 @@ private fun LogPeriodToggleButton(
         onCheckedChange = onCheckedChange,
         buttonSize = ToggleButtonSize.ExtraSmall,
         shapes = shapes,
-        colors = ToggleButtonDefaults.colors(
-            containerColor = Container,
-            contentColor = OnSurface,
-            checkedContainerColor = Black,
-            checkedContentColor = White
-        ),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(

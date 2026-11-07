@@ -326,6 +326,7 @@ fun CardBackNoteOverlay(
         !isImeVisible &&
         !isTextFieldFocused &&
         (keyboardWasShown || noteTextFieldValue.text.isNotBlank() || noteImage.isNotBlank())
+    val cardColor = activeCard.composeColor
 
     Box(
         modifier = Modifier
@@ -374,7 +375,7 @@ fun CardBackNoteOverlay(
                     )
                 },
             shape = RoundedCornerShape(cornerRadiusDp),
-            color = activeCard.composeColor.fadedOneLevel(),
+            color = cardColor.fadedOneLevel(),
             shadowElevation = lerp(6f, 16f, expand).dp
         ) {
             if (!isShowingBack) {
@@ -456,7 +457,8 @@ fun CardBackNoteOverlay(
                             onSaveButtonPositioned = { saveButtonBounds = it },
                             onSaveClick = {
                                 triggerClose(true)
-                            }
+                            },
+                            cardColor = cardColor
                         )
                     }
                 }
@@ -497,7 +499,8 @@ internal fun CardBackEditContent(
     onPickImageClick: () -> Unit,
     onRemoveImageClick: () -> Unit,
     onSaveButtonPositioned: (Rect) -> Unit,
-    onSaveClick: () -> Unit
+    onSaveClick: () -> Unit,
+    cardColor: Color = MaterialTheme.colorScheme.primary
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -524,7 +527,8 @@ internal fun CardBackEditContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { onSaveButtonPositioned(it.boundsInRoot()) },
-            onSaveClick = onSaveClick
+            onSaveClick = onSaveClick,
+            buttonColor = cardColor
         )
     }
 }
@@ -683,12 +687,13 @@ private fun NoteAndImageSection(
 @Composable
 private fun SaveBackButton(
     modifier: Modifier = Modifier,
-    onSaveClick: () -> Unit
+    onSaveClick: () -> Unit,
+    buttonColor: Color = MaterialTheme.colorScheme.inverseSurface
 ) {
     ButtonPrimary(
         modifier = modifier,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.inverseSurface,
+            containerColor = buttonColor,
             contentColor = MaterialTheme.colorScheme.surface
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),

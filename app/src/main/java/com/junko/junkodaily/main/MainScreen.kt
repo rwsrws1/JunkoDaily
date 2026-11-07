@@ -266,14 +266,7 @@ private fun TopLevelNavigationBar(
                     Modifier.onGloballyPositioned(onTrackedNavPositioned)
                 } else {
                     Modifier
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = ContainerLowest,
-                    selectedTextColor = OnSurface,
-                    indicatorColor = OnSurface,
-                    unselectedIconColor = OnSurface,
-                    unselectedTextColor = OnSurface,
-                )
+                }
             )
         }
     }
@@ -314,14 +307,7 @@ private fun TopLevelNavigationRail(
                     Modifier.onGloballyPositioned(onTrackedNavPositioned)
                 } else {
                     Modifier
-                },
-                colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = ContainerLowest,
-                    selectedTextColor = OnSurface,
-                    indicatorColor = OnSurface,
-                    unselectedIconColor = OnSurface,
-                    unselectedTextColor = OnSurface,
-                )
+                }
             )
         }
     }

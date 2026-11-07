@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -82,6 +85,7 @@ fun SettingViewModelScreen(
         onImportData = { json ->
             viewModel.handleIntent(SettingContract.Intent.ImportData(json))
         },
+        onDynamicColorChange = viewModel::setDynamicColor,
         onSingleEventOptionChange = viewModel::setSingleEventOption
     )
 }
@@ -94,6 +98,7 @@ fun SettingScreen(
     goBack: () -> Unit = {},
     onExportData: suspend () -> String = { "" },
     onImportData: suspend (String) -> Unit = {},
+    onDynamicColorChange: (Boolean) -> Unit = {},
     onSingleEventOptionChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -213,8 +218,6 @@ fun SettingScreen(
                         )
                         .navigationBarsPadding(),
                     onClick = goBack,
-                    containerColor = ContainerLowest,
-                    contentColor = OnSurface,
                     shape = CircleShape
                 ) {
                     Icon(
@@ -230,6 +233,7 @@ fun SettingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
         ) {
             Column(
                 modifier = Modifier
@@ -238,32 +242,23 @@ fun SettingScreen(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.setting_single_event_title),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = OnSurface
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Switch(
-                            checked = uiState.singleEventOptionEnabled,
-                            onCheckedChange = onSingleEventOptionChange,
-                            enabled = !uiState.isProcessing
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.setting_single_event_description),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = OnSurface.copy(alpha = 0.6f)
-                        )
-                    )
-                }
+                SettingSwitchOption(
+                    title = stringResource(R.string.setting_dynamic_color_title),
+                    description = stringResource(R.string.setting_dynamic_color_description),
+                    checked = uiState.dynamicColorEnabled,
+                    onCheckedChange = onDynamicColorChange,
+                    enabled = !uiState.isProcessing
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SettingSwitchOption(
+                    title = stringResource(R.string.setting_single_event_title),
+                    description = stringResource(R.string.setting_single_event_description),
+                    checked = uiState.singleEventOptionEnabled,
+                    onCheckedChange = onSingleEventOptionChange,
+                    enabled = !uiState.isProcessing
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -332,6 +327,42 @@ fun SettingScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SettingSwitchOption(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = OnSurface
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = OnSurface.copy(alpha = 0.6f)
+            )
+        )
     }
 }
 

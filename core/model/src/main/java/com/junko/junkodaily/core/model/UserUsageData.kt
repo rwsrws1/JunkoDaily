@@ -17,6 +17,7 @@ data class UserUsageData(
     val lastSelectedCardImage: String = "",
     val lastSelectedCardName: String = "",
     val singleEventOptionEnabled: Boolean = false,
+    val dynamicColorEnabled: Boolean = false,
     val chartSingleColumn: Boolean = true,
 ) {
     val onboardingStep: OnboardingStep

@@ -37,8 +37,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.junko.junkodaily.core.designsystem.Black
-import com.junko.junkodaily.core.designsystem.White
 import kotlin.math.roundToInt
 
 @Composable
@@ -51,8 +49,8 @@ fun OnboardingBubble(
     showArrow: Boolean = true,
     preferAbove: Boolean = false,
     animateHorizontal: Boolean = false,
-    backgroundColor: Color = Black,
-    contentColor: Color = White,
+    backgroundColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     if (targetBounds == Rect.Zero || containerBounds == Rect.Zero) return
 

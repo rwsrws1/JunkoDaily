@@ -99,11 +99,9 @@ import androidx.compose.ui.util.unpackInt2
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.common.rememberSoundManager
-import com.junko.junkodaily.core.designsystem.Black
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
-import com.junko.junkodaily.core.designsystem.White
 import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
@@ -394,16 +392,16 @@ fun RoutineScreen(
                                     Modifier
                                         .fillMaxWidth()
                                         .weight(1f)
-                                        .background(Black),
+                                        .background(MaterialTheme.colorScheme.primary),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     AnimatedContent(
                                         targetState = isShowHeader
                                     ) { isShow ->
                                         if (!isShow) {
-                                            Text(text = dayOfWeekStr, style = MaterialTheme.typography.labelSmall.copy(color = White))
+                                            Text(text = dayOfWeekStr, style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onPrimary))
                                         } else {
-                                            Text(text = monthStr, style = MaterialTheme.typography.titleMediumEmphasized.copy(color = White))
+                                            Text(text = monthStr, style = MaterialTheme.typography.titleMediumEmphasized.copy(color = MaterialTheme.colorScheme.onPrimary))
                                         }
                                     }
                                 }
@@ -454,8 +452,6 @@ fun RoutineScreen(
                             editingCard = null
                             isShowCardPicker = true
                         },
-                        containerColor = ContainerLowest,
-                        contentColor = OnSurface,
                         shape = CircleShape
                     ) {
                         Icon(
@@ -523,7 +519,7 @@ fun RoutineScreen(
                                     .padding(horizontal = 4.dp, vertical = 5.dp)
                                     .aspectRatio(1f / 1f)
                                     .clip(MaterialTheme.shapes.medium)
-                                    .background(if (isSelected) Black else ContainerLowest),
+                                    .background(if (isSelected) MaterialTheme.colorScheme.primary else ContainerLowest),
                                 selectedContentColor = Color.White,
                                 unselectedContentColor = Container
                             ) {
@@ -947,7 +943,9 @@ fun CardGrid(
                             Spacer(Modifier.weight(2f))
                             Box(Modifier.fillMaxWidth(0.9f), contentAlignment = Alignment.Center) {
                                 ImageAreaCard(
-                                    modifier = Modifier.fillMaxWidth(0.9f).aspectRatio(1f),
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.9f)
+                                        .aspectRatio(1f),
                                     targetShape = shape,
                                     imageColor = animColor,
                                     selectImage = item.cardImage,
@@ -1064,7 +1062,9 @@ fun CardGrid(
 
                 if (isShowConfetti) {
                     ExplosionConfetti(
-                        modifier = Modifier.fillMaxWidth(0.9f).aspectRatio(1f),
+                        modifier = Modifier
+                            .fillMaxWidth(0.9f)
+                            .aspectRatio(1f),
                         maxRadius = 500f, // Controls explosion size limit
                         primaryColors = listOf(
                             Color(0xFFFFD700), // Gold
