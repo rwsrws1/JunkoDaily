@@ -187,6 +187,43 @@ fun SettingScreen(
                     containerColor = Container
                 )
             )
+        },
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = showBackButton,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeIn(
+                    animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+                    initialAlpha = 0.5f
+                ),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
+                ) + fadeOut(
+                    animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+                    targetAlpha = 0f
+                )
+            ) {
+                FloatingActionButtonPrimary(
+                    modifier = Modifier
+                        .windowInsetsPadding(
+                            WindowInsets.displayCutout.only(WindowInsetsSides.End)
+                        )
+                        .navigationBarsPadding(),
+                    onClick = goBack,
+                    containerColor = ContainerLowest,
+                    contentColor = OnSurface,
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        painter = painterResource(AppIcons.back),
+                        contentDescription = null,
+                        tint = OnSurface
+                    )
+                }
+            }
         }
     ) { paddingValues ->
         Box(
@@ -293,45 +330,6 @@ fun SettingScreen(
                         color = OnSurface.copy(alpha = 0.6f)
                     )
                 )
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End))
-                    .navigationBarsPadding()
-                    .padding(end = 18.dp, bottom = 18.dp)
-            ) {
-                AnimatedVisibility(
-                    visible = showBackButton,
-                    enter = slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeIn(
-                        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-                        initialAlpha = 0.5f
-                    ),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
-                    ) + fadeOut(
-                        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-                        targetAlpha = 0f
-                    )
-                ) {
-                    FloatingActionButtonPrimary(
-                        onClick = goBack,
-                        containerColor = ContainerLowest,
-                        contentColor = OnSurface,
-                        shape = CircleShape
-                    ) {
-                        Icon(
-                            painter = painterResource(AppIcons.back),
-                            contentDescription = null,
-                            tint = OnSurface
-                        )
-                    }
-                }
             }
         }
     }
