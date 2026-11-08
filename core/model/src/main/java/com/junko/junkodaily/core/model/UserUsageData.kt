@@ -19,6 +19,9 @@ data class UserUsageData(
     val singleEventOptionEnabled: Boolean = false,
     val dynamicColorEnabled: Boolean = false,
     val chartSingleColumn: Boolean = true,
+    val soundEffectsDisabled: Boolean = false,
+    val vibrationDisabled: Boolean = false,
+    val noteImageDefaultExpanded: Boolean = false,
 ) {
     val onboardingStep: OnboardingStep
         get() {

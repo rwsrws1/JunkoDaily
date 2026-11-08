@@ -41,5 +41,8 @@ interface RoutineRepoApi {
     suspend fun setSingleEventOptionEnabled(value: Boolean)
     suspend fun setDynamicColorEnabled(value: Boolean)
     suspend fun setChartSingleColumn(value: Boolean)
+    suspend fun setSoundEffectsDisabled(value: Boolean)
+    suspend fun setVibrationDisabled(value: Boolean)
+    suspend fun setNoteImageDefaultExpanded(value: Boolean)
     suspend fun setCardMenuGuideCompleted()
 }

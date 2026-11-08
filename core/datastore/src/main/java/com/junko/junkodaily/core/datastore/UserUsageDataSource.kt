@@ -34,6 +34,9 @@ class UserUsageDataSource @Inject constructor(
         val SINGLE_EVENT_OPTION_ENABLED = booleanPreferencesKey("single_event_option_enabled")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val CHART_SINGLE_COLUMN = booleanPreferencesKey("chart_single_column")
+        val SOUND_EFFECTS_DISABLED = booleanPreferencesKey("sound_effects_disabled")
+        val VIBRATION_DISABLED = booleanPreferencesKey("vibration_disabled")
+        val NOTE_IMAGE_DEFAULT_EXPANDED = booleanPreferencesKey("note_image_default_expanded")
     }
 
     val userUsageData: Flow<UserUsageData> = dataStore.data.map { preferences ->
@@ -56,6 +59,9 @@ class UserUsageDataSource @Inject constructor(
             singleEventOptionEnabled = preferences[Keys.SINGLE_EVENT_OPTION_ENABLED] ?: false,
             dynamicColorEnabled = preferences[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
             chartSingleColumn = preferences[Keys.CHART_SINGLE_COLUMN] ?: true,
+            soundEffectsDisabled = preferences[Keys.SOUND_EFFECTS_DISABLED] ?: false,
+            vibrationDisabled = preferences[Keys.VIBRATION_DISABLED] ?: false,
+            noteImageDefaultExpanded = preferences[Keys.NOTE_IMAGE_DEFAULT_EXPANDED] ?: false,
         )
     }
 
@@ -129,6 +135,18 @@ class UserUsageDataSource @Inject constructor(
 
     suspend fun setChartSingleColumn(value: Boolean) {
         dataStore.edit { it[Keys.CHART_SINGLE_COLUMN] = value }
+    }
+
+    suspend fun setSoundEffectsDisabled(value: Boolean) {
+        dataStore.edit { it[Keys.SOUND_EFFECTS_DISABLED] = value }
+    }
+
+    suspend fun setVibrationDisabled(value: Boolean) {
+        dataStore.edit { it[Keys.VIBRATION_DISABLED] = value }
+    }
+
+    suspend fun setNoteImageDefaultExpanded(value: Boolean) {
+        dataStore.edit { it[Keys.NOTE_IMAGE_DEFAULT_EXPANDED] = value }
     }
 
     suspend fun setCardMenuGuideCompleted() {

@@ -93,6 +93,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -367,7 +368,21 @@ fun ChartScreen(
                         }
                     },
                     title = {
-                        AppBarTitle(title = stringResource(R.string.chart_screen_title))
+                        val habitName = cardsAndLogs
+                            .firstOrNull { it.card.id == clickCardId }
+                            ?.card
+                            ?.cardText
+                            .orEmpty()
+                        val title = if (isDetailedChartVisible && habitName.isNotBlank()) {
+                            habitName
+                        } else {
+                            stringResource(R.string.chart_screen_title)
+                        }
+                        AppBarTitle(
+                            title = title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     actions = {
                         SettingsIconButton(onClick = naviToSettingScreen)

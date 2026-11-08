@@ -8,16 +8,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.junko.junkodaily.core.designsystem.R
 
 @Composable
 fun AppBarTitle(
     title: String = stringResource(R.string.app_bar_title),
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
 ) {
     Text(
         text = title,
+        maxLines = maxLines,
+        overflow = overflow,
         modifier = Modifier
             .clip(MaterialTheme.shapes.medium)
             .then(

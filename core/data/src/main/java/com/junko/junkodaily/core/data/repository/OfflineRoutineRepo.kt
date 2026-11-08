@@ -297,6 +297,18 @@ class OfflineRoutineRepo @Inject constructor(
         userUsageDataSource.setChartSingleColumn(value)
     }
 
+    override suspend fun setSoundEffectsDisabled(value: Boolean) {
+        userUsageDataSource.setSoundEffectsDisabled(value)
+    }
+
+    override suspend fun setVibrationDisabled(value: Boolean) {
+        userUsageDataSource.setVibrationDisabled(value)
+    }
+
+    override suspend fun setNoteImageDefaultExpanded(value: Boolean) {
+        userUsageDataSource.setNoteImageDefaultExpanded(value)
+    }
+
     override suspend fun setCardMenuGuideCompleted() {
         userUsageDataSource.setCardMenuGuideCompleted()
     }

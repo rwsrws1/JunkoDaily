@@ -60,6 +60,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.junko.junkodaily.core.common.LocalNoteImageDefaultExpanded
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.property.PresetShape
@@ -349,8 +350,21 @@ private fun ExpandableNoteImage(
     maxAvailableWidth: Dp,
     isLandscape: Boolean,
 ) {
+    val defaultExpanded = LocalNoteImageDefaultExpanded.current
     var isExpanded by rememberSaveable(cardId, recordDate.toString()) {
-        mutableStateOf(false)
+        mutableStateOf(defaultExpanded)
+    }
+    var appliedDefaultOrdinal by rememberSaveable(cardId, recordDate.toString()) {
+        mutableIntStateOf(-1)
+    }
+    val appliedDefault = when (appliedDefaultOrdinal) {
+        0 -> false
+        1 -> true
+        else -> null
+    }
+    if (appliedDefault != defaultExpanded) {
+        appliedDefaultOrdinal = if (defaultExpanded) 1 else 0
+        isExpanded = defaultExpanded
     }
     val expandProgress by animateFloatAsState(
         targetValue = if (isExpanded) 1f else 0f,

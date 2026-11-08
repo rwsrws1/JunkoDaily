@@ -86,7 +86,10 @@ fun SettingViewModelScreen(
             viewModel.handleIntent(SettingContract.Intent.ImportData(json))
         },
         onDynamicColorChange = viewModel::setDynamicColor,
-        onSingleEventOptionChange = viewModel::setSingleEventOption
+        onSingleEventOptionChange = viewModel::setSingleEventOption,
+        onSoundEffectsDisabledChange = viewModel::setSoundEffectsDisabled,
+        onVibrationDisabledChange = viewModel::setVibrationDisabled,
+        onNoteImageDefaultExpandedChange = viewModel::setNoteImageDefaultExpanded,
     )
 }
 
@@ -100,6 +103,9 @@ fun SettingScreen(
     onImportData: suspend (String) -> Unit = {},
     onDynamicColorChange: (Boolean) -> Unit = {},
     onSingleEventOptionChange: (Boolean) -> Unit = {},
+    onSoundEffectsDisabledChange: (Boolean) -> Unit = {},
+    onVibrationDisabledChange: (Boolean) -> Unit = {},
+    onNoteImageDefaultExpandedChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -256,6 +262,36 @@ fun SettingScreen(
                     description = stringResource(R.string.setting_single_event_description),
                     checked = uiState.singleEventOptionEnabled,
                     onCheckedChange = onSingleEventOptionChange,
+                    enabled = !uiState.isProcessing
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SettingSwitchOption(
+                    title = stringResource(R.string.setting_mute_sound_title),
+                    description = stringResource(R.string.setting_mute_sound_description),
+                    checked = uiState.soundEffectsDisabled,
+                    onCheckedChange = onSoundEffectsDisabledChange,
+                    enabled = !uiState.isProcessing
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SettingSwitchOption(
+                    title = stringResource(R.string.setting_disable_vibration_title),
+                    description = stringResource(R.string.setting_disable_vibration_description),
+                    checked = uiState.vibrationDisabled,
+                    onCheckedChange = onVibrationDisabledChange,
+                    enabled = !uiState.isProcessing
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SettingSwitchOption(
+                    title = stringResource(R.string.setting_image_default_expanded_title),
+                    description = stringResource(R.string.setting_image_default_expanded_description),
+                    checked = uiState.noteImageDefaultExpanded,
+                    onCheckedChange = onNoteImageDefaultExpandedChange,
                     enabled = !uiState.isProcessing
                 )
 

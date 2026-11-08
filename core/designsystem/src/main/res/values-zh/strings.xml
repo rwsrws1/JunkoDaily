@@ -19,6 +19,12 @@
     <string name="setting_dynamic_color_description">启用后，界面颜色会跟随系统设置的主题色，需要 Android 12 及以上</string>
     <string name="setting_single_event_title">启用单次记录模式</string>
     <string name="setting_single_event_description">启用后，添加的卡片变为仅当日的单次事件，推荐日常卡片都已经添加完毕后启用</string>
+    <string name="setting_mute_sound_title">关闭音效</string>
+    <string name="setting_mute_sound_description">开启后，将关闭打卡过程中的全部音效</string>
+    <string name="setting_disable_vibration_title">关闭震动</string>
+    <string name="setting_disable_vibration_description">开启后，将关闭所有按钮的震动效果</string>
+    <string name="setting_image_default_expanded_title">图片默认放大</string>
+    <string name="setting_image_default_expanded_description">开启后，统计详情和日历详情中的图片默认显示为点击放大后的效果</string>
     <string name="preset_image_brush">刷牙</string>
     <string name="preset_image_bicycle">骑行</string>
     <string name="preset_image_run">跑步</string>

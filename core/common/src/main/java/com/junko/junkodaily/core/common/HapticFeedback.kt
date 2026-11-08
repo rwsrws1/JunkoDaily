@@ -7,6 +7,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 fun rememberClickHaptic(): () -> Unit {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
+    val hapticEnabledState = rememberUpdatedState(LocalHapticFeedbackEnabled.current)
     return remember(context, isPreview) {
         if (isPreview) {
             return@remember {}
@@ -49,6 +51,7 @@ fun rememberClickHaptic(): () -> Unit {
             VibrationEffect.createOneShot(40, amplitude)
         }
         return@remember {
+            if (!hapticEnabledState.value) return@remember
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 vibrator.vibrate(
                     effect,

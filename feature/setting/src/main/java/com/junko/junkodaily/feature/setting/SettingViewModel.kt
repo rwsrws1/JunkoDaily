@@ -25,6 +25,9 @@ class SettingViewModel @Inject constructor(
                     it.copy(
                         dynamicColorEnabled = usage.dynamicColorEnabled,
                         singleEventOptionEnabled = usage.singleEventOptionEnabled,
+                        soundEffectsDisabled = usage.soundEffectsDisabled,
+                        vibrationDisabled = usage.vibrationDisabled,
+                        noteImageDefaultExpanded = usage.noteImageDefaultExpanded,
                     )
                 }
             }
@@ -47,6 +50,24 @@ class SettingViewModel @Inject constructor(
         }
     }
 
+    fun setSoundEffectsDisabled(disabled: Boolean) {
+        viewModelScope.launch {
+            handleIntent(SettingContract.Intent.SetSoundEffectsDisabled(disabled))
+        }
+    }
+
+    fun setVibrationDisabled(disabled: Boolean) {
+        viewModelScope.launch {
+            handleIntent(SettingContract.Intent.SetVibrationDisabled(disabled))
+        }
+    }
+
+    fun setNoteImageDefaultExpanded(expanded: Boolean) {
+        viewModelScope.launch {
+            handleIntent(SettingContract.Intent.SetNoteImageDefaultExpanded(expanded))
+        }
+    }
+
     suspend fun handleIntent(intent: SettingContract.Intent) {
         when (intent) {
             is SettingContract.Intent.ImportData -> withProcessing {
@@ -61,6 +82,21 @@ class SettingViewModel @Inject constructor(
             is SettingContract.Intent.SetSingleEventOption -> {
                 _uiState.update { it.copy(singleEventOptionEnabled = intent.enabled) }
                 repo.setSingleEventOptionEnabled(intent.enabled)
+            }
+
+            is SettingContract.Intent.SetSoundEffectsDisabled -> {
+                _uiState.update { it.copy(soundEffectsDisabled = intent.disabled) }
+                repo.setSoundEffectsDisabled(intent.disabled)
+            }
+
+            is SettingContract.Intent.SetVibrationDisabled -> {
+                _uiState.update { it.copy(vibrationDisabled = intent.disabled) }
+                repo.setVibrationDisabled(intent.disabled)
+            }
+
+            is SettingContract.Intent.SetNoteImageDefaultExpanded -> {
+                _uiState.update { it.copy(noteImageDefaultExpanded = intent.expanded) }
+                repo.setNoteImageDefaultExpanded(intent.expanded)
             }
         }
     }

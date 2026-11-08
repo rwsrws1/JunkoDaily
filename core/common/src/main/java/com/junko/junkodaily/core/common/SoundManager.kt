@@ -6,6 +6,7 @@ import android.media.SoundPool
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 
@@ -70,19 +71,44 @@ class NoOpSoundManager : SoundManager {
 fun rememberSoundManager(): SoundManager {
     val context = LocalContext.current.applicationContext
     val isPreview = LocalInspectionMode.current
-    val soundManager = remember {
+    val soundEnabledState = rememberUpdatedState(LocalSoundEffectsEnabled.current)
+    val delegate = remember(context, isPreview) {
         if (isPreview) {
             NoOpSoundManager()
         } else {
             RealSoundManager(context)
         }
     }
+    val soundManager = remember(delegate) {
+        EnabledSoundManager(delegate) { soundEnabledState.value }
+    }
 
     // 当 Composable 销毁时清理资源
-    DisposableEffect(Unit) {
+    DisposableEffect(soundManager) {
         onDispose {
             soundManager.release()
         }
     }
     return soundManager
+}
+
+private class EnabledSoundManager(
+    private val delegate: SoundManager,
+    private val isEnabled: () -> Boolean,
+) : SoundManager {
+    override fun playWriteSound() {
+        if (isEnabled()) delegate.playWriteSound()
+    }
+
+    override fun playEraserSound() {
+        if (isEnabled()) delegate.playEraserSound()
+    }
+
+    override fun playCheerSound() {
+        if (isEnabled()) delegate.playCheerSound()
+    }
+
+    override fun release() {
+        delegate.release()
+    }
 }
