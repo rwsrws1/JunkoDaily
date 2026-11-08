@@ -83,12 +83,14 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
@@ -268,6 +270,8 @@ fun CalendarScreen(
     // 从日详情返回时月历会重新进入组合。这时跳过渐入，避免和共享元素过渡叠在一起。
     var skipCalendarCellAppear by remember { mutableStateOf(false) }
     var selectedDateEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
+    // 每次点进详情都换一个会话，避免上一次左右滑过的页被复用到新的一天。
+    var detailSession by rememberSaveable { mutableIntStateOf(0) }
     val selectedDate = remember(selectedDateEpochDay) {
         LocalDate.ofEpochDay(selectedDateEpochDay)
     }
@@ -424,7 +428,15 @@ fun CalendarScreen(
                         }
                     },
                     title = {
-                        AppBarTitle(title = stringResource(R.string.calendar_screen_title))
+                        val screenTitle = stringResource(R.string.calendar_screen_title)
+                        val weekdays = stringArrayResource(R.array.calendar_weekday_headers)
+                        val title = if (isShowDayDetail) {
+                            // 周日在 DayOfWeek 里是 7，取余后和「周日」开头的表头对齐。
+                            weekdays.getOrElse(selectedDate.dayOfWeek.value % 7) { screenTitle }
+                        } else {
+                            screenTitle
+                        }
+                        AppBarTitle(title = title)
                     },
                     actions = {
                         SettingsIconButton(onClick = naviToSettingScreen)
@@ -514,7 +526,7 @@ fun CalendarScreen(
                                     .aspectRatio(1f / 1f)
                                     .clip(MaterialTheme.shapes.medium)
                                     .background(if (isSelected) MaterialTheme.colorScheme.primary else ContainerLowest),
-                                selectedContentColor = Color.White,
+                                selectedContentColor = ContainerLowest,
                                 unselectedContentColor = Container
                             ) {
                                 Box(
@@ -582,18 +594,24 @@ fun CalendarScreen(
                             }
                         ) { isShow ->
                             if (isShow) {
-                                CalendarDayDetailPage(
-                                    selectedDate = selectedDate,
-                                    cardsAndLogs = cardsAndLogs,
-                                    isLandscape = isLandscape,
-                                    cardModifier = Modifier.sharedBounds(
-                                        sharedContentState = rememberSharedContentState("calendar_day_${selectedDate}"),
-                                        animatedVisibilityScope = this@AnimatedContent,
-                                        boundsTransform = customBoundsTransform,
-                                        clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
-                                    ),
-                                    modifier = monthPageModifier
-                                )
+                                key(detailSession) {
+                                    CalendarDayDetailPage(
+                                        selectedDate = selectedDate,
+                                        today = today,
+                                        cardsAndLogs = cardsAndLogs,
+                                        isLandscape = isLandscape,
+                                        onVisibleDateChange = { visibleDate ->
+                                            selectedDateEpochDay = visibleDate.toEpochDay()
+                                        },
+                                        cardModifier = Modifier.sharedBounds(
+                                            sharedContentState = rememberSharedContentState("calendar_day_${selectedDate}"),
+                                            animatedVisibilityScope = this@AnimatedContent,
+                                            boundsTransform = customBoundsTransform,
+                                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.large)
+                                        ),
+                                        modifier = monthPageModifier
+                                    )
+                                }
                             } else {
                                 CalendarMonthPager(
                                     pagerState = pagerState,
@@ -608,9 +626,11 @@ fun CalendarScreen(
                                     sharedTransitionScope = this@SharedTransitionLayout,
                                     animatedVisibilityScope = this@AnimatedContent,
                                     boundsTransform = customBoundsTransform,
-                                    onDayClick = { clickedDate ->
+                                    onDayClick = onDayClick@{ clickedDate ->
+                                        if (clickedDate.isAfter(today)) return@onDayClick
                                         savedContentScroll = contentScrollState.value
                                         contentScrollRestorePending = true
+                                        detailSession++
                                         selectedDateEpochDay = clickedDate.toEpochDay()
                                         isShowHeader = false
                                         skipCalendarCellAppear = true
@@ -742,6 +762,7 @@ private fun CalendarMonthPager(
 
             MonthCalendarOverviewPage(
                 cardsAndLogs = cardsAndLogs,
+                today = today,
                 currentYear = pageDay.year,
                 currentMonth = pageDay.monthValue,
                 isLandscape = isLandscape,
@@ -783,6 +804,7 @@ private fun CalendarMonthPager(
 @Composable
 private fun MonthCalendarOverviewPage(
     cardsAndLogs: List<RoutineCardsAndLogs>,
+    today: LocalDate,
     currentYear: Int,
     currentMonth: Int,
     isLandscape: Boolean,
@@ -962,6 +984,7 @@ private fun MonthCalendarOverviewPage(
                     key(slot.date) {
                         CalendarDayCell(
                             slot = slot,
+                            today = today,
                             isLandscape = isLandscape,
                             textCache = textCache,
                             unitPolygonPaths = unitPolygonPaths,
@@ -972,7 +995,9 @@ private fun MonthCalendarOverviewPage(
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
                             boundsTransform = boundsTransform,
-                            onClick = { onDayClick(slot.date) }
+                            onClick = {
+                                if (!slot.date.isAfter(today)) onDayClick(slot.date)
+                            }
                         )
                     }
                 }
@@ -1038,6 +1063,7 @@ private fun MonthCalendarOverviewPage(
 @Composable
 private fun CalendarDayCell(
     slot: CalendarDaySlot,
+    today: LocalDate,
     isLandscape: Boolean,
     textCache: CalendarTextCache,
     unitPolygonPaths: Map<PresetShape, Path>,
@@ -1051,6 +1077,9 @@ private fun CalendarDayCell(
     onClick: () -> Unit,
 ) {
     val cellShape = remember { RoundedCornerShape(8.dp) }
+    val todayBorderColor = OnSurface
+    val isToday = slot.date == today
+    val isFuture = slot.date.isAfter(today)
     val sharedModifier = if (
         enableSharedTransition &&
         sharedTransitionScope != null &&
@@ -1077,7 +1106,13 @@ private fun CalendarDayCell(
             }
             .then(sharedModifier)
             .clip(cellShape)
-            .clickable(onClick = onClick)
+            .then(
+                if (isFuture) {
+                    Modifier
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                }
+            )
             .drawWithCache {
                 val cellCornerRadius = CornerRadius(8.dp.toPx())
                 val shapeGap = 2.dp.toPx()
@@ -1096,7 +1131,7 @@ private fun CalendarDayCell(
                         cornerRadius = cellCornerRadius
                     )
 
-                    val dayLayouts = if (slot.isCurrentMonth) {
+                    val dayLayouts = if (slot.isCurrentMonth && !isFuture) {
                         textCache.activeDayLayouts
                     } else {
                         textCache.dimmedDayLayouts
@@ -1142,7 +1177,7 @@ private fun CalendarDayCell(
                                     val totalH = actualRows * shapeSize + (actualRows - 1) * shapeGap
                                     val startX = shapeAreaLeft + (shapeAreaWidth - totalW) / 2f
                                     val startY = shapeAreaTop + (shapeAreaHeight - totalH) / 2f
-                                    val shapeAlpha = if (slot.isCurrentMonth) 1f else 0.45f
+                                    val shapeAlpha = if (slot.isCurrentMonth && !isFuture) 1f else 0.45f
 
                                     for (i in 0 until count) {
                                         val item = shapes[i]
@@ -1211,7 +1246,7 @@ private fun CalendarDayCell(
                                     val totalH = actualRows * shapeSize + (actualRows - 1) * shapeGap
                                     val startX = shapeAreaLeft + (shapeAreaWidth - totalW) / 2f
                                     val startY = shapeAreaTop + (shapeAreaHeight - totalH) / 2f
-                                    val shapeAlpha = if (slot.isCurrentMonth) 1f else 0.45f
+                                    val shapeAlpha = if (slot.isCurrentMonth && !isFuture) 1f else 0.45f
 
                                     for (i in 0 until count) {
                                         val item = shapes[i]
@@ -1240,6 +1275,25 @@ private fun CalendarDayCell(
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    if (isToday) {
+                        val strokeWidth = 1.dp.toPx()
+                        val inset = strokeWidth / 2f
+                        val borderWidth = (size.width - strokeWidth).coerceAtLeast(0f)
+                        val borderHeight = (size.height - strokeWidth).coerceAtLeast(0f)
+                        if (borderWidth > 0f && borderHeight > 0f) {
+                            drawRoundRect(
+                                color = todayBorderColor,
+                                topLeft = Offset(inset, inset),
+                                size = Size(borderWidth, borderHeight),
+                                cornerRadius = CornerRadius(
+                                    (cellCornerRadius.x - inset).coerceAtLeast(0f),
+                                    (cellCornerRadius.y - inset).coerceAtLeast(0f),
+                                ),
+                                style = Stroke(width = strokeWidth),
+                            )
                         }
                     }
                 }

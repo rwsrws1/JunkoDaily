@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -38,6 +41,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -75,8 +79,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 @Immutable
 private data class CalendarDayLogItem(
@@ -84,9 +90,69 @@ private data class CalendarDayLogItem(
     val log: RoutineDailyLog,
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CalendarDayDetailPage(
+    selectedDate: LocalDate,
+    cardsAndLogs: List<RoutineCardsAndLogs>,
+    isLandscape: Boolean,
+    onVisibleDateChange: (LocalDate) -> Unit = {},
+    today: LocalDate = LocalDate.now(),
+    cardModifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
+) {
+    val resolvedToday = remember { today }
+    // 月份范围钉在点进来的那一天上。之后 selectedDate 会跟着当前页变，不能拿它重新收范围。
+    val anchorDate = remember { selectedDate }
+    val dates = remember(anchorDate, resolvedToday) {
+        monthDatesThroughToday(anchorDate, resolvedToday)
+    }
+    val initialPage = remember(dates, anchorDate) {
+        dates.indexOf(anchorDate).coerceAtLeast(0)
+    }
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { dates.size },
+    )
+
+    LaunchedEffect(pagerState, dates) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            dates.getOrNull(page)?.let(onVisibleDateChange)
+        }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        modifier = modifier.then(cardModifier),
+        pageSize = PageSize.Fill,
+        pageSpacing = 10.dp,
+        beyondViewportPageCount = 1,
+        key = { page -> dates[page].toEpochDay() },
+    ) { page ->
+        CalendarDayDetailCard(
+            selectedDate = dates[page],
+            cardsAndLogs = cardsAndLogs,
+            isLandscape = isLandscape,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/** 点进来那天所在的月份，从 1 号到月末；当前月则停在今天。 */
+private fun monthDatesThroughToday(anchor: LocalDate, today: LocalDate): List<LocalDate> {
+    val month = YearMonth.from(anchor)
+    val start = month.atDay(1)
+    val monthEnd = month.atEndOfMonth()
+    val end = if (monthEnd.isAfter(today)) today else monthEnd
+    if (end.isBefore(start)) {
+        return listOf(if (anchor.isAfter(today)) today else anchor)
+    }
+    val dayCount = ChronoUnit.DAYS.between(start, end).toInt() + 1
+    return List(dayCount) { offset -> start.plusDays(offset.toLong()) }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CalendarDayDetailCard(
     selectedDate: LocalDate,
     cardsAndLogs: List<RoutineCardsAndLogs>,
     isLandscape: Boolean,

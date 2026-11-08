@@ -519,7 +519,7 @@ fun RoutineScreen(
                                     .aspectRatio(1f / 1f)
                                     .clip(MaterialTheme.shapes.medium)
                                     .background(if (isSelected) MaterialTheme.colorScheme.primary else ContainerLowest),
-                                selectedContentColor = Color.White,
+                                selectedContentColor = ContainerLowest,
                                 unselectedContentColor = Container
                             ) {
                                 val dayOfWeekStrTable = tabDate.dayOfWeek.getDisplayName(TextStyle.SHORT, currentLocale)
