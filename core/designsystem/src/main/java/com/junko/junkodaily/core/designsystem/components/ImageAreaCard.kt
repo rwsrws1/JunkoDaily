@@ -232,7 +232,7 @@ private fun BoxScope.PresetImageLayers(
     )
 }
 
-private const val ASSET_ICON_SCALE = 0.7f
+private const val ASSET_ICON_SCALE = 0.62f
 
 private fun processPath(
     path: Path,
