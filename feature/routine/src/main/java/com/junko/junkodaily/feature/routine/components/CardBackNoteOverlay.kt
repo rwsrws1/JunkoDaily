@@ -283,25 +283,41 @@ fun CardBackNoteOverlay(
     val targetWidthPx = with(density) { targetDialogWidthDp.toPx() }
     val targetHeightPx = with(density) { targetDialogHeightDp.toPx() }
 
-    val containerWidthPx = if (containerBounds.width > 0f) containerBounds.width else targetWidthPx * 1.2f
-    val containerHeightPx = if (containerBounds.height > 0f) containerBounds.height else targetHeightPx * 1.2f
+    // 浮层铺满窗口，卡片偏移相对浮层左上角。例行页在横屏时位于导航栏右侧，
+    // 必须把页面在窗口中的偏移加回去，翻转起点和停留位置才会落在页面正中。
+    val hasOverlayOrigin = overlayBounds.width > 0f && overlayBounds.height > 0f
+    val overlayLeft = if (hasOverlayOrigin) overlayBounds.left else 0f
+    val overlayTop = if (hasOverlayOrigin) overlayBounds.top else 0f
+    val hasContainer = containerBounds.width > 0f && containerBounds.height > 0f
+    val spaceLeft = if (hasContainer) containerBounds.left - overlayLeft else 0f
+    val spaceTop = if (hasContainer) containerBounds.top - overlayTop else 0f
+    val spaceWidth = if (hasContainer) {
+        containerBounds.width
+    } else {
+        overlayBounds.width.takeIf { it > 0f } ?: targetWidthPx * 1.2f
+    }
+    val spaceHeight = if (hasContainer) {
+        containerBounds.height
+    } else {
+        overlayBounds.height.takeIf { it > 0f } ?: targetHeightPx * 1.2f
+    }
 
-    val hasValidOrigin = originBounds != Rect.Zero && containerBounds != Rect.Zero
+    val hasValidOrigin = originBounds.width > 0f && originBounds.height > 0f
     val startWidthPx = if (hasValidOrigin) originBounds.width else with(density) { 100.dp.toPx() }
     val startHeightPx = if (hasValidOrigin) originBounds.height else with(density) { 150.dp.toPx() }
     val startLeftPx = if (hasValidOrigin) {
-        originBounds.left - containerBounds.left
+        originBounds.left - overlayLeft
     } else {
-        (containerWidthPx - startWidthPx) / 2f
+        spaceLeft + (spaceWidth - startWidthPx) / 2f
     }
     val startTopPx = if (hasValidOrigin) {
-        originBounds.top - containerBounds.top
+        originBounds.top - overlayTop
     } else {
-        (containerHeightPx - startHeightPx) / 2f
+        spaceTop + (spaceHeight - startHeightPx) / 2f
     }
 
-    val targetLeftPx = (containerWidthPx - targetWidthPx) / 2f
-    val targetTopPx = (containerHeightPx - targetHeightPx) / 2f
+    val targetLeftPx = spaceLeft + (spaceWidth - targetWidthPx) / 2f
+    val targetTopPx = spaceTop + (spaceHeight - targetHeightPx) / 2f
 
     val expand = expandProgress.value
 
@@ -469,10 +485,10 @@ fun CardBackNoteOverlay(
             val buttonHeightPx = with(density) { 48.dp.toPx() }
             val outerPadPx = with(density) { 14.dp.toPx() }
             val fallbackButtonBounds = Rect(
-                left = containerBounds.left + targetLeftPx + outerPadPx,
-                top = containerBounds.top + targetTopPx + targetHeightPx - outerPadPx - buttonHeightPx,
-                right = containerBounds.left + targetLeftPx + targetWidthPx - outerPadPx,
-                bottom = containerBounds.top + targetTopPx + targetHeightPx - outerPadPx,
+                left = overlayLeft + targetLeftPx + outerPadPx,
+                top = overlayTop + targetTopPx + targetHeightPx - outerPadPx - buttonHeightPx,
+                right = overlayLeft + targetLeftPx + targetWidthPx - outerPadPx,
+                bottom = overlayTop + targetTopPx + targetHeightPx - outerPadPx,
             )
             OnboardingBubble(
                 visible = true,
