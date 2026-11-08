@@ -30,7 +30,7 @@ enum class PresetImage(
     @StringRes val nameResId: Int,
     val category: PresetImageCategory
 ) {
-    BRUSH("brush", R.drawable.brush, R.string.preset_image_brush, PresetImageCategory.DAILY),
+    BRUSH("brush", R.drawable.main_icon, R.string.preset_image_brush, PresetImageCategory.DAILY),
     BICYCLE("bicycle", R.drawable.bicycle, R.string.preset_image_bicycle, PresetImageCategory.SPORT),
     RUN("run", R.drawable.run, R.string.preset_image_run, PresetImageCategory.SPORT),
     WORK("work", R.drawable.work, R.string.preset_image_work, PresetImageCategory.DAILY),
@@ -53,6 +53,7 @@ enum class PresetImage(
     SHIT("shit", R.drawable.shit, R.string.preset_image_shit, PresetImageCategory.DAILY),
     SLEEP("sleep", R.drawable.sleep, R.string.preset_image_sleep, PresetImageCategory.DAILY),
     STUDY("study", R.drawable.study, R.string.preset_image_study, PresetImageCategory.DAILY),
+    THINK("think", R.drawable.think, R.string.preset_image_think, PresetImageCategory.DAILY),
     VEGETABLES("vegetables", R.drawable.vegetables, R.string.preset_image_vegetables, PresetImageCategory.DAILY),
     WALK("walk", R.drawable.walk, R.string.preset_image_walk, PresetImageCategory.DAILY),
     WASH("wash", R.drawable.wash, R.string.preset_image_wash, PresetImageCategory.DAILY),
