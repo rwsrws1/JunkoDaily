@@ -172,7 +172,7 @@ private fun AssetIconPickerContent(
         }
     }
 
-    val activeColor = MaterialTheme.colorScheme.inverseSurface
+    val activeColor = MaterialTheme.colorScheme.onSurface
     val inactiveColor = activeColor.copy(alpha = 0.4f)
     var containerBounds by remember { mutableStateOf(Rect.Zero) }
     var confirmButtonBounds by remember { mutableStateOf(Rect.Zero) }
@@ -228,12 +228,6 @@ private fun AssetIconPickerContent(
             ButtonPrimary(
                 modifier = Modifier.onGloballyPositioned { confirmButtonBounds = it.boundsInRoot() },
                 isEnabled = confirmEnabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = activeColor,
-                    contentColor = MaterialTheme.colorScheme.surface,
-                    disabledContainerColor = activeColor.copy(alpha = 0.12f),
-                    disabledContentColor = inactiveColor
-                ),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 4.dp),
                 onClick = {
                     val key = selectedKey ?: return@ButtonPrimary

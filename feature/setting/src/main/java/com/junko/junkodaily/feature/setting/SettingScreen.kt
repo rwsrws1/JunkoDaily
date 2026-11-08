@@ -223,7 +223,6 @@ fun SettingScreen(
                     Icon(
                         painter = painterResource(AppIcons.back),
                         contentDescription = null,
-                        tint = OnSurface
                     )
                 }
             }

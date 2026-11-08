@@ -463,7 +463,6 @@ fun RoutineScreen(
                                 }
                             ),
                             contentDescription = null,
-                            tint = OnSurface
                         )
                     }
                 }
