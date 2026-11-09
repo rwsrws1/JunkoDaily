@@ -24,8 +24,12 @@ import com.junko.junkodaily.core.designsystem.theme.AppTheme
 @Composable
 fun DeleteCardDialog(
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String? = null,
+    message: String? = null,
 ) {
+    val defaultTitle = stringResource(R.string.delete_card_title)
+    val defaultMessage = stringResource(R.string.delete_card_message)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ContainerLowest,
@@ -36,10 +40,10 @@ fun DeleteCardDialog(
             )
         },
         title = {
-            Text(stringResource(R.string.delete_card_title))
+            Text(title ?: defaultTitle)
         },
         text = {
-            Text(stringResource(R.string.delete_card_message))
+            Text(message ?: defaultMessage)
         },
         confirmButton = {
             Row(

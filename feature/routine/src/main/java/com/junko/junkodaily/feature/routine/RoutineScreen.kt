@@ -122,6 +122,7 @@ import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.CardVisibilityFilter
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCardWithLog
+import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.feature.routine.components.BirthdayBanner
 import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
@@ -219,6 +220,9 @@ fun RoutineScreen(
     var editingCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
     var isShowDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var deleteCardId by rememberSaveable { mutableLongStateOf(0) }
+    var deleteSingleEventLabel by rememberSaveable { mutableStateOf("") }
+    val eventKindLabel = stringResource(R.string.single_event_kind_event)
+    val todoKindLabel = stringResource(R.string.single_event_kind_todo)
     var isAnyCardMenuOpen by remember { mutableStateOf(false) }
     var activeBackCard by remember { mutableStateOf<RoutineCardWithLog?>(null) }
     var activeBackCardDate by remember { mutableStateOf(LocalDate.now()) }
@@ -341,7 +345,17 @@ fun RoutineScreen(
             )
     ) {
         if (isShowDeleteDialog) {
+            val namedDeleteTitle = stringResource(
+                R.string.delete_named_item,
+                deleteSingleEventLabel
+            )
+            val namedDeleteMessage = stringResource(
+                R.string.delete_named_item_message,
+                deleteSingleEventLabel
+            )
             DeleteCardDialog(
+                title = namedDeleteTitle.takeIf { deleteSingleEventLabel.isNotEmpty() },
+                message = namedDeleteMessage.takeIf { deleteSingleEventLabel.isNotEmpty() },
                 onConfirm = {
                     handler(RoutineContract.Intent.DeleteCardById(deleteCardId))
                     isShowDeleteDialog = false
@@ -647,6 +661,16 @@ fun RoutineScreen(
                                         },
                                         onDeleteClick = { cardId ->
                                             deleteCardId = cardId
+                                            val card = visibleCardsForThisPage.find { it.cardId == cardId }
+                                            deleteSingleEventLabel = if (card?.singleEventDate != null) {
+                                                if (SingleEventKind.fromCardText(card.cardText) == SingleEventKind.Todo) {
+                                                    todoKindLabel
+                                                } else {
+                                                    eventKindLabel
+                                                }
+                                            } else {
+                                                ""
+                                            }
                                             isShowDeleteDialog = true
                                         },
                                         onFirstCardPositioned = { bounds ->
@@ -1077,7 +1101,6 @@ fun CardGrid(
                     activeBackCardId = activeBackCardId,
                     trackFirstRowBounds = trackFirstCardBounds && regularCards.isEmpty(),
                     soundManager = soundManager,
-                    onCompletedCardClick = onCompletedCardClick,
                     onEditClick = onEditClick,
                     onDeleteClick = onDeleteClick,
                     onFirstRowPositioned = onFirstCardPositioned,

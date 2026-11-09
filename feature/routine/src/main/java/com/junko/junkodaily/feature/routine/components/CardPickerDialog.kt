@@ -150,6 +150,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 
 @Composable
@@ -182,7 +183,9 @@ fun FullscreenCustomOverlay(
     wasShowing = isShowCardPicker
 
     val view = LocalView.current
-    val pinIme = isShowCardPicker && singleEventMode && editingCard == null && !showGuide
+    val pinIme = isShowCardPicker && !showGuide && (
+        (singleEventMode && editingCard == null) || editingCard?.singleEventDate != null
+        )
     DisposableEffect(pinIme) {
         if (!pinIme) return@DisposableEffect onDispose {}
         val window = (view.context as? Activity)?.window ?: return@DisposableEffect onDispose {}
@@ -310,15 +313,25 @@ fun CardPickerDialog(
     }
     var isSubmitting by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val singleEventModeActive = singleEventMode && editingCard == null && !showGuide
-    var isNoteMode by rememberSaveable { mutableStateOf(singleEventModeActive) }
+    val editingSingleEvent = editingCard?.singleEventDate != null
+    val creatingSingleEvent = singleEventMode && editingCard == null && !showGuide
+    val singleEventEditorActive = creatingSingleEvent || editingSingleEvent
+    var isNoteMode by rememberSaveable { mutableStateOf(singleEventEditorActive) }
     val flipProgress = remember { Animatable(if (isNoteMode) 1f else 0f) }
     var selectedKind by rememberSaveable(
         stateSaver = Saver(
             save = { it.storageValue },
             restore = { SingleEventKind.fromStorage(it) },
         )
-    ) { mutableStateOf(singleEventKind) }
+    ) {
+        mutableStateOf(
+            if (editingSingleEvent) {
+                SingleEventKind.fromCardText(editingCard?.cardText.orEmpty())
+            } else {
+                singleEventKind
+            }
+        )
+    }
     var singleEventColor by rememberSaveable { mutableStateOf(PresetColorList.random()) }
     var singleEventShapeName by rememberSaveable {
         mutableStateOf(PresetShape.entries.random().shapeName)
@@ -337,18 +350,31 @@ fun CardPickerDialog(
         }
     }
 
-    LaunchedEffect(singleEventModeActive) {
-        if (singleEventModeActive) {
+    LaunchedEffect(creatingSingleEvent) {
+        if (creatingSingleEvent) {
             resolveSingleEventImage()
         }
+    }
+    LaunchedEffect(editingSingleEvent) {
+        if (!editingSingleEvent) return@LaunchedEffect
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
     }
     var flipJob by remember { mutableStateOf<Job?>(null) }
     val noteFocusRequester = remember { FocusRequester() }
     var noteFieldFocused by remember { mutableStateOf(false) }
     var noteTextFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue())
+        val initial = if (editingSingleEvent) editingCard?.noteText.orEmpty() else ""
+        mutableStateOf(
+            TextFieldValue(
+                text = initial,
+                selection = TextRange(initial.length)
+            )
+        )
     }
-    var noteImage by rememberSaveable { mutableStateOf("") }
+    var noteImage by rememberSaveable {
+        mutableStateOf(if (editingSingleEvent) editingCard?.noteImage.orEmpty() else "")
+    }
     val noteImageBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = noteImage) {
         value = if (noteImage.isBlank()) {
             null
@@ -373,8 +399,8 @@ fun CardPickerDialog(
                 val savedPath = copyNoteImageToInternalStorage(
                     context = context,
                     sourceUri = uri,
-                    cardId = 0L,
-                    recordDate = eventDate
+                    cardId = editingCard?.cardId ?: 0L,
+                    recordDate = editingCard?.singleEventDate ?: eventDate
                 )
                 if (savedPath != null) {
                     noteImage = savedPath
@@ -420,10 +446,10 @@ fun CardPickerDialog(
 
     val interactionSources =
         remember { List(shapeList.size) { MutableInteractionSource() } }
-    val targetColor = if (singleEventModeActive) {
-        singleEventColor.toComposeColor()
-    } else {
-        colorList[selectedColorIndex].toComposeColor()
+    val targetColor = when {
+        creatingSingleEvent -> singleEventColor.toComposeColor()
+        editingSingleEvent -> (editingCard?.cardColor ?: singleEventColor).toComposeColor()
+        else -> colorList[selectedColorIndex].toComposeColor()
             .adjustSaturationAndLightness(saturationFactor = slideState.value)
     }
     val animColor by animateColorAsState(
@@ -712,7 +738,7 @@ fun CardPickerDialog(
                                 }
                                 return@ButtonPrimary
                             }
-                            if (singleEventModeActive) {
+                            if (creatingSingleEvent) {
                                 val needWaitKeyboardHide = isImeVisible || isTextFieldFocused
                                 focusManager.clearFocus(force = true)
                                 keyboardController?.hide()
@@ -770,7 +796,7 @@ fun CardPickerDialog(
                             }
                         }
                     ) {
-                        val goToNote = singleEventModeActive
+                        val goToNote = creatingSingleEvent
                         Text(
                             text = stringResource(
                                 if (goToNote) R.string.picker_go_to_note else R.string.picker_complete
@@ -946,7 +972,7 @@ fun CardPickerDialog(
     )
     SideEffect {
         if (
-            singleEventModeActive &&
+            singleEventEditorActive &&
             noteAnchor == null &&
             !isImeVisible &&
             hostSize.width > 0 &&
@@ -961,7 +987,7 @@ fun CardPickerDialog(
         if (isSubmitting) return@BackHandler
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
-        if (singleEventModeActive) {
+        if (singleEventEditorActive) {
             onDismiss()
             return@BackHandler
         }
@@ -979,7 +1005,7 @@ fun CardPickerDialog(
         modifier = modifier
             .fillMaxSize()
             .then(
-                if (singleEventModeActive) {
+                if (singleEventEditorActive) {
                     Modifier.bringIntoViewResponder(KeepInPlaceBringIntoView)
                 } else {
                     Modifier
@@ -1001,7 +1027,7 @@ fun CardPickerDialog(
         Surface(
             modifier = Modifier
                 .then(
-                    if (singleEventModeActive && pinnedNoteOffset != null) {
+                    if (singleEventEditorActive && pinnedNoteOffset != null) {
                         Modifier.offset { pinnedNoteOffset }
                     } else {
                         Modifier.align(Alignment.Center)
@@ -1078,22 +1104,22 @@ fun CardPickerDialog(
                         .padding(14.dp)
                 ) {
                     CardBackEditContent(
-                        cardTitle = if (singleEventModeActive) singleEventTitle else textFieldValue.text.trim(),
-                        header = if (singleEventModeActive) {
+                        cardTitle = if (singleEventEditorActive) singleEventTitle else textFieldValue.text.trim(),
+                        header = if (singleEventEditorActive) {
                             {
                                 SingleEventKindToggle(
                                     selected = selectedKind,
                                     onSelected = { kind ->
                                         if (selectedKind == kind) return@SingleEventKindToggle
                                         selectedKind = kind
-                                        onSingleEventKindSelected(kind)
+                                        if (creatingSingleEvent) onSingleEventKindSelected(kind)
                                     }
                                 )
                             }
                         } else {
                             null
                         },
-                        autoShowKeyboard = true,
+                        autoShowKeyboard = creatingSingleEvent,
                         noteTextFieldValue = noteTextFieldValue,
                         onNoteTextFieldValueChange = { noteTextFieldValue = it },
                         focusRequester = noteFocusRequester,
@@ -1116,14 +1142,14 @@ fun CardPickerDialog(
                         onSaveButtonPositioned = {},
                         onSaveClick = saveNote@{
                             if (isSubmitting) return@saveNote
-                            val finalCardText = if (singleEventModeActive) {
+                            val finalCardText = if (singleEventEditorActive) {
                                 singleEventTitle
                             } else {
                                 textFieldValue.text.trim()
                             }
                             if (finalCardText.isEmpty()) return@saveNote
                             isSubmitting = true
-                            if (!singleEventModeActive) {
+                            if (!singleEventEditorActive) {
                                 onImageSelected(selectImage)
                                 onNameSelected(finalCardText)
                             }
@@ -1131,30 +1157,62 @@ fun CardPickerDialog(
                             focusManager.clearFocus(force = true)
                             keyboardController?.hide()
                             scope.launch {
-                                val imageKey = if (singleEventModeActive) {
-                                    resolveSingleEventImage()
-                                } else {
-                                    selectImage
+                                val editing = editingCard
+                                val imageKey = when {
+                                    creatingSingleEvent -> resolveSingleEventImage()
+                                    editingSingleEvent -> editing?.cardImage.orEmpty()
+                                    else -> selectImage
                                 }
-                                val shapeName = if (singleEventModeActive) {
-                                    singleEventShapeName
-                                } else {
-                                    shapeList[selectedShapeIndex].shapeName
+                                val shapeName = when {
+                                    creatingSingleEvent -> singleEventShapeName
+                                    editingSingleEvent -> editing?.cardShape.orEmpty()
+                                    else -> shapeList[selectedShapeIndex].shapeName
+                                }
+                                val color = when {
+                                    editingSingleEvent -> editing?.cardColor ?: targetColor.toArgbLong()
+                                    else -> targetColor.toArgbLong()
                                 }
                                 if (needWaitKeyboardHide) {
                                     delay(200)
                                 }
-                                handler(
-                                    RoutineContract.Intent.InsertSingleEventCard(
-                                        cardText = finalCardText,
-                                        cardColor = targetColor.toArgbLong(),
-                                        cardImage = imageKey,
-                                        cardShape = shapeName,
-                                        recordDate = eventDate,
-                                        noteText = noteTextFieldValue.text.trim(),
-                                        noteImage = noteImage,
+                                val existing = editing?.takeIf { editingSingleEvent }
+                                if (existing != null) {
+                                    handler(
+                                        RoutineContract.Intent.UpdateCard(
+                                            cardId = existing.cardId,
+                                            cardText = finalCardText,
+                                            cardColor = color,
+                                            cardImage = imageKey,
+                                            cardShape = shapeName,
+                                            singleEventDate = existing.singleEventDate,
+                                            hidden = existing.hidden,
+                                        )
                                     )
-                                )
+                                    handler(
+                                        RoutineContract.Intent.UpsertDailyLog(
+                                            cardId = existing.cardId,
+                                            recordDate = existing.singleEventDate
+                                                ?: existing.recordDate
+                                                ?: eventDate,
+                                            isCompleted = existing.isCompleted,
+                                            completedAt = existing.completedAt ?: Instant.now(),
+                                            noteText = noteTextFieldValue.text.trim(),
+                                            noteImage = noteImage,
+                                        )
+                                    )
+                                } else {
+                                    handler(
+                                        RoutineContract.Intent.InsertSingleEventCard(
+                                            cardText = finalCardText,
+                                            cardColor = color,
+                                            cardImage = imageKey,
+                                            cardShape = shapeName,
+                                            recordDate = eventDate,
+                                            noteText = noteTextFieldValue.text.trim(),
+                                            noteImage = noteImage,
+                                        )
+                                    )
+                                }
                                 onDismiss()
                             }
                         }

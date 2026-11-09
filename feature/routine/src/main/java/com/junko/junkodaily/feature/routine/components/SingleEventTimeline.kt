@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -62,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.junko.junkodaily.core.common.LocalNoteImageDefaultExpanded
 import com.junko.junkodaily.core.common.SoundManager
-import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
@@ -70,6 +68,7 @@ import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCardWithLog
+import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
@@ -96,6 +95,14 @@ internal fun RoutineCardActionMenu(
     onDelete: () -> Unit,
 ) {
     val handler = LocalHandler.current
+    val isSingleEvent = item.singleEventDate != null
+    val kindLabel = singleEventKindLabel(item.cardText)
+    val namedEditLabel = stringResource(R.string.edit_named_item, kindLabel)
+    val namedDeleteLabel = stringResource(R.string.delete_named_item, kindLabel)
+    val editCardLabel = stringResource(R.string.edit_card)
+    val deleteCardLabel = stringResource(R.string.delete_card)
+    val editLabel = if (isSingleEvent) namedEditLabel else editCardLabel
+    val deleteLabel = if (isSingleEvent) namedDeleteLabel else deleteCardLabel
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -103,7 +110,7 @@ internal fun RoutineCardActionMenu(
         shape = MaterialTheme.shapes.large,
         containerColor = ContainerLowest
     ) {
-        if (item.isCompleted) {
+        if (item.isCompleted && !isSingleEvent) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.cancel_check_in)) },
                 leadingIcon = {
@@ -120,11 +127,11 @@ internal fun RoutineCardActionMenu(
             )
         }
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.edit_card)) },
+            text = { Text(editLabel) },
             leadingIcon = {
                 Icon(
                     painter = painterResource(AppIcons.edit),
-                    contentDescription = stringResource(R.string.edit_card),
+                    contentDescription = editLabel,
                     tint = OnSurface
                 )
             },
@@ -133,50 +140,52 @@ internal fun RoutineCardActionMenu(
                 onEdit()
             }
         )
+        if (!isSingleEvent) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(
+                            if (item.hidden) R.string.unhide_card else R.string.hide_card
+                        )
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(
+                            if (item.hidden) {
+                                R.drawable.visibility_24px
+                            } else {
+                                R.drawable.visibility_off_24px
+                            }
+                        ),
+                        contentDescription = stringResource(
+                            if (item.hidden) R.string.unhide_card else R.string.hide_card
+                        ),
+                        tint = OnSurface
+                    )
+                },
+                onClick = {
+                    onDismissRequest()
+                    handler(
+                        RoutineContract.Intent.SetCardHidden(
+                            cardId = item.cardId,
+                            hidden = !item.hidden
+                        )
+                    )
+                }
+            )
+        }
         DropdownMenuItem(
             text = {
                 Text(
-                    text = stringResource(
-                        if (item.hidden) R.string.unhide_card else R.string.hide_card
-                    )
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(
-                        if (item.hidden) {
-                            R.drawable.visibility_24px
-                        } else {
-                            R.drawable.visibility_off_24px
-                        }
-                    ),
-                    contentDescription = stringResource(
-                        if (item.hidden) R.string.unhide_card else R.string.hide_card
-                    ),
-                    tint = OnSurface
-                )
-            },
-            onClick = {
-                onDismissRequest()
-                handler(
-                    RoutineContract.Intent.SetCardHidden(
-                        cardId = item.cardId,
-                        hidden = !item.hidden
-                    )
-                )
-            }
-        )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = stringResource(R.string.delete_card),
+                    text = deleteLabel,
                     color = MaterialTheme.colorScheme.error
                 )
             },
             leadingIcon = {
                 Icon(
                     painter = painterResource(AppIcons.delete),
-                    contentDescription = stringResource(R.string.delete_card),
+                    contentDescription = deleteLabel,
                     tint = MaterialTheme.colorScheme.error
                 )
             },
@@ -200,7 +209,6 @@ internal fun SingleEventTimeline(
     activeBackCardId: Long?,
     trackFirstRowBounds: Boolean,
     soundManager: SoundManager,
-    onCompletedCardClick: (RoutineCardWithLog, LocalDate, Rect) -> Unit,
     onEditClick: (RoutineCardWithLog) -> Unit,
     onDeleteClick: (Long) -> Unit,
     onFirstRowPositioned: (Rect) -> Unit,
@@ -220,7 +228,6 @@ internal fun SingleEventTimeline(
                     concealed = activeBackCardId == item.cardId,
                     reportBounds = trackFirstRowBounds && index == 0,
                     soundManager = soundManager,
-                    onCompletedCardClick = onCompletedCardClick,
                     onEditClick = onEditClick,
                     onDeleteClick = onDeleteClick,
                     onFirstRowPositioned = onFirstRowPositioned,
@@ -243,17 +250,14 @@ private fun SingleEventTimelineRow(
     concealed: Boolean,
     reportBounds: Boolean,
     soundManager: SoundManager,
-    onCompletedCardClick: (RoutineCardWithLog, LocalDate, Rect) -> Unit,
     onEditClick: (RoutineCardWithLog) -> Unit,
     onDeleteClick: (Long) -> Unit,
     onFirstRowPositioned: (Rect) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit,
 ) {
     val handler = LocalHandler.current
-    val performCheckInHaptic = rememberClickHaptic()
     val latestItem by rememberUpdatedState(item)
     val latestDate by rememberUpdatedState(currentDate)
-    val latestOnCompleted by rememberUpdatedState(onCompletedCardClick)
     val latestOnMenuExpanded by rememberUpdatedState(onMenuExpandedChange)
     val density = LocalDensity.current
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
@@ -292,7 +296,6 @@ private fun SingleEventTimelineRow(
             }
         }
     }
-    val coordinates = remember(item.cardId) { RowCoordinates() }
     var iconCenterY by remember { mutableFloatStateOf(0f) }
     var remainingWidthPx by remember { mutableIntStateOf(0) }
     val remainingWidthDp = with(density) { remainingWidthPx.toDp() }
@@ -323,7 +326,6 @@ private fun SingleEventTimelineRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned {
-                    coordinates.coordinates = it
                     if (reportBounds) onFirstRowPositioned(it.boundsInRoot())
                 }
                 .graphicsLayer { alpha = if (concealed) 0f else 1f }
@@ -354,29 +356,7 @@ private fun SingleEventTimelineRow(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     enabled = !concealed,
-                    onClick = {
-                        val current = latestItem
-                        if (current.isCompleted) {
-                            latestOnCompleted(
-                                current,
-                                latestDate,
-                                coordinates.boundsInRoot()
-                            )
-                        } else {
-                            soundManager.playWriteSound()
-                            performCheckInHaptic()
-                            handler(
-                                RoutineContract.Intent.UpsertDailyLog(
-                                    cardId = current.cardId,
-                                    recordDate = latestDate,
-                                    isCompleted = true,
-                                    completedAt = Instant.now(),
-                                    noteText = current.noteText,
-                                    noteImage = current.noteImage
-                                )
-                            )
-                        }
-                    },
+                    onClick = {},
                     onLongClick = { openMenu() }
                 )
                 .padding(vertical = TimelineRowVerticalPadding),
@@ -540,9 +520,13 @@ private fun ExpandableNoteImage(
     )
 }
 
-private class RowCoordinates(var coordinates: LayoutCoordinates? = null) {
-    fun boundsInRoot(): Rect {
-        val coords = coordinates
-        return if (coords != null && coords.isAttached) coords.boundsInRoot() else Rect.Zero
+@Composable
+private fun singleEventKindLabel(cardText: String): String {
+    val eventLabel = stringResource(R.string.single_event_kind_event)
+    val todoLabel = stringResource(R.string.single_event_kind_todo)
+    return if (SingleEventKind.fromCardText(cardText) == SingleEventKind.Todo) {
+        todoLabel
+    } else {
+        eventLabel
     }
 }

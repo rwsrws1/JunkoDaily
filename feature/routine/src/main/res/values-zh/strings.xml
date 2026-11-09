@@ -3,6 +3,9 @@
     <string name="routine_empty_title">当前还没有添加日常记录</string>
     <string name="edit_card">编辑卡片</string>
     <string name="delete_card">删除卡片</string>
+    <string name="edit_named_item">编辑%1$s</string>
+    <string name="delete_named_item">删除%1$s</string>
+    <string name="delete_named_item_message">这将删除这个%1$s，确定吗？</string>
     <string name="hide_card">隐藏卡片</string>
     <string name="unhide_card">取消隐藏</string>
     <string name="filter_unhidden_only">仅未隐藏</string>

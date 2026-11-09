@@ -19,7 +19,7 @@
     <string name="setting_dynamic_color_title">Use dynamic color</string>
     <string name="setting_dynamic_color_description">When enabled, app colors follow the system theme color. Requires Android 12 or later.</string>
     <string name="setting_single_event_title">Single-record mode</string>
-    <string name="setting_single_event_description">When enabled, new cards become one-time events for that day only. Turn this on after your daily cards are already set up.</string>
+    <string name="setting_single_event_description">When enabled, adding a card becomes adding an event or a to-do. Turn this on after your daily cards are already set up.</string>
     <string name="setting_mute_sound_title">Mute sound effects</string>
     <string name="setting_mute_sound_description">When enabled, all sound effects during check-in are turned off.</string>
     <string name="setting_disable_vibration_title">Disable vibration</string>

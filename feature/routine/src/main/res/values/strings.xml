@@ -3,6 +3,9 @@
     <string name="routine_empty_title">No routine cards yet</string>
     <string name="edit_card">Edit Card</string>
     <string name="delete_card">Delete Card</string>
+    <string name="edit_named_item">Edit %1$s</string>
+    <string name="delete_named_item">Delete %1$s</string>
+    <string name="delete_named_item_message">This will delete this %1$s. Are you sure?</string>
     <string name="hide_card">Hide card</string>
     <string name="unhide_card">Unhide card</string>
     <string name="filter_unhidden_only">Unhidden only</string>
