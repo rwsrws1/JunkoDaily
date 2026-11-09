@@ -1,6 +1,7 @@
 package com.junko.junkodaily.core.model
 
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 enum class SingleEventKind(val storageValue: String) {
     Event("event"),
@@ -34,3 +35,12 @@ fun RoutineCardWithLog.isTodo(): Boolean = todoDate != null
 fun RoutineCard.recordAnchor(): LocalDate? = todoDate ?: singleEventDate
 
 fun RoutineCardWithLog.recordAnchor(): LocalDate? = todoDate ?: singleEventDate
+
+/**
+ * 未办结代办从建立日到 [viewed] 隔了几天。
+ * 建立当天不显示；昨天建立、今天看是 1。
+ */
+fun openTodoAgeDays(created: LocalDate, viewed: LocalDate): Int? {
+    val days = ChronoUnit.DAYS.between(created, viewed)
+    return if (days > 0) days.toInt() else null
+}

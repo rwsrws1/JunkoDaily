@@ -78,6 +78,7 @@ import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.isTodo
+import com.junko.junkodaily.core.model.openTodoAgeDays
 import com.junko.junkodaily.core.model.todoOnDate
 import com.junko.junkodaily.feature.calendar.R
 import kotlinx.coroutines.Dispatchers
@@ -213,7 +214,8 @@ private fun CalendarDayDetailCard(
                 }
             }
         }.sortedWith(
-            compareBy<CalendarDayLogItem> { it.log.completedAt == null }
+            // 没办结的代办排在事件前面；办结后按完成时间穿插。
+            compareBy<CalendarDayLogItem> { it.log.isCompleted }
                 .thenBy { it.log.completedAt }
                 .thenBy { it.card.id }
         )
@@ -249,7 +251,6 @@ private fun CalendarDayDetailCard(
                     .padding(vertical = 12.dp, horizontal = 16.dp),
                 horizontalAlignment = Alignment.Start
             ) {
-                val openSuffix = stringResource(R.string.todo_status_open)
                 val doneSuffix = stringResource(R.string.todo_status_done)
                 dayLogItems.forEachIndexed { index, item ->
                     key(item.card.id) {
@@ -289,10 +290,12 @@ private fun CalendarDayDetailCard(
                     val isLast = index == dayLogItems.lastIndex
                     val isTodo = card.isTodo()
                     val useNoteAsTitle = !isTodo && card.singleEventDate != null && log.noteText.isNotBlank()
+                    val ageDays = card.todoDate?.let { openTodoAgeDays(it, selectedDate) }
                     val statusSuffix = when {
                         !isTodo -> null
                         log.isCompleted -> doneSuffix
-                        else -> openSuffix
+                        ageDays != null -> stringResource(R.string.todo_open_days, ageDays)
+                        else -> null
                     }
 
                     CalendarDayTimelineRow(

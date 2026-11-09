@@ -630,6 +630,25 @@ fun RoutineScreen(
                         val visibleCardsForThisPage = remember(cardWithLogsForThisPage, visibilityFilter) {
                             cardWithLogsForThisPage.filter { visibilityFilter.matches(it.hidden) }
                         }
+                        val pageSettled = pagerState.settledPage == page
+                        LaunchedEffect(pageSettled, visibleCardsForThisPage, lazyGridState) {
+                            if (!pageSettled) return@LaunchedEffect
+                            if (visibleCardsForThisPage.isEmpty()) {
+                                isFabShow = true
+                                return@LaunchedEffect
+                            }
+                            // 内容放得下时没有滚动事件，上滑藏起的按钮无法再被拉出来。
+                            snapshotFlow {
+                                val laidOut = lazyGridState.layoutInfo.viewportSize.height > 0 &&
+                                    lazyGridState.layoutInfo.totalItemsCount > 0
+                                val scrollable = lazyGridState.canScrollForward || lazyGridState.canScrollBackward
+                                laidOut && !scrollable
+                            }.collect { fitsWithoutScrolling ->
+                                if (fitsWithoutScrolling) {
+                                    isFabShow = true
+                                }
+                            }
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -886,7 +905,8 @@ fun CardGrid(
         cardWithLogs
             .filter { it.recordAnchor() != null }
             .sortedWith(
-                compareBy<RoutineCardWithLog> { !it.isCompleted }
+                // 没办结的代办排在事件前面；办结后按完成时间穿插。
+                compareBy<RoutineCardWithLog> { it.isCompleted }
                     .thenBy { it.completedAt }
                     .thenBy { it.cardId }
             )
