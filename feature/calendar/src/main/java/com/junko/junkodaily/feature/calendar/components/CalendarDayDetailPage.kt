@@ -275,14 +275,15 @@ private fun CalendarDayDetailCard(
 
                     val isFirst = index == 0
                     val isLast = index == dayLogItems.lastIndex
+                    val useNoteAsTitle = card.singleEventDate != null && log.noteText.isNotBlank()
 
                     CalendarDayTimelineRow(
                         index = index,
                         cardId = card.id,
                         recordDate = selectedDate,
                         timeText = timeText,
-                        cardName = card.cardText,
-                        noteText = log.noteText,
+                        cardName = if (useNoteAsTitle) log.noteText else card.cardText,
+                        noteText = if (useNoteAsTitle) "" else log.noteText,
                         noteImageBitmap = noteImageBitmap,
                         iconShape = iconShape,
                         cardColor = cardColor,

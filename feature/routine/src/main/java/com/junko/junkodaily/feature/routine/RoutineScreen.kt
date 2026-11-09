@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -50,7 +51,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -126,7 +126,9 @@ import com.junko.junkodaily.feature.routine.components.BirthdayBanner
 import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
 import com.junko.junkodaily.feature.routine.components.FullscreenCustomOverlay
+import com.junko.junkodaily.feature.routine.components.RoutineCardActionMenu
 import com.junko.junkodaily.feature.routine.components.ScratchMaskCard
+import com.junko.junkodaily.feature.routine.components.SingleEventTimeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -856,6 +858,18 @@ fun CardGrid(
     val currentDate by rememberUpdatedState(currentDate)
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val regularCards = remember(cardWithLogs) {
+        cardWithLogs.filter { it.singleEventDate == null }
+    }
+    val singleEvents = remember(cardWithLogs) {
+        cardWithLogs
+            .filter { it.singleEventDate != null }
+            .sortedWith(
+                compareBy<RoutineCardWithLog> { !it.isCompleted }
+                    .thenBy { it.completedAt }
+                    .thenBy { it.cardId }
+            )
+    }
     LazyVerticalGrid(
         modifier = Modifier.fillMaxSize(),
         columns = GridCells.Fixed(if (isLandscape) 5 else 3),
@@ -870,7 +884,7 @@ fun CardGrid(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         itemsIndexed(
-            items = cardWithLogs,
+            items = regularCards,
             key = { _, item -> item.cardId },
             contentType = { _, _ -> "routine_card" }
         ) { index, item ->
@@ -1020,107 +1034,17 @@ fun CardGrid(
                     }
                 }
 
-                DropdownMenu(
+                RoutineCardActionMenu(
                     expanded = isMenuExpanded,
                     onDismissRequest = {
                         isMenuExpanded = false
                         onMenuExpandedChange(false)
                     },
-                    offset = DpOffset(x = 0.dp, y = 8.dp),
-                    shape = MaterialTheme.shapes.large,
-                    containerColor = ContainerLowest
-                ) {
-                    if (item.isCompleted) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.cancel_check_in)) },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.undo),
-                                    contentDescription = stringResource(R.string.cancel_check_in),
-                                    tint = OnSurface
-                                )
-                            },
-                            onClick = {
-                                isMenuExpanded = false
-                                onMenuExpandedChange(false)
-                                uncheckTrigger++
-                            }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.edit_card)) },
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(AppIcons.edit),
-                                contentDescription = stringResource(R.string.edit_card),
-                                tint = OnSurface
-                            )
-                        },
-                        onClick = {
-                            isMenuExpanded = false
-                            onMenuExpandedChange(false)
-                            onEditClick(item)
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(
-                                    if (item.hidden) R.string.unhide_card else R.string.hide_card
-                                )
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (item.hidden) {
-                                        R.drawable.visibility_24px
-                                    } else {
-                                        R.drawable.visibility_off_24px
-                                    }
-                                ),
-                                contentDescription = stringResource(
-                                    if (item.hidden) R.string.unhide_card else R.string.hide_card
-                                ),
-                                tint = OnSurface
-                            )
-                        },
-                        onClick = {
-                            isMenuExpanded = false
-                            onMenuExpandedChange(false)
-                            handler(
-                                RoutineContract.Intent.SetCardHidden(
-                                    cardId = item.cardId,
-                                    hidden = !item.hidden
-                                )
-                            )
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.delete_card),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(AppIcons.delete),
-                                contentDescription = stringResource(R.string.delete_card),
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        colors = MenuDefaults.itemColors(
-                            textColor = MaterialTheme.colorScheme.error,
-                            leadingIconColor = MaterialTheme.colorScheme.error
-                        ),
-                        onClick = {
-                            isMenuExpanded = false
-                            onMenuExpandedChange(false)
-                            onDeleteClick(item.cardId)
-                        }
-                    )
-                }
+                    item = item,
+                    onUncheck = { uncheckTrigger++ },
+                    onEdit = { onEditClick(item) },
+                    onDelete = { onDeleteClick(item.cardId) },
+                )
 
                 if (isShowConfetti) {
                     ExplosionConfetti(
@@ -1138,6 +1062,27 @@ fun CardGrid(
                         onAnimationEnd = { isShowConfetti = false }
                     )
                 }
+            }
+        }
+        if (singleEvents.isNotEmpty()) {
+            item(
+                key = "single_event_timeline",
+                span = { GridItemSpan(maxLineSpan) },
+                contentType = "single_event_timeline"
+            ) {
+                SingleEventTimeline(
+                    events = singleEvents,
+                    currentDate = currentDate,
+                    isLandscape = isLandscape,
+                    activeBackCardId = activeBackCardId,
+                    trackFirstRowBounds = trackFirstCardBounds && regularCards.isEmpty(),
+                    soundManager = soundManager,
+                    onCompletedCardClick = onCompletedCardClick,
+                    onEditClick = onEditClick,
+                    onDeleteClick = onDeleteClick,
+                    onFirstRowPositioned = onFirstCardPositioned,
+                    onMenuExpandedChange = onMenuExpandedChange,
+                )
             }
         }
     }
