@@ -3,6 +3,7 @@ package com.junko.junkodaily.feature.chart
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.junko.junkodaily.core.data.api.RoutineRepoApi
+import com.junko.junkodaily.core.model.withCompletedTime
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +37,14 @@ class ChartViewModel @Inject constructor(
             is ChartContract.Intent.DeleteCardById -> {
                 viewModelScope.launch {
                     repo.deleteCardById(intent.cardId)
+                }
+            }
+
+            is ChartContract.Intent.UpdateCheckInTime -> {
+                viewModelScope.launch {
+                    val updated = intent.log.withCompletedTime(intent.hour, intent.minute)
+                        ?: return@launch
+                    repo.updateDailyLog(updated)
                 }
             }
 

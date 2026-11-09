@@ -38,6 +38,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -80,10 +81,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.junko.junkodaily.core.common.LocalNoteImageDefaultExpanded
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.components.TimeInputDialog
 import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
@@ -114,6 +117,7 @@ fun DetailedChartCard(
     currentYear: Int = 2026,
     initialMonth: Int = LocalDate.now().monthValue,
     onDeleteClick: () -> Unit = {},
+    onCheckInTimeChange: (RoutineDailyLog, Int, Int) -> Unit = { _, _, _ -> },
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val cardColor = cardAndLog.card.cardColor.toComposeColor()
@@ -366,6 +370,9 @@ fun DetailedChartCard(
         }
         val logPeriod = LogPeriod.entries.getOrElse(logPeriodOrdinal) { LogPeriod.Week }
         val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
+        val performClickHaptic = rememberClickHaptic()
+        var editingLog by remember(cardAndLog.card.id) { mutableStateOf<RoutineDailyLog?>(null) }
+        var editingSession by remember(cardAndLog.card.id) { mutableIntStateOf(0) }
         val visibleLogs = remember(
             cardAndLog.logs,
             logPeriod,
@@ -489,10 +496,30 @@ fun DetailedChartCard(
                             cardColor = cardColor,
                             isLandscape = adaptiveInfo.isPhoneLandscape(),
                             isFirst = index == 0,
-                            isLast = index == visibleLogs.lastIndex
+                            isLast = index == visibleLogs.lastIndex,
+                            onTimeClick = {
+                                performClickHaptic()
+                                editingSession++
+                                editingLog = log
+                            },
                         )
                     }
                 }
+            }
+        }
+        editingLog?.let { log ->
+            val zoned = log.completedAt?.atZone(ZoneId.systemDefault())
+            key(log.cardId, log.recordDate, editingSession) {
+                TimeInputDialog(
+                    stateKey = editingSession,
+                    initialHour = zoned?.hour ?: 0,
+                    initialMinute = zoned?.minute ?: 0,
+                    onConfirm = { hour, minute ->
+                        onCheckInTimeChange(log, hour, minute)
+                        editingLog = null
+                    },
+                    onDismiss = { editingLog = null },
+                )
             }
         }
     }
@@ -630,7 +657,8 @@ private fun CheckInTimelineRow(
     cardColor: Color,
     isLandscape: Boolean,
     isFirst: Boolean,
-    isLast: Boolean
+    isLast: Boolean,
+    onTimeClick: () -> Unit,
 ) {
     val density = LocalDensity.current
     val lineColor = cardColor.copy(alpha = 0.6f)
@@ -738,7 +766,13 @@ private fun CheckInTimelineRow(
                         )
                     )
                     Spacer(Modifier.width(8.dp))
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .clickable(onClick = onTimeClick)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
                             text = "00:00",
                             modifier = Modifier.alpha(0f),

@@ -13,6 +13,7 @@
     <string name="delete_card_message">这将删除这个习惯的所有记录，确定吗？</string>
     <string name="confirm">确定</string>
     <string name="cancel">取消</string>
+    <string name="checkin_time_title">选择时分</string>
     <string name="app_version_format">当前版本 v%1$s</string>
     <string name="settings_title">设置</string>
     <string name="setting_dynamic_color_title">使用动态配色</string>

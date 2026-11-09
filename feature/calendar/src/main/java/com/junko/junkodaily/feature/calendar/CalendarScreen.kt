@@ -226,7 +226,10 @@ fun CalendarViewModelScreen(
     CalendarScreen(
         modifier = modifier,
         uiState = uiState,
-        naviToSettingScreen = naviToSettingScreen
+        naviToSettingScreen = naviToSettingScreen,
+        onCheckInTimeChange = { log, hour, minute ->
+            viewModel.handleIntent(CalendarContract.Intent.UpdateCheckInTime(log, hour, minute))
+        },
     )
 }
 
@@ -235,7 +238,8 @@ fun CalendarViewModelScreen(
 fun CalendarScreen(
     modifier: Modifier = Modifier,
     uiState: CalendarContract.UiState = CalendarContract.UiState(),
-    naviToSettingScreen: () -> Unit = {}
+    naviToSettingScreen: () -> Unit = {},
+    onCheckInTimeChange: (RoutineDailyLog, Int, Int) -> Unit = { _, _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -603,6 +607,7 @@ fun CalendarScreen(
                                         onVisibleDateChange = { visibleDate ->
                                             selectedDateEpochDay = visibleDate.toEpochDay()
                                         },
+                                        onCheckInTimeChange = onCheckInTimeChange,
                                         cardModifier = Modifier.sharedBounds(
                                             sharedContentState = rememberSharedContentState("calendar_day_${selectedDate}"),
                                             animatedVisibilityScope = this@AnimatedContent,

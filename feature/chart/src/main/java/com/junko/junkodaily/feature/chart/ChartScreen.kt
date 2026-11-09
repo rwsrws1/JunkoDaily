@@ -111,6 +111,7 @@ import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
+import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.feature.chart.components.DetailedChartCard
 import com.junko.junkodaily.feature.chart.components.MonthChartCard
 import com.junko.junkodaily.feature.chart.components.rememberMonthCalendarTextCache
@@ -176,7 +177,10 @@ fun ChartViewModelScreen(
         },
         onChartSingleColumnChange = { singleColumn ->
             viewModel.handleIntent(ChartContract.Intent.SetChartSingleColumn(singleColumn))
-        }
+        },
+        onCheckInTimeChange = { log, hour, minute ->
+            viewModel.handleIntent(ChartContract.Intent.UpdateCheckInTime(log, hour, minute))
+        },
     )
 }
 
@@ -191,6 +195,7 @@ fun ChartScreen(
     onDismissReturnFromYearChartHint: () -> Unit = {},
     onDismissReturnFromMonthChartHint: () -> Unit = {},
     onChartSingleColumnChange: (Boolean) -> Unit = {},
+    onCheckInTimeChange: (RoutineDailyLog, Int, Int) -> Unit = { _, _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
     val adaptiveInfo = currentWindowAdaptiveInfo()
@@ -523,6 +528,7 @@ fun ChartScreen(
                                 onDeleteClick = {
                                     isShowDeleteDialog = true
                                 },
+                                onCheckInTimeChange = onCheckInTimeChange,
                                 cardModifier = Modifier.sharedBounds(
                                     sharedContentState = rememberSharedContentState("card_bounds${clickCardId}"),
                                     animatedVisibilityScope = this@AnimatedContent,
@@ -814,6 +820,7 @@ private fun YearChartPage(
     initialMonth: Int = LocalDate.now().monthValue,
     item: RoutineCardsAndLogs,
     onDeleteClick: () -> Unit = {},
+    onCheckInTimeChange: (RoutineDailyLog, Int, Int) -> Unit = { _, _, _ -> },
 ) {
 //    LazyColumn(
 //        modifier = modifier.fillMaxSize(),
@@ -847,6 +854,7 @@ private fun YearChartPage(
         currentYear = currentYear,
         initialMonth = initialMonth,
         onDeleteClick = onDeleteClick,
+        onCheckInTimeChange = onCheckInTimeChange,
     )
 
 //        }

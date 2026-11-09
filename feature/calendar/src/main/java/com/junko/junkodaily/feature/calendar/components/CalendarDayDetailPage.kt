@@ -33,6 +33,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,8 +66,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.junko.junkodaily.core.common.LocalNoteImageDefaultExpanded
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.components.TimeInputDialog
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toComposeColor
@@ -96,6 +99,7 @@ fun CalendarDayDetailPage(
     cardsAndLogs: List<RoutineCardsAndLogs>,
     isLandscape: Boolean,
     onVisibleDateChange: (LocalDate) -> Unit = {},
+    onCheckInTimeChange: (RoutineDailyLog, Int, Int) -> Unit = { _, _, _ -> },
     today: LocalDate = LocalDate.now(),
     cardModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
@@ -113,11 +117,17 @@ fun CalendarDayDetailPage(
         initialPage = initialPage,
         pageCount = { dates.size },
     )
+    var editingLog by remember { mutableStateOf<RoutineDailyLog?>(null) }
+    var editingSession by remember { mutableIntStateOf(0) }
+    val performClickHaptic = rememberClickHaptic()
 
     LaunchedEffect(pagerState, dates) {
         snapshotFlow { pagerState.currentPage }.collect { page ->
             dates.getOrNull(page)?.let(onVisibleDateChange)
         }
+    }
+    LaunchedEffect(pagerState.currentPage) {
+        editingLog = null
     }
 
     HorizontalPager(
@@ -132,8 +142,28 @@ fun CalendarDayDetailPage(
             selectedDate = dates[page],
             cardsAndLogs = cardsAndLogs,
             isLandscape = isLandscape,
+            onTimeClick = { log ->
+                performClickHaptic()
+                editingSession++
+                editingLog = log
+            },
             modifier = Modifier.fillMaxSize(),
         )
+    }
+    editingLog?.let { log ->
+        val zoned = log.completedAt?.atZone(ZoneId.systemDefault())
+        key(log.cardId, log.recordDate, editingSession) {
+            TimeInputDialog(
+                stateKey = editingSession,
+                initialHour = zoned?.hour ?: 0,
+                initialMinute = zoned?.minute ?: 0,
+                onConfirm = { hour, minute ->
+                    onCheckInTimeChange(log, hour, minute)
+                    editingLog = null
+                },
+                onDismiss = { editingLog = null },
+            )
+        }
     }
 }
 
@@ -156,6 +186,7 @@ private fun CalendarDayDetailCard(
     selectedDate: LocalDate,
     cardsAndLogs: List<RoutineCardsAndLogs>,
     isLandscape: Boolean,
+    onTimeClick: (RoutineDailyLog) -> Unit,
     cardModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
@@ -257,7 +288,8 @@ private fun CalendarDayDetailCard(
                         cardColor = cardColor,
                         isLandscape = isLandscape,
                         isFirst = isFirst,
-                        isLast = isLast
+                        isLast = isLast,
+                        onTimeClick = { onTimeClick(log) },
                     )
                 }
             }
@@ -282,6 +314,7 @@ private fun CalendarDayTimelineRow(
     isLandscape: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
+    onTimeClick: () -> Unit,
 ) {
     val density = LocalDensity.current
     val lineColor = cardColor.copy(alpha = 0.6f)
@@ -353,7 +386,13 @@ private fun CalendarDayTimelineRow(
                         .background(cardColor)
                 )
                 Spacer(Modifier.width(16.dp))
-                Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .clickable(onClick = onTimeClick)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         text = "00:00",
                         modifier = Modifier.alpha(0f),
