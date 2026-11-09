@@ -1152,15 +1152,11 @@ internal fun CardGrid(
             Box(
                 modifier = Modifier
                     .then(
-                        if (reordering) {
+                        if (reordering && !isDraggingCard) {
                             Modifier.animateItem(
                                 fadeInSpec = null,
                                 fadeOutSpec = null,
-                                placementSpec = if (isDraggingCard) {
-                                    snap()
-                                } else {
-                                    spring(stiffness = Spring.StiffnessMedium)
-                                },
+                                placementSpec = spring(stiffness = Spring.StiffnessMedium),
                             )
                         } else {
                             Modifier

@@ -17,6 +17,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -150,7 +151,7 @@ internal suspend fun PointerInputScope.detectCardDrag(
                         ((frame - lastFrame) / 1_000_000_000f).coerceIn(0f, 0.034f)
                     }
                     lastFrame = frame
-                    if (dt == 0f) continue
+                    if (dt == 0f || !tracking.layoutReady(gridState)) continue
                     val delta = gridState.autoScrollDelta(
                         cardId = cardId,
                         offset = tracking.offset,
@@ -159,7 +160,13 @@ internal suspend fun PointerInputScope.detectCardDrag(
                         maxDelta = speedPerSecond * dt,
                     )
                     if (delta == 0f) continue
-                    val consumed = gridState.scrollBy(delta)
+                    val consumed = try {
+                        gridState.scrollBy(delta)
+                    } catch (cancelled: CancellationException) {
+                        // 换位时钉住滚动会打断这一次 scrollBy，自动滚动要继续跟着手指。
+                        if (!isActive) throw cancelled
+                        continue
+                    }
                     if (consumed == 0f) continue
                     tracking.offset = tracking.offset.copy(y = tracking.offset.y + consumed)
                     tracking.swapIfEntered(gridState, order, onSwap)
@@ -198,6 +205,16 @@ private class DragTracking(
     var offset: Offset = Offset.Zero
     private var armed: Boolean = true
     private var lockedTarget: Long? = null
+    private var pendingIndex: Int? = null
+
+    /**
+     * 换位后的下一帧布局才会改下标。这之前用旧格子算中心，会误判成滑出屏幕。
+     */
+    fun layoutReady(gridState: LazyGridState): Boolean {
+        val pending = pendingIndex ?: return true
+        val item = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == cardId } ?: return true
+        return item.index == pending
+    }
 
     fun swapIfEntered(
         gridState: LazyGridState,
@@ -211,10 +228,12 @@ private class DragTracking(
         }
         if (!armed || targetId == null) return
         val swap = gridState.swapWithHover(cardId, offset, order()) ?: return
+        gridState.keepAnchorIndex(swap.order)
         onSwap(swap.order)
         offset = swap.offset
         armed = false
         lockedTarget = targetId
+        pendingIndex = swap.order.indexOf(cardId)
     }
 }
 
@@ -240,6 +259,21 @@ private suspend fun AwaitPointerEventScope.dragUntilRelease(
         tracking.swapIfEntered(gridState, order, onSwap)
         onDrag(tracking.cardId, tracking.offset, null)
     }
+}
+
+/**
+ * 网格用左上角第一张可见卡的 key 记住滚动位置。这张卡被换走时，视口会先跟着它滑走再弹回来，
+ * 拖动位移还停在跳之前，卡片就离开手指。换位前按当前下标钉住，视口不再跟着那张卡走。
+ */
+private fun LazyGridState.keepAnchorIndex(newOrder: List<Long>) {
+    val anchor = layoutInfo.visibleItemsInfo.firstOrNull { it.index == firstVisibleItemIndex } ?: return
+    val key = anchor.key as? Long ?: return
+    val newIndex = newOrder.indexOf(key)
+    if (newIndex < 0 || newIndex == anchor.index) return
+    requestScrollToItem(
+        index = firstVisibleItemIndex,
+        scrollOffset = firstVisibleItemScrollOffset,
+    )
 }
 
 private fun LazyGridState.autoScrollDelta(
