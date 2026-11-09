@@ -1,5 +1,7 @@
 package com.junko.junkodaily.core.model
 
+import java.time.LocalDate
+
 enum class SingleEventKind(val storageValue: String) {
     Event("event"),
     Todo("todo");
@@ -8,7 +10,7 @@ enum class SingleEventKind(val storageValue: String) {
         fun fromStorage(value: String?): SingleEventKind =
             entries.firstOrNull { it.storageValue == value } ?: Event
 
-        /** 创建时写入卡片标题的选项名，用来还原当时选的是事件还是代办。 */
+        /** 旧数据只在标题里写过选项名。新代办用 [RoutineCard.todoDate] 标记。 */
         fun fromCardText(cardText: String): SingleEventKind =
             if (
                 cardText == Todo.storageValue ||
@@ -23,3 +25,12 @@ enum class SingleEventKind(val storageValue: String) {
             }
     }
 }
+
+fun RoutineCard.isTodo(): Boolean = todoDate != null
+
+fun RoutineCardWithLog.isTodo(): Boolean = todoDate != null
+
+/** 事件看 [RoutineCard.singleEventDate]，代办看 [RoutineCard.todoDate]。 */
+fun RoutineCard.recordAnchor(): LocalDate? = todoDate ?: singleEventDate
+
+fun RoutineCardWithLog.recordAnchor(): LocalDate? = todoDate ?: singleEventDate

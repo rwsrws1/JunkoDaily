@@ -18,6 +18,8 @@ data class RoutineCardEntity(
     val singleEventDate: LocalDate? = null,
     @ColumnInfo(defaultValue = "0")
     val hidden: Boolean = false,
+    val todoSettledDate: LocalDate? = null,
+    val todoDate: LocalDate? = null,
 )
 
 fun RoutineCardEntity.asRoutineCard() = RoutineCard(
@@ -28,6 +30,8 @@ fun RoutineCardEntity.asRoutineCard() = RoutineCard(
     cardShape = cardShape,
     singleEventDate = singleEventDate,
     hidden = hidden,
+    todoSettledDate = todoSettledDate,
+    todoDate = todoDate,
 )
 
 fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
@@ -38,4 +42,6 @@ fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
     cardShape = cardShape,
     singleEventDate = singleEventDate,
     hidden = hidden,
+    todoSettledDate = todoSettledDate,
+    todoDate = todoDate,
 )

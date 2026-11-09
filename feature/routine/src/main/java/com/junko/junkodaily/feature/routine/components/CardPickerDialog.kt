@@ -139,6 +139,7 @@ import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.SingleEventKind
+import com.junko.junkodaily.core.model.recordAnchor
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
@@ -184,7 +185,7 @@ fun FullscreenCustomOverlay(
 
     val view = LocalView.current
     val pinIme = isShowCardPicker && !showGuide && (
-        (singleEventMode && editingCard == null) || editingCard?.singleEventDate != null
+        (singleEventMode && editingCard == null) || editingCard?.recordAnchor() != null
         )
     DisposableEffect(pinIme) {
         if (!pinIme) return@DisposableEffect onDispose {}
@@ -313,7 +314,7 @@ fun CardPickerDialog(
     }
     var isSubmitting by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val editingSingleEvent = editingCard?.singleEventDate != null
+    val editingSingleEvent = editingCard?.recordAnchor() != null
     val creatingSingleEvent = singleEventMode && editingCard == null && !showGuide
     val singleEventEditorActive = creatingSingleEvent || editingSingleEvent
     var isNoteMode by rememberSaveable { mutableStateOf(singleEventEditorActive) }
@@ -325,8 +326,10 @@ fun CardPickerDialog(
         )
     ) {
         mutableStateOf(
-            if (editingSingleEvent) {
-                SingleEventKind.fromCardText(editingCard?.cardText.orEmpty())
+            if (editingSingleEvent && editingCard?.todoDate != null) {
+                SingleEventKind.Todo
+            } else if (editingSingleEvent) {
+                SingleEventKind.Event
             } else {
                 singleEventKind
             }
@@ -400,7 +403,7 @@ fun CardPickerDialog(
                     context = context,
                     sourceUri = uri,
                     cardId = editingCard?.cardId ?: 0L,
-                    recordDate = editingCard?.singleEventDate ?: eventDate
+                    recordDate = editingCard?.recordAnchor() ?: eventDate
                 )
                 if (savedPath != null) {
                     noteImage = savedPath
@@ -780,6 +783,8 @@ fun CardPickerDialog(
                                             cardShape = shapeList[selectedShapeIndex].shapeName,
                                             singleEventDate = editingCard.singleEventDate,
                                             hidden = editingCard.hidden,
+                                            todoSettledDate = editingCard.todoSettledDate,
+                                            todoDate = editingCard.todoDate,
                                         )
                                     )
                                 } else {
@@ -1177,6 +1182,8 @@ fun CardPickerDialog(
                                 }
                                 val existing = editing?.takeIf { editingSingleEvent }
                                 if (existing != null) {
+                                    val anchor = existing.recordAnchor() ?: eventDate
+                                    val asTodo = selectedKind == SingleEventKind.Todo
                                     handler(
                                         RoutineContract.Intent.UpdateCard(
                                             cardId = existing.cardId,
@@ -1184,17 +1191,23 @@ fun CardPickerDialog(
                                             cardColor = color,
                                             cardImage = imageKey,
                                             cardShape = shapeName,
-                                            singleEventDate = existing.singleEventDate,
+                                            singleEventDate = if (asTodo) null else anchor,
                                             hidden = existing.hidden,
+                                            todoSettledDate = if (asTodo) existing.todoSettledDate else null,
+                                            todoDate = if (asTodo) anchor else null,
                                         )
                                     )
+                                    val noteRecordDate = anchor
+                                    val noteCompleted = if (asTodo) {
+                                        existing.todoSettledDate == anchor
+                                    } else {
+                                        true
+                                    }
                                     handler(
                                         RoutineContract.Intent.UpsertDailyLog(
                                             cardId = existing.cardId,
-                                            recordDate = existing.singleEventDate
-                                                ?: existing.recordDate
-                                                ?: eventDate,
-                                            isCompleted = existing.isCompleted,
+                                            recordDate = noteRecordDate,
+                                            isCompleted = noteCompleted,
                                             completedAt = existing.completedAt ?: Instant.now(),
                                             noteText = noteTextFieldValue.text.trim(),
                                             noteImage = noteImage,
@@ -1210,6 +1223,11 @@ fun CardPickerDialog(
                                             recordDate = eventDate,
                                             noteText = noteTextFieldValue.text.trim(),
                                             noteImage = noteImage,
+                                            todoDate = if (selectedKind == SingleEventKind.Todo) {
+                                                eventDate
+                                            } else {
+                                                null
+                                            },
                                         )
                                     )
                                 }

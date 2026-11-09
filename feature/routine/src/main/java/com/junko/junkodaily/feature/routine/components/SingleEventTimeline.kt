@@ -61,14 +61,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.junko.junkodaily.core.common.LocalNoteImageDefaultExpanded
 import com.junko.junkodaily.core.common.SoundManager
+import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.components.SweepStrikeText
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCardWithLog
-import com.junko.junkodaily.core.model.SingleEventKind
+import com.junko.junkodaily.core.model.isTodo
+import com.junko.junkodaily.core.model.recordAnchor
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
@@ -95,8 +98,8 @@ internal fun RoutineCardActionMenu(
     onDelete: () -> Unit,
 ) {
     val handler = LocalHandler.current
-    val isSingleEvent = item.singleEventDate != null
-    val kindLabel = singleEventKindLabel(item.cardText)
+    val isSingleEvent = item.recordAnchor() != null
+    val kindLabel = singleEventKindLabel(item.isTodo())
     val namedEditLabel = stringResource(R.string.edit_named_item, kindLabel)
     val namedDeleteLabel = stringResource(R.string.delete_named_item, kindLabel)
     val editCardLabel = stringResource(R.string.edit_card)
@@ -256,6 +259,7 @@ private fun SingleEventTimelineRow(
     onMenuExpandedChange: (Boolean) -> Unit,
 ) {
     val handler = LocalHandler.current
+    val performClickHaptic = rememberClickHaptic()
     val latestItem by rememberUpdatedState(item)
     val latestDate by rememberUpdatedState(currentDate)
     val latestOnMenuExpanded by rememberUpdatedState(onMenuExpandedChange)
@@ -410,12 +414,41 @@ private fun SingleEventTimelineRow(
                         .onSizeChanged { remainingWidthPx = it.width },
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Text(
-                        text = item.noteText.ifBlank { item.cardText },
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            color = OnSurface,
+                    val bodyText = item.noteText.ifBlank { item.cardText }
+                    val titleStyle = MaterialTheme.typography.bodyLarge.copy(color = OnSurface)
+                    if (item.isTodo()) {
+                        SweepStrikeText(
+                            text = bodyText,
+                            suffix = stringResource(
+                                if (item.isCompleted) {
+                                    R.string.todo_status_done
+                                } else {
+                                    R.string.todo_status_open
+                                }
+                            ),
+                            struck = item.isCompleted,
+                            style = titleStyle,
+                            onClick = {
+                                performClickHaptic()
+                                val current = latestItem
+                                handler(
+                                    RoutineContract.Intent.SetTodoSettled(
+                                        cardId = current.cardId,
+                                        recordDate = latestDate,
+                                        settled = !current.isCompleted,
+                                        noteText = current.noteText,
+                                        noteImage = current.noteImage,
+                                    )
+                                )
+                            },
+                            onLongClick = { openMenu() },
                         )
-                    )
+                    } else {
+                        Text(
+                            text = bodyText,
+                            style = titleStyle,
+                        )
+                    }
                     noteImageBitmap?.let { bitmap ->
                         Spacer(Modifier.height(6.dp))
                         ExpandableNoteImage(
@@ -521,12 +554,8 @@ private fun ExpandableNoteImage(
 }
 
 @Composable
-private fun singleEventKindLabel(cardText: String): String {
+private fun singleEventKindLabel(isTodo: Boolean): String {
     val eventLabel = stringResource(R.string.single_event_kind_event)
     val todoLabel = stringResource(R.string.single_event_kind_todo)
-    return if (SingleEventKind.fromCardText(cardText) == SingleEventKind.Todo) {
-        todoLabel
-    } else {
-        eventLabel
-    }
+    return if (isTodo) todoLabel else eventLabel
 }

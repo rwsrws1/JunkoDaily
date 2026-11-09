@@ -31,6 +31,7 @@ class RoutineContract {
             val recordDate: LocalDate,
             val noteText: String,
             val noteImage: String,
+            val todoDate: LocalDate? = null,
         ) : Intent
         data class UpdateCard(
             val cardId: Long,
@@ -40,6 +41,15 @@ class RoutineContract {
             val cardShape: String = "",
             val singleEventDate: LocalDate? = null,
             val hidden: Boolean = false,
+            val todoSettledDate: LocalDate? = null,
+            val todoDate: LocalDate? = null,
+        ) : Intent
+        data class SetTodoSettled(
+            val cardId: Long,
+            val recordDate: LocalDate,
+            val settled: Boolean,
+            val noteText: String,
+            val noteImage: String,
         ) : Intent
         data class DeleteCardById(val cardId: Long) : Intent
         data class SetCardHidden(val cardId: Long, val hidden: Boolean) : Intent

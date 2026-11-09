@@ -69,6 +69,7 @@ import com.junko.junkodaily.core.common.LocalNoteImageDefaultExpanded
 import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
+import com.junko.junkodaily.core.designsystem.components.SweepStrikeText
 import com.junko.junkodaily.core.designsystem.components.TimeInputDialog
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
@@ -76,6 +77,8 @@ import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
+import com.junko.junkodaily.core.model.isTodo
+import com.junko.junkodaily.core.model.todoOnDate
 import com.junko.junkodaily.feature.calendar.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -196,6 +199,11 @@ private fun CalendarDayDetailCard(
         buildList {
             for (i in cardsAndLogs.indices) {
                 val item = cardsAndLogs[i]
+                if (item.card.isTodo()) {
+                    val log = item.todoOnDate(selectedDate) ?: continue
+                    add(CalendarDayLogItem(card = item.card, log = log))
+                    continue
+                }
                 val logs = item.logs
                 for (j in logs.indices) {
                     val log = logs[j]
@@ -205,7 +213,8 @@ private fun CalendarDayDetailCard(
                 }
             }
         }.sortedWith(
-            compareBy<CalendarDayLogItem> { it.log.completedAt }
+            compareBy<CalendarDayLogItem> { it.log.completedAt == null }
+                .thenBy { it.log.completedAt }
                 .thenBy { it.card.id }
         )
     }
@@ -240,7 +249,10 @@ private fun CalendarDayDetailCard(
                     .padding(vertical = 12.dp, horizontal = 16.dp),
                 horizontalAlignment = Alignment.Start
             ) {
+                val openSuffix = stringResource(R.string.todo_status_open)
+                val doneSuffix = stringResource(R.string.todo_status_done)
                 dayLogItems.forEachIndexed { index, item ->
+                    key(item.card.id) {
                     val log = item.log
                     val card = item.card
                     val cardColor = card.cardColor.toComposeColor()
@@ -275,23 +287,36 @@ private fun CalendarDayDetailCard(
 
                     val isFirst = index == 0
                     val isLast = index == dayLogItems.lastIndex
-                    val useNoteAsTitle = card.singleEventDate != null && log.noteText.isNotBlank()
+                    val isTodo = card.isTodo()
+                    val useNoteAsTitle = !isTodo && card.singleEventDate != null && log.noteText.isNotBlank()
+                    val statusSuffix = when {
+                        !isTodo -> null
+                        log.isCompleted -> doneSuffix
+                        else -> openSuffix
+                    }
 
                     CalendarDayTimelineRow(
                         index = index,
                         cardId = card.id,
                         recordDate = selectedDate,
                         timeText = timeText,
-                        cardName = if (useNoteAsTitle) log.noteText else card.cardText,
-                        noteText = if (useNoteAsTitle) "" else log.noteText,
+                        cardName = when {
+                            isTodo -> log.noteText.ifBlank { card.cardText }
+                            useNoteAsTitle -> log.noteText
+                            else -> card.cardText
+                        },
+                        statusSuffix = statusSuffix,
+                        struck = isTodo && log.isCompleted,
+                        noteText = if (isTodo || useNoteAsTitle) "" else log.noteText,
                         noteImageBitmap = noteImageBitmap,
                         iconShape = iconShape,
                         cardColor = cardColor,
                         isLandscape = isLandscape,
                         isFirst = isFirst,
                         isLast = isLast,
-                        onTimeClick = { onTimeClick(log) },
+                        onTimeClick = if (isTodo && !log.isCompleted) null else ({ onTimeClick(log) }),
                     )
+                    }
                 }
             }
         }
@@ -309,6 +334,8 @@ private fun CalendarDayTimelineRow(
     recordDate: LocalDate,
     timeText: String,
     cardName: String,
+    statusSuffix: String?,
+    struck: Boolean,
     noteText: String,
     noteImageBitmap: ImageBitmap?,
     iconShape: Shape,
@@ -316,7 +343,7 @@ private fun CalendarDayTimelineRow(
     isLandscape: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
-    onTimeClick: () -> Unit,
+    onTimeClick: (() -> Unit)?,
 ) {
     val density = LocalDensity.current
     val lineColor = cardColor.copy(alpha = 0.6f)
@@ -392,7 +419,13 @@ private fun CalendarDayTimelineRow(
                 Box(
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.extraSmall)
-                        .clickable(onClick = onTimeClick)
+                        .then(
+                            if (onTimeClick != null) {
+                                Modifier.clickable(onClick = onTimeClick)
+                            } else {
+                                Modifier
+                            }
+                        )
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -420,12 +453,20 @@ private fun CalendarDayTimelineRow(
                     .onSizeChanged { remainingWidthPx = it.width },
                 horizontalAlignment = Alignment.Start
             ) {
-                Text(
-                    text = cardName,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = OnSurface,
+                val titleStyle = MaterialTheme.typography.bodyLarge.copy(color = OnSurface)
+                if (statusSuffix != null) {
+                    SweepStrikeText(
+                        text = cardName,
+                        suffix = statusSuffix,
+                        struck = struck,
+                        style = titleStyle,
                     )
-                )
+                } else {
+                    Text(
+                        text = cardName,
+                        style = titleStyle,
+                    )
+                }
                 if (noteText.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
                     Text(

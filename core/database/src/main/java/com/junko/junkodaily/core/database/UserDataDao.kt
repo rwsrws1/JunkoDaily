@@ -15,6 +15,55 @@ import com.junko.junkodaily.core.model.RoutineDailyLog
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
+private const val IS_TODO_CARD = "(c.todoDate IS NOT NULL)"
+
+private const val CARDS_WITH_LOGS_BY_DATE = """
+    SELECT
+        c.id AS cardId,
+        c.cardText AS cardText,
+        c.cardColor AS cardColor,
+        c.cardImage AS cardImage,
+        c.cardShape AS cardShape,
+        CASE
+            WHEN $IS_TODO_CARD THEN COALESCE(l.recordDate, :date)
+            ELSE l.recordDate
+        END AS recordDate,
+        CASE
+            WHEN $IS_TODO_CARD THEN CASE WHEN c.todoSettledDate = :date THEN 1 ELSE 0 END
+            ELSE COALESCE(l.isCompleted, 0)
+        END AS isCompleted,
+        CASE
+            WHEN $IS_TODO_CARD AND c.todoSettledDate = :date THEN l.completedAt
+            WHEN $IS_TODO_CARD THEN NULL
+            ELSE l.completedAt
+        END AS completedAt,
+        CASE
+            WHEN $IS_TODO_CARD THEN COALESCE(NULLIF(origin.noteText, ''), NULLIF(l.noteText, ''), '')
+            ELSE COALESCE(l.noteText, '')
+        END AS noteText,
+        CASE
+            WHEN $IS_TODO_CARD THEN COALESCE(NULLIF(origin.noteImage, ''), NULLIF(l.noteImage, ''), '')
+            ELSE COALESCE(l.noteImage, '')
+        END AS noteImage,
+        c.singleEventDate AS singleEventDate,
+        c.hidden AS hidden,
+        c.todoSettledDate AS todoSettledDate,
+        c.todoDate AS todoDate
+    FROM routine_card c
+    LEFT JOIN routine_daily_log l
+        ON c.id = l.cardId AND l.recordDate = :date
+    LEFT JOIN routine_daily_log origin
+        ON c.id = origin.cardId
+        AND origin.recordDate = COALESCE(c.todoDate, c.singleEventDate)
+    WHERE (c.singleEventDate IS NULL AND c.todoDate IS NULL)
+        OR c.singleEventDate = :date
+        OR (
+            $IS_TODO_CARD
+            AND c.todoDate <= :date
+            AND (c.todoSettledDate IS NULL OR c.todoSettledDate >= :date)
+        )
+"""
+
 @Dao
 interface UserDataDao {
     // ================= 1. 静态卡牌增删改查 =================
@@ -55,26 +104,27 @@ interface UserDataDao {
      * 【查】获取指定日期（如 "2026-03-30"）的所有卡牌及其打卡状态
      * 使用 LEFT JOIN：即使当天还没有插入 log 记录，卡牌也会被查出来（其 log 状态字段置为默认值）
      */
-    @Query("""
-        SELECT 
-            c.id AS cardId,
-            c.cardText AS cardText,
-            c.cardColor AS cardColor,
-            c.cardImage As cardImage,
-            c.cardShape As cardShape,
-            l.recordDate AS recordDate,
-            COALESCE(l.isCompleted, 0) AS isCompleted,
-            l.completedAt AS completedAt,
-            COALESCE(l.noteText, '') AS noteText,
-            COALESCE(l.noteImage, '') AS noteImage,
-            c.singleEventDate AS singleEventDate,
-            c.hidden AS hidden
-        FROM routine_card c
-        LEFT JOIN routine_daily_log l 
-            ON c.id = l.cardId AND l.recordDate = :date
-        WHERE c.singleEventDate IS NULL OR c.singleEventDate = :date
-    """)
+    @Query(CARDS_WITH_LOGS_BY_DATE)
     fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>>
+
+    @Query("UPDATE routine_card SET todoSettledDate = :settledDate WHERE id = :cardId")
+    suspend fun setTodoSettledDate(cardId: Long, settledDate: LocalDate?)
+
+    @Query("UPDATE routine_daily_log SET isCompleted = 0 WHERE cardId = :cardId AND isCompleted = 1")
+    suspend fun clearTodoCompletions(cardId: Long)
+
+    @Transaction
+    suspend fun applyTodoSettled(
+        cardId: Long,
+        settledDate: LocalDate?,
+        log: RoutineDailyLogEntity?,
+    ) {
+        setTodoSettledDate(cardId, settledDate)
+        clearTodoCompletions(cardId)
+        if (log != null) {
+            upsertDailyLog(log)
+        }
+    }
 
     @Query("SELECT * FROM routine_daily_log WHERE cardId = :cardId")
     fun getCardsAllDailyLog(cardId: Long): Flow<List<RoutineDailyLogEntity>>

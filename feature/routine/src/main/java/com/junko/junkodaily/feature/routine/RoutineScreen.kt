@@ -122,7 +122,8 @@ import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.CardVisibilityFilter
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCardWithLog
-import com.junko.junkodaily.core.model.SingleEventKind
+import com.junko.junkodaily.core.model.isTodo
+import com.junko.junkodaily.core.model.recordAnchor
 import com.junko.junkodaily.feature.routine.components.BirthdayBanner
 import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
@@ -662,12 +663,8 @@ fun RoutineScreen(
                                         onDeleteClick = { cardId ->
                                             deleteCardId = cardId
                                             val card = visibleCardsForThisPage.find { it.cardId == cardId }
-                                            deleteSingleEventLabel = if (card?.singleEventDate != null) {
-                                                if (SingleEventKind.fromCardText(card.cardText) == SingleEventKind.Todo) {
-                                                    todoKindLabel
-                                                } else {
-                                                    eventKindLabel
-                                                }
+                                            deleteSingleEventLabel = if (card?.recordAnchor() != null) {
+                                                if (card.isTodo()) todoKindLabel else eventKindLabel
                                             } else {
                                                 ""
                                             }
@@ -883,11 +880,11 @@ fun CardGrid(
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isLandscape = adaptiveInfo.isPhoneLandscape()
     val regularCards = remember(cardWithLogs) {
-        cardWithLogs.filter { it.singleEventDate == null }
+        cardWithLogs.filter { it.recordAnchor() == null }
     }
     val singleEvents = remember(cardWithLogs) {
         cardWithLogs
-            .filter { it.singleEventDate != null }
+            .filter { it.recordAnchor() != null }
             .sortedWith(
                 compareBy<RoutineCardWithLog> { !it.isCompleted }
                     .thenBy { it.completedAt }

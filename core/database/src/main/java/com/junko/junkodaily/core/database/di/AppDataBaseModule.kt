@@ -36,6 +36,47 @@ object AppDataBaseModule {
         }
     }
 
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `routine_card` ADD COLUMN `todoSettledDate` TEXT")
+            // 以前代办写下来就带完成时间。迁到办结日上，避免被当成未办结而出现在之后每一天。
+            db.execSQL(
+                """
+                UPDATE routine_card
+                SET todoSettledDate = singleEventDate
+                WHERE singleEventDate IS NOT NULL
+                  AND (
+                    LOWER(cardText) = 'todo'
+                    OR cardText = '代办'
+                    OR cardText = '待办'
+                    OR cardText = 'To-do'
+                  )
+                """.trimIndent()
+            )
+        }
+    }
+
+    private val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `routine_card` ADD COLUMN `todoDate` TEXT")
+            // 旧代办只在标题里写过“代办”。迁完以后用 todoDate 区分，不再看标题。
+            db.execSQL(
+                """
+                UPDATE routine_card
+                SET todoDate = singleEventDate,
+                    singleEventDate = NULL
+                WHERE singleEventDate IS NOT NULL
+                  AND (
+                    LOWER(cardText) = 'todo'
+                    OR cardText = '代办'
+                    OR cardText = '待办'
+                    OR cardText = 'To-do'
+                  )
+                """.trimIndent()
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAppDatabase(
@@ -46,7 +87,7 @@ object AppDataBaseModule {
             AppDatabase::class.java,
             "mydaily_database"
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .fallbackToDestructiveMigration(true)
             .build()
     }

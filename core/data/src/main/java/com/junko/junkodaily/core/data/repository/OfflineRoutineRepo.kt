@@ -88,6 +88,40 @@ class OfflineRoutineRepo @Inject constructor(
         userDataDao.updateDailyLog(log.asRoutineDailyLogEntity())
     }
 
+    override suspend fun setTodoSettled(
+        cardId: Long,
+        date: LocalDate,
+        settled: Boolean,
+        noteText: String,
+        noteImage: String,
+    ) {
+        val previousImage = if (settled) {
+            userDataDao.getDailyLog(cardId, date)?.noteImage.orEmpty()
+        } else {
+            ""
+        }
+        val log = if (settled) {
+            RoutineDailyLog(
+                cardId = cardId,
+                recordDate = date,
+                isCompleted = true,
+                completedAt = Instant.now(),
+                noteText = noteText,
+                noteImage = noteImage,
+            ).asRoutineDailyLogEntity()
+        } else {
+            null
+        }
+        userDataDao.applyTodoSettled(
+            cardId = cardId,
+            settledDate = if (settled) date else null,
+            log = log,
+        )
+        if (settled && previousImage.isNotBlank() && previousImage != noteImage) {
+            deleteNoteImageFile(previousImage)
+        }
+    }
+
     override fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>> {
         return userDataDao.getCardsWithLogsByDate(date)
             .distinctUntilChanged()
@@ -136,6 +170,8 @@ class OfflineRoutineRepo @Inject constructor(
                 put("cardShape", item.card.cardShape)
                 item.card.singleEventDate?.let { put("singleEventDate", it.toString()) }
                 put("hidden", item.card.hidden)
+                item.card.todoSettledDate?.let { put("todoSettledDate", it.toString()) }
+                item.card.todoDate?.let { put("todoDate", it.toString()) }
             }
             val logsArray = JSONArray()
             for (log in item.logs) {
@@ -178,6 +214,12 @@ class OfflineRoutineRepo @Inject constructor(
             val singleEventDate = cardObj.optString("singleEventDate", "")
                 .takeIf { it.isNotBlank() }
                 ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val todoSettledDate = cardObj.optString("todoSettledDate", "")
+                .takeIf { it.isNotBlank() }
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val todoDate = cardObj.optString("todoDate", "")
+                .takeIf { it.isNotBlank() }
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             val cardEntity = RoutineCardEntity(
                 id = cardId,
                 cardText = cardObj.optString("cardText", ""),
@@ -186,6 +228,8 @@ class OfflineRoutineRepo @Inject constructor(
                 cardShape = cardObj.optString("cardShape", ""),
                 singleEventDate = singleEventDate,
                 hidden = cardObj.optBoolean("hidden", false),
+                todoSettledDate = todoSettledDate,
+                todoDate = todoDate,
             )
             cardsToInsert.add(cardEntity)
 

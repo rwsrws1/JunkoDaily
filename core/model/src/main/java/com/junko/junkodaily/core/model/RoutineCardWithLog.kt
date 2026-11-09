@@ -16,4 +16,6 @@ data class RoutineCardWithLog(
     val noteImage: String = "",
     val singleEventDate: LocalDate? = null,
     val hidden: Boolean = false,
+    val todoSettledDate: LocalDate? = null,
+    val todoDate: LocalDate? = null,
 )

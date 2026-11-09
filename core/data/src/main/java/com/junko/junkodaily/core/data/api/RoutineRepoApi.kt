@@ -17,6 +17,13 @@ interface RoutineRepoApi {
     suspend fun deleteCardById(cardId: Long)
     suspend fun setCardHidden(cardId: Long, hidden: Boolean)
     suspend fun upsertDailyLog(log: RoutineDailyLog)
+    suspend fun setTodoSettled(
+        cardId: Long,
+        date: LocalDate,
+        settled: Boolean,
+        noteText: String,
+        noteImage: String,
+    )
     suspend fun updateDailyLog(log: RoutineDailyLog)
     fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>>
     fun getCardsAllDailyLog(cardId: Long): Flow<List<RoutineDailyLog>>

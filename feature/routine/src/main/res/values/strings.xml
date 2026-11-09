@@ -21,6 +21,8 @@
     <string name="picker_go_to_note">Add note</string>
     <string name="single_event_kind_event">Event</string>
     <string name="single_event_kind_todo">To-do</string>
+    <string name="todo_status_open"> (To-do)</string>
+    <string name="todo_status_done"> (Done)</string>
     <string name="hint_swipe_previous_date">Swipe left to view earlier dates</string>
     <string name="hint_click_card_to_check_in">Tap to check in</string>
     <string name="hint_click_again_to_add_note">Tap again to add a note</string>

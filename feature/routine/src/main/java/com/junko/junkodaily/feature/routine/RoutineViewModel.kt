@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.junko.junkodaily.core.data.api.RoutineRepoApi
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineDailyLog
+import com.junko.junkodaily.core.model.SingleEventKind
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
@@ -24,6 +27,7 @@ class RoutineViewModel @Inject constructor(
     private val repo: RoutineRepoApi
 ) : ViewModel() {
     private val _selectedDate = MutableStateFlow(LocalDate.now())
+    private val todoSettleMutex = Mutex()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<RoutineContract.UiState> = _selectedDate
@@ -88,14 +92,15 @@ class RoutineViewModel @Inject constructor(
                             cardColor = intent.cardColor,
                             cardImage = intent.cardImage,
                             cardShape = intent.cardShape,
-                            singleEventDate = intent.recordDate,
+                            singleEventDate = if (intent.todoDate == null) intent.recordDate else null,
+                            todoDate = intent.todoDate,
                         )
                     )
                     repo.upsertDailyLog(
                         RoutineDailyLog(
                             cardId = cardId,
                             recordDate = intent.recordDate,
-                            isCompleted = true,
+                            isCompleted = intent.todoDate == null,
                             completedAt = Instant.now(),
                             noteText = intent.noteText,
                             noteImage = intent.noteImage,
@@ -117,6 +122,8 @@ class RoutineViewModel @Inject constructor(
                             cardShape = intent.cardShape,
                             singleEventDate = intent.singleEventDate,
                             hidden = intent.hidden,
+                            todoSettledDate = intent.todoSettledDate,
+                            todoDate = intent.todoDate,
                         )
                     )
                 }
@@ -132,6 +139,20 @@ class RoutineViewModel @Inject constructor(
 
             is RoutineContract.Intent.SetCardVisibilityFilter -> {
                 viewModelScope.launch { repo.setCardVisibilityFilter(intent.filter) }
+            }
+
+            is RoutineContract.Intent.SetTodoSettled -> {
+                viewModelScope.launch {
+                    todoSettleMutex.withLock {
+                        repo.setTodoSettled(
+                            cardId = intent.cardId,
+                            date = intent.recordDate,
+                            settled = intent.settled,
+                            noteText = intent.noteText,
+                            noteImage = intent.noteImage,
+                        )
+                    }
+                }
             }
 
             is RoutineContract.Intent.UpsertDailyLog -> {

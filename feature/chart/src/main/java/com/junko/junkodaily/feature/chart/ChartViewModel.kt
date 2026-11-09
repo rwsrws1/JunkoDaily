@@ -24,6 +24,7 @@ class ChartViewModel @Inject constructor(
             isLoading = false,
             cardsAndLogs = cardsAndLogs.filter {
                 it.card.singleEventDate == null &&
+                    it.card.todoDate == null &&
                     usageData.cardVisibilityFilter.matches(it.card.hidden)
             },
             usageData = usageData
