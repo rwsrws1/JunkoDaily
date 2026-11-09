@@ -27,6 +27,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -219,6 +220,7 @@ internal fun SingleEventTimeline(
     onDeleteClick: (Long) -> Unit,
     onFirstRowPositioned: (Rect) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit,
+    onInteractionBounds: (Any, Rect?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val handler = LocalHandler.current
@@ -250,6 +252,7 @@ internal fun SingleEventTimeline(
                     },
                     onFirstRowPositioned = onFirstRowPositioned,
                     onMenuExpandedChange = onMenuExpandedChange,
+                    onInteractionBounds = onInteractionBounds,
                 )
             }
         }
@@ -301,6 +304,7 @@ private fun SingleEventTimelineRow(
     onTimeClick: (RoutineCardWithLog) -> Unit,
     onFirstRowPositioned: (Rect) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit,
+    onInteractionBounds: (Any, Rect?) -> Unit,
 ) {
     val handler = LocalHandler.current
     val performClickHaptic = rememberClickHaptic()
@@ -360,6 +364,9 @@ private fun SingleEventTimelineRow(
         )
     }
 
+    DisposableEffect(item.cardId) {
+        onDispose { onInteractionBounds(item.cardId, null) }
+    }
     val dismissMenu = {
         isMenuExpanded = false
         latestOnMenuExpanded(false)
@@ -375,6 +382,7 @@ private fun SingleEventTimelineRow(
                 .fillMaxWidth()
                 .onGloballyPositioned {
                     if (reportBounds) onFirstRowPositioned(it.boundsInRoot())
+                    onInteractionBounds(item.cardId, it.boundsInRoot())
                 }
                 .graphicsLayer { alpha = if (concealed) 0f else 1f }
                 .drawBehind {

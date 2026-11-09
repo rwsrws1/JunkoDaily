@@ -41,13 +41,19 @@ class OfflineRoutineRepo @Inject constructor(
     private val userUsageDataSource: UserUsageDataSource
 ) : RoutineRepoApi {
     override suspend fun insertCard(card: RoutineCard): Long {
-        val id = userDataDao.insertCard(card.asRoutineCardEntity())
+        val sortOrder = userDataDao.maxSortOrder() + 1
+        val id = userDataDao.insertCard(card.copy(sortOrder = sortOrder).asRoutineCardEntity())
         userUsageDataSource.setHasAddedFirstCard(true)
         return id
     }
 
     override suspend fun updateCard(card: RoutineCard) {
-        userDataDao.updateCard(card.asRoutineCardEntity())
+        val sortOrder = userDataDao.getCardSortOrder(card.id) ?: card.sortOrder
+        userDataDao.updateCard(card.copy(sortOrder = sortOrder).asRoutineCardEntity())
+    }
+
+    override suspend fun reorderCards(orderedCardIds: List<Long>) {
+        userDataDao.reorderCards(orderedCardIds)
     }
 
     override fun getAllCards(): Flow<List<RoutineCard>> {
@@ -172,6 +178,7 @@ class OfflineRoutineRepo @Inject constructor(
                 put("hidden", item.card.hidden)
                 item.card.todoSettledDate?.let { put("todoSettledDate", it.toString()) }
                 item.card.todoDate?.let { put("todoDate", it.toString()) }
+                put("sortOrder", item.card.sortOrder)
             }
             val logsArray = JSONArray()
             for (log in item.logs) {
@@ -230,6 +237,7 @@ class OfflineRoutineRepo @Inject constructor(
                 hidden = cardObj.optBoolean("hidden", false),
                 todoSettledDate = todoSettledDate,
                 todoDate = todoDate,
+                sortOrder = if (cardObj.has("sortOrder")) cardObj.getInt("sortOrder") else i,
             )
             cardsToInsert.add(cardEntity)
 

@@ -20,6 +20,8 @@ data class RoutineCardEntity(
     val hidden: Boolean = false,
     val todoSettledDate: LocalDate? = null,
     val todoDate: LocalDate? = null,
+    @ColumnInfo(defaultValue = "0")
+    val sortOrder: Int = 0,
 )
 
 fun RoutineCardEntity.asRoutineCard() = RoutineCard(
@@ -32,6 +34,7 @@ fun RoutineCardEntity.asRoutineCard() = RoutineCard(
     hidden = hidden,
     todoSettledDate = todoSettledDate,
     todoDate = todoDate,
+    sortOrder = sortOrder,
 )
 
 fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
@@ -44,4 +47,5 @@ fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
     hidden = hidden,
     todoSettledDate = todoSettledDate,
     todoDate = todoDate,
+    sortOrder = sortOrder,
 )

@@ -53,6 +53,7 @@ class RoutineContract {
             val noteImage: String,
         ) : Intent
         data class DeleteCardById(val cardId: Long) : Intent
+        data class ReorderCards(val orderedCardIds: List<Long>) : Intent
         data class SetCardHidden(val cardId: Long, val hidden: Boolean) : Intent
         data class SetCardVisibilityFilter(val filter: CardVisibilityFilter) : Intent
         data class UpsertDailyLog(

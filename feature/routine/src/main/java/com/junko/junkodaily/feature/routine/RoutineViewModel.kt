@@ -134,6 +134,10 @@ class RoutineViewModel @Inject constructor(
                 viewModelScope.launch { repo.deleteCardById(intent.cardId) }
             }
 
+            is RoutineContract.Intent.ReorderCards -> {
+                viewModelScope.launch { repo.reorderCards(intent.orderedCardIds) }
+            }
+
             is RoutineContract.Intent.SetCardHidden -> {
                 viewModelScope.launch { repo.setCardHidden(intent.cardId, intent.hidden) }
             }

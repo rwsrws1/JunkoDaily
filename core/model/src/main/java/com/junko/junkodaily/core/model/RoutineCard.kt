@@ -14,4 +14,5 @@ data class RoutineCard(
     val hidden: Boolean = false,
     val todoSettledDate: LocalDate? = null,
     val todoDate: LocalDate? = null,
+    val sortOrder: Int = 0,
 )

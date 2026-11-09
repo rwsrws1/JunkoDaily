@@ -48,6 +48,7 @@ fun ScratchMaskCard(
     onLongClick: () -> Unit = {},
     isFrontFace: Boolean = true,
     uncheckTrigger: Int = 0,
+    gesturesEnabled: Boolean = true,
     content: @Composable () -> Unit = {}
 ) {
 
@@ -99,19 +100,25 @@ fun ScratchMaskCard(
     Card(
         modifier = modifier
             .aspectRatio(aspectRatio)
-            .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {
-                    if (!isAnimating) {
-                        if (latestIsFrontFace) {
-                            startScratchAnimation(true)
-                        } else {
-                            latestOnCompletedCardClick()
-                        }
-                    }
-                },
-                onLongClick = { latestOnLongClick() }
+            .then(
+                if (gesturesEnabled) {
+                    Modifier.combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (!isAnimating) {
+                                if (latestIsFrontFace) {
+                                    startScratchAnimation(true)
+                                } else {
+                                    latestOnCompletedCardClick()
+                                }
+                            }
+                        },
+                        onLongClick = { latestOnLongClick() }
+                    )
+                } else {
+                    Modifier
+                }
             ),
         shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.elevatedCardElevation(

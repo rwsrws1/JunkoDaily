@@ -62,6 +62,7 @@ private const val CARDS_WITH_LOGS_BY_DATE = """
             AND c.todoDate <= :date
             AND (c.todoSettledDate IS NULL OR c.todoSettledDate >= :date)
         )
+    ORDER BY c.sortOrder ASC, c.id ASC
 """
 
 @Dao
@@ -74,7 +75,7 @@ interface UserDataDao {
     @Update
     suspend fun updateCard(card: RoutineCardEntity)
 
-    @Query("SELECT * FROM routine_card")
+    @Query("SELECT * FROM routine_card ORDER BY sortOrder ASC, id ASC")
     fun getAllCards(): Flow<List<RoutineCardEntity>>
 
     @Query("DELETE FROM routine_card WHERE id = :cardId")
@@ -82,6 +83,27 @@ interface UserDataDao {
 
     @Query("UPDATE routine_card SET hidden = :hidden WHERE id = :cardId")
     suspend fun setCardHidden(cardId: Long, hidden: Boolean)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM routine_card")
+    suspend fun maxSortOrder(): Int
+
+    @Query("SELECT sortOrder FROM routine_card WHERE id = :cardId LIMIT 1")
+    suspend fun getCardSortOrder(cardId: Long): Int?
+
+    @Query("UPDATE routine_card SET sortOrder = :sortOrder WHERE id = :cardId")
+    suspend fun updateCardSortOrder(cardId: Long, sortOrder: Int)
+
+    @Transaction
+    suspend fun reorderCards(orderedIds: List<Long>) {
+        val placed = orderedIds.mapNotNull { id ->
+            getCardSortOrder(id)?.let { id to it }
+        }
+        if (placed.size < 2) return
+        val slots = placed.map { it.second }.sorted()
+        placed.forEachIndexed { index, (id, _) ->
+            updateCardSortOrder(id, slots[index])
+        }
+    }
 
 
     // ================= 2. 每日打卡记录 CRUD =================
@@ -142,11 +164,11 @@ interface UserDataDao {
     suspend fun deleteDailyLog(cardId: Long, date: LocalDate)
 
     @Transaction
-    @Query("SELECT * FROM routine_card")
+    @Query("SELECT * FROM routine_card ORDER BY sortOrder ASC, id ASC")
     fun getCardsWithLogs(): Flow<List<PopulatedRoutineCardEntity>>
 
     @Transaction
-    @Query("SELECT * FROM routine_card")
+    @Query("SELECT * FROM routine_card ORDER BY sortOrder ASC, id ASC")
     suspend fun getAllCardsWithLogsOnce(): List<PopulatedRoutineCardEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

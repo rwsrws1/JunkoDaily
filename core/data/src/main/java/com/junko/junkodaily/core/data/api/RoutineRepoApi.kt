@@ -13,6 +13,7 @@ import java.time.LocalDate
 interface RoutineRepoApi {
     suspend fun insertCard(card: RoutineCard): Long
     suspend fun updateCard(card: RoutineCard)
+    suspend fun reorderCards(orderedCardIds: List<Long>)
     fun getAllCards(): Flow<List<RoutineCard>>
     suspend fun deleteCardById(cardId: Long)
     suspend fun setCardHidden(cardId: Long, hidden: Boolean)

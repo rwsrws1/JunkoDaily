@@ -3,12 +3,16 @@ package com.junko.junkodaily.feature.routine
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +33,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -41,6 +46,7 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -59,6 +65,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -75,10 +82,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -95,6 +104,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.util.packInts
 import androidx.compose.ui.util.unpackInt1
 import androidx.compose.ui.util.unpackInt2
@@ -105,6 +115,7 @@ import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.AppBarTitle
+import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
@@ -159,6 +170,12 @@ private class CoordinatesHolder(var coordinates: LayoutCoordinates? = null) {
     fun currentBoundsInRoot(): Rect {
         val coords = coordinates
         return if (coords != null && coords.isAttached) coords.boundsInRoot() else Rect.Zero
+    }
+
+    fun localToRoot(local: Offset): Offset? {
+        val coords = coordinates
+        if (coords == null || !coords.isAttached) return null
+        return coords.localToRoot(local)
     }
 }
 
@@ -242,6 +259,38 @@ fun RoutineScreen(
     val performClickHaptic = rememberClickHaptic()
     val tabScrollState = rememberScrollState()
     var isShowHeader by rememberSaveable { mutableStateOf(false) }
+    var isReordering by remember { mutableStateOf(false) }
+    var reorderIds by remember { mutableStateOf<List<Long>>(emptyList()) }
+    var headerWasExpanded by rememberSaveable { mutableStateOf(false) }
+    var reorderHeaderPending by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (reorderHeaderPending) {
+            isShowHeader = headerWasExpanded
+            reorderHeaderPending = false
+        }
+    }
+    val reorderScale by animateFloatAsState(
+        targetValue = if (isReordering) 0.93f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "reorderScale",
+    )
+    fun exitReorder(save: Boolean) {
+        if (!isReordering) return
+        if (save && reorderIds.size >= 2) {
+            handler(RoutineContract.Intent.ReorderCards(reorderIds))
+        }
+        val restoreHeader = if (reorderHeaderPending) headerWasExpanded else isShowHeader
+        isReordering = false
+        reorderIds = emptyList()
+        reorderHeaderPending = false
+        isShowHeader = restoreHeader
+    }
+    BackHandler(enabled = isReordering) {
+        exitReorder(save = false)
+    }
 
     val today = remember { LocalDate.now() }
     val currentDate by remember {
@@ -320,7 +369,18 @@ fun RoutineScreen(
         }
     }
 
-    val routineHintBlocked = isShowCardPicker || isShowDeleteDialog || activeBackCard != null
+    val routineHintBlocked = isShowCardPicker || isShowDeleteDialog || activeBackCard != null || isReordering
+    val cardVisibilityFilter = uiState.usageData.cardVisibilityFilter
+    val reorderableCardIds = remember(uiState.cardWithLogsMap, currentDate, cardVisibilityFilter) {
+        uiState.cardWithLogsMap[currentDate].orEmpty()
+            .filter { cardVisibilityFilter.matches(it.hidden) && it.recordAnchor() == null }
+            .map { it.cardId }
+    }
+    val interactionBounds = remember { InteractionBounds() }
+    val canStartReorder = reorderableCardIds.size >= 2 &&
+        !routineHintBlocked &&
+        !isAnyCardMenuOpen &&
+        !isCheckInAnimating
     val showCloseHint = isAnyCardMenuOpen && (guideMenuOpen || step == OnboardingStep.CloseMenu) && !isShowDeleteDialog
     val trackCardBounds = !routineHintBlocked && !isAnyCardMenuOpen && (
         step == OnboardingStep.CheckIn ||
@@ -384,7 +444,7 @@ fun RoutineScreen(
                 CenterAlignedTopAppBar(
                     navigationIcon = {
                         AnimatedVisibility(
-                            visible = hasCards,
+                            visible = hasCards && !isReordering,
                             enter = fadeIn(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec()),
                             exit = fadeOut(animationSpec = MaterialTheme.motionScheme.slowEffectsSpec())
                         ) {
@@ -444,15 +504,29 @@ fun RoutineScreen(
                         }
                     },
                     title = {
-                        AppBarTitle(title = stringResource(R.string.routine_screen_title))
+                        AppBarTitle(
+                            title = stringResource(
+                                if (isReordering) {
+                                    R.string.reorder_cards_title
+                                } else {
+                                    R.string.routine_screen_title
+                                }
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     actions = {
-                        CardVisibilityFilterButton(
-                            filter = uiState.usageData.cardVisibilityFilter,
-                            onSelect = { filter ->
-                                handler(RoutineContract.Intent.SetCardVisibilityFilter(filter))
-                            }
-                        )
+                        if (isReordering) {
+                            ReorderDoneButton(onClick = { exitReorder(save = true) })
+                        } else {
+                            CardVisibilityFilterButton(
+                                filter = uiState.usageData.cardVisibilityFilter,
+                                onSelect = { filter ->
+                                    handler(RoutineContract.Intent.SetCardVisibilityFilter(filter))
+                                }
+                            )
+                        }
 //                        SettingsIconButton(onClick = naviToSettingScreen)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -463,7 +537,7 @@ fun RoutineScreen(
             },
             floatingActionButton = {
                 AnimatedVisibility(
-                    visible = isInitialFabEntered && isFabShow,
+                    visible = isInitialFabEntered && isFabShow && !isReordering,
                     enter = scaleIn(
                         initialScale = 0f,
                         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
@@ -502,7 +576,7 @@ fun RoutineScreen(
                         handler(RoutineContract.Intent.DismissDateHeaderHint)
                     }
                 },
-                enabled = hasCards
+                enabled = hasCards && !isReordering
             )
 
             Column(
@@ -512,6 +586,10 @@ fun RoutineScreen(
                     .padding(paddingValues)
                     .consumeWindowInsets(paddingValues)
                     .nestedScroll(headerCollapsibleState.nestedScrollConnection)
+                    .graphicsLayer {
+                        scaleX = reorderScale
+                        scaleY = reorderScale
+                    }
             ) {
 
                 PullCollapsibleHeader(
@@ -568,6 +646,33 @@ fun RoutineScreen(
                     }
                 }
 
+                val reorderContentCoordinates = remember { CoordinatesHolder() }
+                val latestReorderableIds by rememberUpdatedState(reorderableCardIds)
+                val latestHeaderExpanded by rememberUpdatedState(isShowHeader)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .onGloballyPositioned { reorderContentCoordinates.coordinates = it }
+                        .pointerInput(canStartReorder) {
+                            if (!canStartReorder) return@pointerInput
+                            detectContentLongPress(
+                                toRoot = { reorderContentCoordinates.localToRoot(it) },
+                                isBlocked = { interactionBounds.blocks(it) },
+                                onLongPress = {
+                                    val ids = latestReorderableIds
+                                    if (ids.size >= 2) {
+                                        performClickHaptic()
+                                        headerWasExpanded = latestHeaderExpanded
+                                        reorderHeaderPending = true
+                                        reorderIds = ids
+                                        isReordering = true
+                                        isShowHeader = false
+                                    }
+                                },
+                            )
+                        }
+                ) {
                 BirthdayBanner(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -578,7 +683,8 @@ fun RoutineScreen(
                 if (!hasCards && !uiState.isLoading) {
                     EmptyRoutineContent(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .weight(1f)
+                            .fillMaxWidth()
                             .padding(bottom = 56.dp)
                     )
                 } else {
@@ -586,8 +692,10 @@ fun RoutineScreen(
                         key = { it },
                         state = pagerState,
                         modifier = Modifier
-                            .fillMaxSize()
+                            .weight(1f)
+                            .fillMaxWidth()
                             .background(Container),
+                        userScrollEnabled = !isReordering,
                         pageSize = PageSize.Fill,
                         pageSpacing = 0.dp,
                         contentPadding = PaddingValues(horizontal = 0.dp),
@@ -705,12 +813,17 @@ fun RoutineScreen(
                                             }
                                             isAnyCardMenuOpen = expanded
                                         },
+                                        reordering = isReordering && page == pagerState.currentPage,
+                                        reorderIds = if (isReordering && page == pagerState.currentPage) reorderIds else emptyList(),
+                                        onReorder = { ids -> reorderIds = ids },
+                                        interactionBounds = interactionBounds,
                                         state = lazyGridState
                                     )
                                 }
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -878,7 +991,7 @@ private fun EmptyRoutineContent(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CardGrid(
+internal fun CardGrid(
     cardWithLogs: List<RoutineCardWithLog>,
     currentDate: LocalDate,
     activeBackCardId: Long? = null,
@@ -889,6 +1002,10 @@ fun CardGrid(
     onFirstCardPositioned: (Rect) -> Unit = {},
     onMenuExpandedChange: (Boolean) -> Unit = {},
     onScratchingChange: (Boolean) -> Unit = {},
+    reordering: Boolean = false,
+    reorderIds: List<Long> = emptyList(),
+    onReorder: (List<Long>) -> Unit = {},
+    interactionBounds: InteractionBounds,
     state: LazyGridState
 ) {
     val handler = LocalHandler.current
@@ -898,8 +1015,29 @@ fun CardGrid(
     val currentDate by rememberUpdatedState(currentDate)
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isLandscape = adaptiveInfo.isPhoneLandscape()
-    val regularCards = remember(cardWithLogs) {
-        cardWithLogs.filter { it.recordAnchor() == null }
+    val regularCards = remember(cardWithLogs, reordering, reorderIds) {
+        val base = cardWithLogs.filter { it.recordAnchor() == null }
+        if (!reordering || reorderIds.isEmpty()) {
+            base
+        } else {
+            val byId = base.associateBy { it.cardId }
+            val ordered = reorderIds.mapNotNull { byId[it] }
+            val leftovers = base.filter { it.cardId !in reorderIds.toSet() }
+            ordered + leftovers
+        }
+    }
+    val latestRegularCards by rememberUpdatedState(regularCards)
+    val latestOnReorder by rememberUpdatedState(onReorder)
+    val gridCoordinates = remember { CoordinatesHolder() }
+    var draggingCardId by remember { mutableStateOf<Long?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var hoverCardId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(reordering) {
+        if (!reordering) {
+            draggingCardId = null
+            dragOffset = Offset.Zero
+            hoverCardId = null
+        }
     }
     val singleEvents = remember(cardWithLogs) {
         cardWithLogs
@@ -912,9 +1050,29 @@ fun CardGrid(
             )
     }
     LazyVerticalGrid(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { gridCoordinates.coordinates = it }
+            .pointerInput(reordering) {
+                if (!reordering) return@pointerInput
+                detectCardDrag(
+                    gridState = state,
+                    order = { latestRegularCards.map { it.cardId } },
+                    cardAt = { local ->
+                        val root = gridCoordinates.localToRoot(local)
+                        if (root == null) null else interactionBounds.cardAt(root)
+                    },
+                    onDrag = { cardId, offset, hoverId ->
+                        draggingCardId = cardId
+                        dragOffset = offset
+                        hoverCardId = hoverId
+                    },
+                    onSwap = { ids -> latestOnReorder(ids) },
+                )
+            },
         columns = GridCells.Fixed(if (isLandscape) 5 else 3),
         state = state,
+        userScrollEnabled = true,
         contentPadding = PaddingValues(
             start = 20.dp,
             end = 20.dp,
@@ -929,6 +1087,10 @@ fun CardGrid(
             key = { _, item -> item.cardId },
             contentType = { _, _ -> "routine_card" }
         ) { index, item ->
+            DisposableEffect(item.cardId) {
+                interactionBounds.acquire(item.cardId)
+                onDispose { interactionBounds.release(item.cardId) }
+            }
             var isShowConfetti by remember(item.cardId) { mutableStateOf(false) }
             var isMenuExpanded by remember(item.cardId) { mutableStateOf(false) }
             var isScratching by remember(item.cardId) { mutableStateOf(false) }
@@ -985,8 +1147,34 @@ fun CardGrid(
                     isScratching = false
                 }
             )
+            val isDraggingCard = draggingCardId == item.cardId
+            val isHoverTarget = hoverCardId == item.cardId
             Box(
                 modifier = Modifier
+                    .then(
+                        if (reordering) {
+                            Modifier.animateItem(
+                                fadeInSpec = null,
+                                fadeOutSpec = null,
+                                placementSpec = if (isDraggingCard) {
+                                    snap()
+                                } else {
+                                    spring(stiffness = Spring.StiffnessMedium)
+                                },
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .zIndex(if (isDraggingCard) 1f else 0f)
+                    .graphicsLayer {
+                        translationX = if (isDraggingCard) dragOffset.x else 0f
+                        translationY = if (isDraggingCard) dragOffset.y else 0f
+                        val lifted = if (isDraggingCard) 1.04f else if (isHoverTarget) 1.03f else 1f
+                        scaleX = lifted
+                        scaleY = lifted
+                        shadowElevation = if (isDraggingCard) 16.dp.toPx() else 0f
+                    }
                     .onPlaced { cardCoordinatesHolder.coordinates = it }
                     .then(
                         if (index == 0 && trackFirstCardBounds) {
@@ -999,9 +1187,14 @@ fun CardGrid(
                     )
             ) {
                 ScratchMaskCard(
-                    modifier = Modifier.graphicsLayer {
-                        alpha = if (activeBackCardId == item.cardId) 0f else 1f
-                    },
+                    modifier = Modifier
+                        .onGloballyPositioned {
+                            interactionBounds.updateCard(item.cardId, it.boundsInRoot())
+                        }
+                        .graphicsLayer {
+                            alpha = if (activeBackCardId == item.cardId) 0f else 1f
+                        },
+                    gesturesEnabled = !reordering,
                     frontFaceColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     backFaceColor = item.composeColor.fadedOneLevel(),
                     onFrontFaceClick = onFrontFaceClick,
@@ -1122,9 +1315,44 @@ fun CardGrid(
                     onDeleteClick = onDeleteClick,
                     onFirstRowPositioned = onFirstCardPositioned,
                     onMenuExpandedChange = onMenuExpandedChange,
+                    onInteractionBounds = { key, bounds ->
+                        if (bounds == null) {
+                            interactionBounds.release(key)
+                        } else {
+                            interactionBounds.updateBlocked(key, bounds)
+                        }
+                    },
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ReorderDoneButton(
+    onClick: () -> Unit,
+) {
+    ButtonPrimary(
+        modifier = Modifier.padding(end = 8.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.surface,
+        ),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        onClick = onClick,
+    ) {
+        Text(
+            text = stringResource(R.string.picker_complete),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(2.dp))
+        Icon(
+            painter = painterResource(R.drawable.check_24px),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.surface,
+        )
     }
 }
 

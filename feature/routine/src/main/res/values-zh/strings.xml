@@ -1,5 +1,6 @@
 <resources>
     <string name="routine_screen_title">日常</string>
+    <string name="reorder_cards_title">拖动卡片换位</string>
     <string name="routine_empty_title">当前还没有添加日常记录</string>
     <string name="edit_card">编辑卡片</string>
     <string name="delete_card">删除卡片</string>
