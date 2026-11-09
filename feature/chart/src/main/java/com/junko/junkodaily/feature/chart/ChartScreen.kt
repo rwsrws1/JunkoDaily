@@ -396,7 +396,7 @@ fun ChartScreen(
                                 }
                             )
                         }
-                        SettingsIconButton(onClick = naviToSettingScreen)
+//                        SettingsIconButton(onClick = naviToSettingScreen)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Container

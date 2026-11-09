@@ -436,7 +436,7 @@ fun RoutineScreen(
                                 handler(RoutineContract.Intent.SetCardVisibilityFilter(filter))
                             }
                         )
-                        SettingsIconButton(onClick = naviToSettingScreen)
+//                        SettingsIconButton(onClick = naviToSettingScreen)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Container
