@@ -411,7 +411,7 @@ fun DetailedChartCard(
                 Row(
                     modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
-                        val collapse = 10.dp.roundToPx()
+                        val collapse = 8.dp.roundToPx()
                         layout(placeable.width, (placeable.height - collapse).coerceAtLeast(0)) {
                             placeable.place(0, 0)
                         }
@@ -605,7 +605,7 @@ private fun LogPeriodToggleButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
-                text = "xxxxx",
+                text = "xxxx",
                 modifier = Modifier.alpha(0f),
             )
             Text(text = text)

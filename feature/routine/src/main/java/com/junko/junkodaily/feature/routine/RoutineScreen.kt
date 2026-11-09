@@ -92,6 +92,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.packInts
 import androidx.compose.ui.util.unpackInt1
@@ -998,6 +999,7 @@ fun CardGrid(
                         isMenuExpanded = false
                         onMenuExpandedChange(false)
                     },
+                    offset = DpOffset(x = 0.dp, y = 8.dp),
                     shape = MaterialTheme.shapes.large,
                     containerColor = ContainerLowest
                 ) {

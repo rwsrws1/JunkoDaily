@@ -80,6 +80,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -752,7 +753,7 @@ private fun MonthChartPage(
                         }
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
-                            val collapse = 8.dp.roundToPx()
+                            val collapse = 10.dp.roundToPx()
                             layout(placeable.width, (placeable.height - collapse).coerceAtLeast(0)) {
                                 placeable.place(0, 0)
                             }
@@ -945,12 +946,19 @@ private fun ChartLayoutToggleButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
         shapes = shapes,
+        buttonSize = ToggleButtonSize.ExtraSmall
     ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = contentDescription,
-            modifier = Modifier.size(16.dp)
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = "xxxx",
+                modifier = Modifier.alpha(0f),
+            )
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 
