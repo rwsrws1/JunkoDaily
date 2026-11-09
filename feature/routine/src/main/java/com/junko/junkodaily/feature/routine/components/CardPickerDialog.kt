@@ -1,7 +1,10 @@
 package com.junko.junkodaily.feature.routine.components
 
+import android.app.Activity
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -17,6 +20,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +42,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +76,9 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.key
@@ -77,10 +86,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -94,7 +105,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -105,8 +119,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import kotlin.math.roundToInt
 import com.junko.junkodaily.core.designsystem.PresetColorList
 import com.junko.junkodaily.core.designsystem.PresetFiveRandomColor
 import com.junko.junkodaily.core.designsystem.adjustSaturationAndLightness
@@ -121,6 +138,7 @@ import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.model.RoutineCardWithLog
+import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
@@ -128,6 +146,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -144,6 +164,8 @@ fun FullscreenCustomOverlay(
     onNameSelected: (String) -> Unit = {},
     eventDate: LocalDate = LocalDate.now(),
     singleEventMode: Boolean = false,
+    singleEventKind: SingleEventKind = SingleEventKind.Event,
+    onSingleEventKindSelected: (SingleEventKind) -> Unit = {},
 ) {
     var pickerSessionId by rememberSaveable { mutableIntStateOf(0) }
     var wasShowing by rememberSaveable { mutableStateOf(false) }
@@ -158,6 +180,19 @@ fun FullscreenCustomOverlay(
         activeShowGuide = showGuide
     }
     wasShowing = isShowCardPicker
+
+    val view = LocalView.current
+    val pinIme = isShowCardPicker && singleEventMode && editingCard == null && !showGuide
+    DisposableEffect(pinIme) {
+        if (!pinIme) return@DisposableEffect onDispose {}
+        val window = (view.context as? Activity)?.window ?: return@DisposableEffect onDispose {}
+        val previous = window.attributes.softInputMode
+        val stateFlags = previous and WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or stateFlags)
+        onDispose {
+            window.setSoftInputMode(previous)
+        }
+    }
 
     if (isShowCardPicker) {
         Box(
@@ -221,6 +256,8 @@ fun FullscreenCustomOverlay(
                     onNameSelected = onNameSelected,
                     eventDate = eventDate,
                     singleEventMode = singleEventMode,
+                    singleEventKind = singleEventKind,
+                    onSingleEventKindSelected = onSingleEventKindSelected,
                     onDismiss = onDismiss
                 )
             }
@@ -229,7 +266,12 @@ fun FullscreenCustomOverlay(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
+    ExperimentalFoundationApi::class,
+)
 @Composable
 fun CardPickerDialog(
     modifier: Modifier = Modifier,
@@ -241,6 +283,8 @@ fun CardPickerDialog(
     onNameSelected: (String) -> Unit = {},
     eventDate: LocalDate = LocalDate.now(),
     singleEventMode: Boolean = false,
+    singleEventKind: SingleEventKind = SingleEventKind.Event,
+    onSingleEventKindSelected: (SingleEventKind) -> Unit = {},
     onDismiss: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -267,8 +311,37 @@ fun CardPickerDialog(
     var isSubmitting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val singleEventModeActive = singleEventMode && editingCard == null && !showGuide
-    var isNoteMode by rememberSaveable { mutableStateOf(false) }
+    var isNoteMode by rememberSaveable { mutableStateOf(singleEventModeActive) }
     val flipProgress = remember { Animatable(if (isNoteMode) 1f else 0f) }
+    var selectedKind by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.storageValue },
+            restore = { SingleEventKind.fromStorage(it) },
+        )
+    ) { mutableStateOf(singleEventKind) }
+    var singleEventColor by rememberSaveable { mutableStateOf(PresetColorList.random()) }
+    var singleEventShapeName by rememberSaveable {
+        mutableStateOf(PresetShape.entries.random().shapeName)
+    }
+    var singleEventImageKey by rememberSaveable { mutableStateOf("") }
+    val singleEventImageMutex = remember { Mutex() }
+    val eventKindTitle = stringResource(R.string.single_event_kind_event)
+    val todoKindTitle = stringResource(R.string.single_event_kind_todo)
+    val singleEventTitle = if (selectedKind == SingleEventKind.Todo) todoKindTitle else eventKindTitle
+
+    suspend fun resolveSingleEventImage(): String {
+        return singleEventImageMutex.withLock {
+            singleEventImageKey.ifBlank {
+                randomAssetImageKey(context).also { singleEventImageKey = it }
+            }
+        }
+    }
+
+    LaunchedEffect(singleEventModeActive) {
+        if (singleEventModeActive) {
+            resolveSingleEventImage()
+        }
+    }
     var flipJob by remember { mutableStateOf<Job?>(null) }
     val noteFocusRequester = remember { FocusRequester() }
     var noteFieldFocused by remember { mutableStateOf(false) }
@@ -347,8 +420,12 @@ fun CardPickerDialog(
 
     val interactionSources =
         remember { List(shapeList.size) { MutableInteractionSource() } }
-    val targetColor = colorList[selectedColorIndex].toComposeColor()
-        .adjustSaturationAndLightness(saturationFactor = slideState.value)
+    val targetColor = if (singleEventModeActive) {
+        singleEventColor.toComposeColor()
+    } else {
+        colorList[selectedColorIndex].toComposeColor()
+            .adjustSaturationAndLightness(saturationFactor = slideState.value)
+    }
     val animColor by animateColorAsState(
         targetValue = targetColor,
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec()
@@ -858,10 +935,36 @@ fun CardPickerDialog(
         if (isLandscapePicker) 310.dp else 420.dp,
         flip
     )
+    var hostSize by remember { mutableStateOf(IntSize.Zero) }
+    var noteAnchor by remember { mutableStateOf<IntOffset?>(null) }
+    val layoutDensity = LocalDensity.current
+    val cardWidthPx = with(layoutDensity) { dialogWidth.roundToPx() }
+    val cardHeightPx = with(layoutDensity) { dialogHeight.roundToPx() }
+    val centeredInHost = IntOffset(
+        x = ((hostSize.width - cardWidthPx) / 2f).roundToInt(),
+        y = ((hostSize.height - cardHeightPx) / 2f).roundToInt(),
+    )
+    SideEffect {
+        if (
+            singleEventModeActive &&
+            noteAnchor == null &&
+            !isImeVisible &&
+            hostSize.width > 0 &&
+            hostSize.height > 0
+        ) {
+            noteAnchor = centeredInHost
+        }
+    }
+    val pinnedNoteOffset = noteAnchor
+
     BackHandler(enabled = isNoteMode) {
         if (isSubmitting) return@BackHandler
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
+        if (singleEventModeActive) {
+            onDismiss()
+            return@BackHandler
+        }
         flipJob?.cancel()
         flipJob = scope.launch {
             flipProgress.animateTo(
@@ -875,6 +978,14 @@ fun CardPickerDialog(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .then(
+                if (singleEventModeActive) {
+                    Modifier.bringIntoViewResponder(KeepInPlaceBringIntoView)
+                } else {
+                    Modifier
+                }
+            )
+            .onSizeChanged { hostSize = it }
             .pointerInput(showingNoteBack) {
                 detectTapGestures(onTap = {
                     if (showingNoteBack) {
@@ -889,7 +1000,13 @@ fun CardPickerDialog(
     ) {
         Surface(
             modifier = Modifier
-                .align(Alignment.Center)
+                .then(
+                    if (singleEventModeActive && pinnedNoteOffset != null) {
+                        Modifier.offset { pinnedNoteOffset }
+                    } else {
+                        Modifier.align(Alignment.Center)
+                    }
+                )
                 .width(dialogWidth)
                 .height(dialogHeight)
                 .graphicsLayer {
@@ -961,7 +1078,21 @@ fun CardPickerDialog(
                         .padding(14.dp)
                 ) {
                     CardBackEditContent(
-                        cardTitle = textFieldValue.text.trim(),
+                        cardTitle = if (singleEventModeActive) singleEventTitle else textFieldValue.text.trim(),
+                        header = if (singleEventModeActive) {
+                            {
+                                SingleEventKindToggle(
+                                    selected = selectedKind,
+                                    onSelected = { kind ->
+                                        if (selectedKind == kind) return@SingleEventKindToggle
+                                        selectedKind = kind
+                                        onSingleEventKindSelected(kind)
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        },
                         autoShowKeyboard = true,
                         noteTextFieldValue = noteTextFieldValue,
                         onNoteTextFieldValueChange = { noteTextFieldValue = it },
@@ -985,15 +1116,31 @@ fun CardPickerDialog(
                         onSaveButtonPositioned = {},
                         onSaveClick = saveNote@{
                             if (isSubmitting) return@saveNote
-                            val finalCardText = textFieldValue.text.trim()
+                            val finalCardText = if (singleEventModeActive) {
+                                singleEventTitle
+                            } else {
+                                textFieldValue.text.trim()
+                            }
                             if (finalCardText.isEmpty()) return@saveNote
                             isSubmitting = true
-                            onImageSelected(selectImage)
-                            onNameSelected(finalCardText)
+                            if (!singleEventModeActive) {
+                                onImageSelected(selectImage)
+                                onNameSelected(finalCardText)
+                            }
                             val needWaitKeyboardHide = isImeVisible || noteFieldFocused
                             focusManager.clearFocus(force = true)
                             keyboardController?.hide()
                             scope.launch {
+                                val imageKey = if (singleEventModeActive) {
+                                    resolveSingleEventImage()
+                                } else {
+                                    selectImage
+                                }
+                                val shapeName = if (singleEventModeActive) {
+                                    singleEventShapeName
+                                } else {
+                                    shapeList[selectedShapeIndex].shapeName
+                                }
                                 if (needWaitKeyboardHide) {
                                     delay(200)
                                 }
@@ -1001,8 +1148,8 @@ fun CardPickerDialog(
                                     RoutineContract.Intent.InsertSingleEventCard(
                                         cardText = finalCardText,
                                         cardColor = targetColor.toArgbLong(),
-                                        cardImage = selectImage,
-                                        cardShape = shapeList[selectedShapeIndex].shapeName,
+                                        cardImage = imageKey,
+                                        cardShape = shapeName,
                                         recordDate = eventDate,
                                         noteText = noteTextFieldValue.text.trim(),
                                         noteImage = noteImage,
@@ -1104,6 +1251,57 @@ fun CardPickerDialog(
             }
         )
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private object KeepInPlaceBringIntoView : BringIntoViewResponder {
+    override fun calculateRectForParent(localRect: Rect): Rect = Rect(0f, 0f, 1f, 1f)
+
+    override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SingleEventKindToggle(
+    selected: SingleEventKind,
+    onSelected: (SingleEventKind) -> Unit,
+) {
+    val eventLabel = stringResource(R.string.single_event_kind_event)
+    val todoLabel = stringResource(R.string.single_event_kind_todo)
+    val measure = if (eventLabel.length >= todoLabel.length) eventLabel else todoLabel
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SingleEventKind.entries.forEachIndexed { index, kind ->
+            val shapes = when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                else -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            }
+            val label = if (kind == SingleEventKind.Todo) todoLabel else eventLabel
+            ToggleButton(
+                checked = selected == kind,
+                onCheckedChange = { checked ->
+                    if (checked) onSelected(kind)
+                },
+                buttonSize = ToggleButtonSize.ExtraSmall,
+                shapes = shapes,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = measure,
+                        modifier = Modifier.alpha(0f),
+                    )
+                    Text(text = label)
+                }
+            }
+        }
+    }
+}
+
+private suspend fun randomAssetImageKey(context: Context): String {
+    val icons = AssetIcons.sections(context)
+        .flatMap { section -> section.groups }
+        .flatMap { group -> group.icons }
+    return icons.randomOrNull()?.let(AssetIcons::storageKey)
+        ?: PresetImage.entries.random().resName
 }
 
 @Preview

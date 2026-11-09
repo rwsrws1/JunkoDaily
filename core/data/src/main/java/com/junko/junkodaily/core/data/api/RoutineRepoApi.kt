@@ -1,6 +1,7 @@
 package com.junko.junkodaily.core.data.api
 
 import com.junko.junkodaily.core.model.CardVisibilityFilter
+import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
@@ -41,6 +42,7 @@ interface RoutineRepoApi {
     suspend fun setLastSelectedCardImage(value: String)
     suspend fun setLastSelectedCardName(value: String)
     suspend fun setSingleEventOptionEnabled(value: Boolean)
+    suspend fun setSingleEventKind(value: SingleEventKind)
     suspend fun setDynamicColorEnabled(value: Boolean)
     suspend fun setChartSingleColumn(value: Boolean)
     suspend fun setSoundEffectsDisabled(value: Boolean)

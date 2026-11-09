@@ -776,6 +776,10 @@ fun RoutineScreen(
                     },
                     eventDate = uiState.selectedDate,
                     singleEventMode = uiState.usageData.singleEventOptionEnabled,
+                    singleEventKind = uiState.usageData.singleEventKind,
+                    onSingleEventKindSelected = { kind ->
+                        handler(RoutineContract.Intent.RememberSingleEventKind(kind))
+                    },
                 )
 
                 CardBackNoteOverlay(

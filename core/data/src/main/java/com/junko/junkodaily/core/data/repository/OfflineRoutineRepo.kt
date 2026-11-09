@@ -13,6 +13,7 @@ import com.junko.junkodaily.core.database.entity.asRoutineDailyLog
 import com.junko.junkodaily.core.database.entity.asRoutineDailyLogEntity
 import com.junko.junkodaily.core.datastore.UserUsageDataSource
 import com.junko.junkodaily.core.model.CardVisibilityFilter
+import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
@@ -294,6 +295,10 @@ class OfflineRoutineRepo @Inject constructor(
 
     override suspend fun setSingleEventOptionEnabled(value: Boolean) {
         userUsageDataSource.setSingleEventOptionEnabled(value)
+    }
+
+    override suspend fun setSingleEventKind(value: SingleEventKind) {
+        userUsageDataSource.setSingleEventKind(value)
     }
 
     override suspend fun setDynamicColorEnabled(value: Boolean) {

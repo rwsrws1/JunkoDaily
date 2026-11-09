@@ -516,7 +516,8 @@ internal fun CardBackEditContent(
     onRemoveImageClick: () -> Unit,
     onSaveButtonPositioned: (Rect) -> Unit,
     onSaveClick: () -> Unit,
-    cardColor: Color = MaterialTheme.colorScheme.primary
+    cardColor: Color = MaterialTheme.colorScheme.primary,
+    header: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -528,6 +529,7 @@ internal fun CardBackEditContent(
                 .fillMaxWidth()
                 .weight(1f),
             cardTitle = cardTitle,
+            header = header,
             autoShowKeyboard = autoShowKeyboard,
             noteTextFieldValue = noteTextFieldValue,
             onNoteTextFieldValueChange = onNoteTextFieldValueChange,
@@ -561,7 +563,8 @@ private fun NoteAndImageSection(
     onDone: () -> Unit,
     noteImageBitmap: ImageBitmap?,
     onPickImageClick: () -> Unit,
-    onRemoveImageClick: () -> Unit
+    onRemoveImageClick: () -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val isPreview = LocalInspectionMode.current
@@ -576,15 +579,24 @@ private fun NoteAndImageSection(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = cardTitle,
-            style = MaterialTheme.typography.titleMedium.copy(
-                color = MaterialTheme.colorScheme.inverseSurface,
-                fontWeight = FontWeight.SemiBold
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (header != null) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                header()
+            }
+        } else {
+            Text(
+                text = cardTitle,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Card(
             modifier = Modifier.fillMaxSize(),

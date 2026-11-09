@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.junko.junkodaily.core.model.CardVisibilityFilter
+import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.core.model.UserUsageData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -33,6 +34,7 @@ class UserUsageDataSource @Inject constructor(
         val LAST_SELECTED_CARD_IMAGE = stringPreferencesKey("last_selected_card_image")
         val LAST_SELECTED_CARD_NAME = stringPreferencesKey("last_selected_card_name")
         val SINGLE_EVENT_OPTION_ENABLED = booleanPreferencesKey("single_event_option_enabled")
+        val SINGLE_EVENT_KIND = stringPreferencesKey("single_event_kind")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val CHART_SINGLE_COLUMN = booleanPreferencesKey("chart_single_column")
         val SOUND_EFFECTS_DISABLED = booleanPreferencesKey("sound_effects_disabled")
@@ -59,6 +61,7 @@ class UserUsageDataSource @Inject constructor(
             lastSelectedCardImage = preferences[Keys.LAST_SELECTED_CARD_IMAGE].orEmpty(),
             lastSelectedCardName = preferences[Keys.LAST_SELECTED_CARD_NAME].orEmpty(),
             singleEventOptionEnabled = preferences[Keys.SINGLE_EVENT_OPTION_ENABLED] ?: false,
+            singleEventKind = SingleEventKind.fromStorage(preferences[Keys.SINGLE_EVENT_KIND]),
             dynamicColorEnabled = preferences[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
             chartSingleColumn = preferences[Keys.CHART_SINGLE_COLUMN] ?: true,
             soundEffectsDisabled = preferences[Keys.SOUND_EFFECTS_DISABLED] ?: false,
@@ -130,6 +133,10 @@ class UserUsageDataSource @Inject constructor(
 
     suspend fun setSingleEventOptionEnabled(value: Boolean) {
         dataStore.edit { it[Keys.SINGLE_EVENT_OPTION_ENABLED] = value }
+    }
+
+    suspend fun setSingleEventKind(value: SingleEventKind) {
+        dataStore.edit { it[Keys.SINGLE_EVENT_KIND] = value.storageValue }
     }
 
     suspend fun setDynamicColorEnabled(value: Boolean) {

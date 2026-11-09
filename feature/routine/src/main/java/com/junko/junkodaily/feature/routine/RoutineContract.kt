@@ -1,6 +1,7 @@
 package com.junko.junkodaily.feature.routine
 
 import com.junko.junkodaily.core.model.CardVisibilityFilter
+import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.UserUsageData
 import java.time.Instant
@@ -61,5 +62,6 @@ class RoutineContract {
         data object DismissLongPressCardHint : Intent
         data class RememberCardImage(val cardImage: String) : Intent
         data class RememberCardName(val cardName: String) : Intent
+        data class RememberSingleEventKind(val kind: SingleEventKind) : Intent
     }
 }

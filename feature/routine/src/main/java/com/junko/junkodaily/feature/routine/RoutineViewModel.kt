@@ -189,6 +189,10 @@ class RoutineViewModel @Inject constructor(
             is RoutineContract.Intent.RememberCardName -> {
                 viewModelScope.launch { repo.setLastSelectedCardName(intent.cardName) }
             }
+
+            is RoutineContract.Intent.RememberSingleEventKind -> {
+                viewModelScope.launch { repo.setSingleEventKind(intent.kind) }
+            }
         }
     }
 }
