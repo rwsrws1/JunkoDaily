@@ -299,6 +299,7 @@ private fun CalendarDayDetailCard(
 
 private val TimelineIconSize = 18.dp
 private val TimelineAppearRise = 24.dp
+private val TimelineRowVerticalPadding = 12.dp
 
 @Composable
 private fun CalendarDayTimelineRow(
@@ -359,7 +360,7 @@ private fun CalendarDayTimelineRow(
                     )
                 }
             }
-            .padding(vertical = 12.dp),
+            .padding(vertical = TimelineRowVerticalPadding),
         contentAlignment = Alignment.TopStart
     ) {
         Row(
@@ -375,7 +376,8 @@ private fun CalendarDayTimelineRow(
             Row(
                 modifier = Modifier
                     .onGloballyPositioned {
-                        iconCenterY = with(density) { 8.dp.toPx() } + it.size.height / 2f
+                        iconCenterY = with(density) { TimelineRowVerticalPadding.toPx() } +
+                            it.size.height / 2f
                     },
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -390,7 +392,7 @@ private fun CalendarDayTimelineRow(
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.extraSmall)
                         .clickable(onClick = onTimeClick)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                        .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
