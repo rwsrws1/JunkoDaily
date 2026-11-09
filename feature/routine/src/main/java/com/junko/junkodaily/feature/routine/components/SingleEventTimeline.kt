@@ -320,8 +320,8 @@ private fun SingleEventTimelineRow(
         PresetShape.fromName(item.cardShape).polygon
     }.toShape()
     val openTodo = item.isTodo() && !item.isCompleted
-    val timeText = remember(item.isCompleted, openTodo, item.completedAt, timeFormatter) {
-        if (!item.isCompleted && !openTodo) {
+    val timeText = remember(item.isCompleted, item.completedAt, timeFormatter) {
+        if (!item.isCompleted) {
             "--:--"
         } else {
             item.completedAt
@@ -442,28 +442,35 @@ private fun SingleEventTimelineRow(
                             .clip(iconShape)
                             .background(iconColor)
                     )
-                    Spacer(Modifier.width(16.dp))
-                    val canEditTime = !concealed && !openTodo
-                    Box(
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.extraSmall)
-                            .then(
-                                if (canEditTime) {
-                                    Modifier.combinedClickable(
-                                        onClick = {
-                                            performClickHaptic()
-                                            onTimeClick(latestItem)
-                                        },
-                                        onLongClick = { openMenu() },
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (!openTodo) {
+                    if (openTodo) {
+                        // 跟标题第一行同高，色块才垂直居中。本身不占宽。
+                        Text(
+                            text = "\u200b",
+                            modifier = Modifier.alpha(0f),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    } else {
+                        Spacer(Modifier.width(16.dp))
+                        val canEditTime = !concealed
+                        Box(
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .then(
+                                    if (canEditTime) {
+                                        Modifier.combinedClickable(
+                                            onClick = {
+                                                performClickHaptic()
+                                                onTimeClick(latestItem)
+                                            },
+                                            onLongClick = { openMenu() },
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Text(
                                 text = "00:00",
                                 modifier = Modifier.alpha(0f),
@@ -471,17 +478,17 @@ private fun SingleEventTimelineRow(
                                     fontFeatureSettings = "tnum",
                                 )
                             )
-                        }
-                        Text(
-                            text = timeText,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                color = OnSurface,
-                                fontFeatureSettings = "tnum",
+                            Text(
+                                text = timeText,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    color = OnSurface,
+                                    fontFeatureSettings = "tnum",
+                                )
                             )
-                        )
+                        }
                     }
                 }
-                Spacer(Modifier.width(if (openTodo) 8.dp else 16.dp))
+                Spacer(Modifier.width(16.dp))
                 Column(
                     modifier = Modifier
                         .weight(1f)

@@ -317,7 +317,7 @@ private fun CalendarDayDetailCard(
                         isLandscape = isLandscape,
                         isFirst = isFirst,
                         isLast = isLast,
-                        alignTimeColumn = !isTodo || log.isCompleted,
+                        showTime = !isTodo || log.isCompleted,
                         onTimeClick = if (isTodo && !log.isCompleted) null else ({ onTimeClick(log) }),
                     )
                     }
@@ -347,7 +347,7 @@ private fun CalendarDayTimelineRow(
     isLandscape: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
-    alignTimeColumn: Boolean,
+    showTime: Boolean,
     onTimeClick: (() -> Unit)?,
 ) {
     val density = LocalDensity.current
@@ -420,21 +420,21 @@ private fun CalendarDayTimelineRow(
                         .clip(iconShape)
                         .background(cardColor)
                 )
-                Spacer(Modifier.width(16.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .then(
-                            if (onTimeClick != null) {
-                                Modifier.clickable(onClick = onTimeClick)
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (alignTimeColumn) {
+                if (showTime) {
+                    Spacer(Modifier.width(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .then(
+                                if (onTimeClick != null) {
+                                    Modifier.clickable(onClick = onTimeClick)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
                             text = "00:00",
                             modifier = Modifier.alpha(0f),
@@ -442,18 +442,25 @@ private fun CalendarDayTimelineRow(
                                 fontFeatureSettings = "tnum",
                             )
                         )
-                    }
-                    Text(
-                        text = timeText,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            color = OnSurface,
-                            fontFeatureSettings = "tnum",
+                        Text(
+                            text = timeText,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                color = OnSurface,
+                                fontFeatureSettings = "tnum",
+                            )
                         )
+                    }
+                } else {
+                    // 跟标题第一行同高，色块才垂直居中。本身不占宽。
+                    Text(
+                        text = "\u200b",
+                        modifier = Modifier.alpha(0f),
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                 }
             }
 
-            Spacer(Modifier.width(if (alignTimeColumn) 16.dp else 8.dp))
+            Spacer(Modifier.width(16.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
