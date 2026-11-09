@@ -56,8 +56,9 @@
         <item>周五</item>
         <item>周六</item>
     </string-array>
-    <string name="chart_layout_single_column">单列</string>
-    <string name="chart_layout_double_column">双列</string>
+    <string name="chart_layout_menu">布局</string>
+    <string name="chart_layout_single_column">单列布局</string>
+    <string name="chart_layout_grid">网格布局</string>
     <string name="chart_log_title">日志</string>
     <string name="chart_log_period_week">周</string>
     <string name="chart_log_period_month">月</string>

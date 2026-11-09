@@ -56,8 +56,9 @@
         <item>Fri</item>
         <item>Sat</item>
     </string-array>
-    <string name="chart_layout_single_column">Single column</string>
-    <string name="chart_layout_double_column">Two columns</string>
+    <string name="chart_layout_menu">Layout</string>
+    <string name="chart_layout_single_column">Single-column layout</string>
+    <string name="chart_layout_grid">Grid layout</string>
     <string name="chart_log_title">Log</string>
     <string name="chart_log_period_week">Week</string>
     <string name="chart_log_period_month">Month</string>

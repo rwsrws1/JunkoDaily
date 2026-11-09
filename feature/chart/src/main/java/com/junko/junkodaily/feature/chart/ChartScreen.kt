@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -44,22 +42,21 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
-import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -80,7 +77,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -386,6 +382,15 @@ fun ChartScreen(
                         )
                     },
                     actions = {
+                        if (!isDetailedChartVisible) {
+                            ChartLayoutModeMenu(
+                                singleColumn = singleColumn,
+                                onSingleColumnChange = { value ->
+                                    singleColumnOverride = value
+                                    onChartSingleColumnChange(value)
+                                }
+                            )
+                        }
                         SettingsIconButton(onClick = naviToSettingScreen)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -600,10 +605,6 @@ fun ChartScreen(
                                         animatedVisibilityScope = this@AnimatedContent,
                                         boundsTransform = customBoundsTransform,
                                         singleColumn = singleColumn,
-                                        onSingleColumnChange = { value ->
-                                            singleColumnOverride = value
-                                            onChartSingleColumnChange(value)
-                                        },
                                     )
                                 }
                         }
@@ -656,7 +657,6 @@ private fun MonthChartPage(
     animatedVisibilityScope: AnimatedVisibilityScope,
     boundsTransform: BoundsTransform,
     singleColumn: Boolean = true,
-    onSingleColumnChange: (Boolean) -> Unit = {},
     animateAppearance: Boolean = true,
     onAppearConsumed: () -> Unit = {},
 ) {
@@ -687,9 +687,6 @@ private fun MonthChartPage(
     // 进度挂在页面上。LazyVerticalGrid 回收 item 后仍沿用同一 Animatable，滑回来不会重播。
     val appearProgressByCard = remember {
         mutableMapOf<Long, Animatable<Float, AnimationVector1D>>()
-    }
-    val toggleAppearProgress = remember {
-        Animatable(if (animateOnEnter) 0f else 1f)
     }
     LaunchedEffect(Unit) {
         onAppearConsumed()
@@ -725,47 +722,6 @@ private fun MonthChartPage(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalArrangement = Arrangement.spacedBy(columnSpacing)
         ) {
-            item(
-                key = "layout_mode_toggle",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "layout_mode_toggle"
-            ) {
-                val isToggleAtTop = state.firstVisibleItemIndex == 0 &&
-                    state.firstVisibleItemScrollOffset == 0
-                LaunchedEffect(isToggleAtTop) {
-                    if (!animateOnEnter || toggleAppearProgress.value >= 1f) return@LaunchedEffect
-                    if (!isToggleAtTop) {
-                        toggleAppearProgress.snapTo(1f)
-                        return@LaunchedEffect
-                    }
-                    toggleAppearProgress.animateTo(
-                        targetValue = 1f,
-                        animationSpec = appearSpec
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            val progress = toggleAppearProgress.value
-                            alpha = progress
-                            translationY = (1f - progress) * MonthChartAppearRise.toPx()
-                        }
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            val collapse = 10.dp.roundToPx()
-                            layout(placeable.width, (placeable.height - collapse).coerceAtLeast(0)) {
-                                placeable.place(0, 0)
-                            }
-                        },
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    ChartLayoutModeToggle(
-                        singleColumn = singleColumn,
-                        onSingleColumnChange = onSingleColumnChange
-                    )
-                }
-            }
             itemsIndexed(
                 items = cardsAndLogs,
                 key = { _, item -> item.card.id },
@@ -897,69 +853,85 @@ private fun YearChartPage(
 //    }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ChartLayoutModeToggle(
+private fun ChartLayoutModeMenu(
     singleColumn: Boolean,
     onSingleColumnChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ChartLayoutToggleButton(
-            checked = !singleColumn,
-            iconRes = if (singleColumn) R.drawable.grid_on else R.drawable.grid_on_filled,
-            contentDescription = stringResource(R.string.chart_layout_double_column),
-            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-            onCheckedChange = { checked ->
-                if (checked) {
-                    onSingleColumnChange(false)
-                }
+    var expanded by remember { mutableStateOf(false) }
+    val performClickHaptic = rememberClickHaptic()
+    Box(modifier) {
+        IconButton(
+            onClick = {
+                performClickHaptic()
+                expanded = true
             }
-        )
-        ChartLayoutToggleButton(
-            checked = singleColumn,
-            iconRes = if (singleColumn) R.drawable.table_rows_filled else R.drawable.table_rows,
-            contentDescription = stringResource(R.string.chart_layout_single_column),
-            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-            onCheckedChange = { checked ->
-                if (checked) {
-                    onSingleColumnChange(true)
-                }
-            }
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ChartLayoutToggleButton(
-    checked: Boolean,
-    iconRes: Int,
-    contentDescription: String,
-    shapes: ToggleButtonShapes,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    ToggleButton(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        shapes = shapes,
-        buttonSize = ToggleButtonSize.ExtraSmall
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = "xxxx",
-                modifier = Modifier.alpha(0f),
-            )
+        ) {
             Icon(
-                painter = painterResource(iconRes),
-                contentDescription = contentDescription,
-                modifier = Modifier.size(16.dp)
+                painter = painterResource(
+                    if (singleColumn) R.drawable.table_rows_filled else R.drawable.grid_on_filled
+                ),
+                contentDescription = stringResource(R.string.chart_layout_menu),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = MaterialTheme.shapes.large,
+            containerColor = ContainerLowest,
+        ) {
+            ChartLayoutMenuItem(
+                text = stringResource(R.string.chart_layout_single_column),
+                iconRes = R.drawable.table_rows_filled,
+                selected = singleColumn,
+                onClick = {
+                    expanded = false
+                    if (!singleColumn) {
+                        performClickHaptic()
+                        onSingleColumnChange(true)
+                    }
+                }
+            )
+            ChartLayoutMenuItem(
+                text = stringResource(R.string.chart_layout_grid),
+                iconRes = R.drawable.grid_on_filled,
+                selected = !singleColumn,
+                onClick = {
+                    expanded = false
+                    if (singleColumn) {
+                        performClickHaptic()
+                        onSingleColumnChange(false)
+                    }
+                }
             )
         }
     }
+}
+
+@Composable
+private fun ChartLayoutMenuItem(
+    text: String,
+    iconRes: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val color = if (selected) MaterialTheme.colorScheme.primary else OnSurface
+    DropdownMenuItem(
+        text = { Text(text = text, color = color) },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = color,
+            )
+        },
+        colors = MenuDefaults.itemColors(
+            textColor = color,
+            leadingIconColor = color,
+        ),
+        onClick = onClick,
+    )
 }
 
 @Preview
