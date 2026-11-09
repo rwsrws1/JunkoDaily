@@ -119,8 +119,10 @@ import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
+import com.junko.junkodaily.core.designsystem.components.MenuSelectionMark
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
+import com.junko.junkodaily.core.designsystem.components.awaitMenuSelectionMark
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
@@ -1358,8 +1360,18 @@ private fun CardVisibilityFilterButton(
     onSelect: (CardVisibilityFilter) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var pendingFilter by remember { mutableStateOf<CardVisibilityFilter?>(null) }
+    var dismissToken by remember { mutableIntStateOf(0) }
+    val shownFilter = pendingFilter ?: filter
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(filter) {
+        if (pendingFilter == filter) pendingFilter = null
+    }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(onClick = {
+            dismissToken++
+            expanded = true
+        }) {
             AnimatedContent(targetState = filter) { current ->
                 Icon(
                     painter = painterResource(current.iconRes()),
@@ -1369,13 +1381,16 @@ private fun CardVisibilityFilterButton(
         }
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = {
+                dismissToken++
+                expanded = false
+            },
             offset = DpOffset(x = 0.dp, y = 8.dp),
             shape = MaterialTheme.shapes.large,
             containerColor = ContainerLowest
         ) {
             CardVisibilityFilter.entries.forEach { option ->
-                val selected = option == filter
+                val selected = option == shownFilter
                 val color = if (selected) MaterialTheme.colorScheme.primary else OnSurface
                 DropdownMenuItem(
                     text = {
@@ -1391,9 +1406,22 @@ private fun CardVisibilityFilterButton(
                             tint = color
                         )
                     },
+                    trailingIcon = {
+                        MenuSelectionMark(selected = selected)
+                    },
                     onClick = {
-                        expanded = false
-                        if (!selected) onSelect(option)
+                        if (selected) {
+                            dismissToken++
+                            expanded = false
+                        } else {
+                            pendingFilter = option
+                            onSelect(option)
+                            val token = ++dismissToken
+                            scope.launch {
+                                awaitMenuSelectionMark()
+                                if (token == dismissToken) expanded = false
+                            }
+                        }
                     }
                 )
             }

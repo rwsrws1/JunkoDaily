@@ -319,8 +319,9 @@ private fun SingleEventTimelineRow(
     val iconShape = remember(item.cardShape) {
         PresetShape.fromName(item.cardShape).polygon
     }.toShape()
-    val timeText = remember(item.isCompleted, item.completedAt, timeFormatter) {
-        if (!item.isCompleted) {
+    val openTodo = item.isTodo() && !item.isCompleted
+    val timeText = remember(item.isCompleted, openTodo, item.completedAt, timeFormatter) {
+        if (!item.isCompleted && !openTodo) {
             "--:--"
         } else {
             item.completedAt
@@ -442,7 +443,7 @@ private fun SingleEventTimelineRow(
                             .background(iconColor)
                     )
                     Spacer(Modifier.width(16.dp))
-                    val canEditTime = !concealed && (!item.isTodo() || item.isCompleted)
+                    val canEditTime = !concealed && !openTodo
                     Box(
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.extraSmall)
@@ -462,13 +463,15 @@ private fun SingleEventTimelineRow(
                             .padding(horizontal = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = "00:00",
-                            modifier = Modifier.alpha(0f),
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontFeatureSettings = "tnum",
+                        if (!openTodo) {
+                            Text(
+                                text = "00:00",
+                                modifier = Modifier.alpha(0f),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFeatureSettings = "tnum",
+                                )
                             )
-                        )
+                        }
                         Text(
                             text = timeText,
                             style = MaterialTheme.typography.bodyLarge.copy(
@@ -478,7 +481,7 @@ private fun SingleEventTimelineRow(
                         )
                     }
                 }
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(if (openTodo) 8.dp else 16.dp))
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -501,6 +504,9 @@ private fun SingleEventTimelineRow(
                             onClick = {
                                 performClickHaptic()
                                 val current = latestItem
+                                if (!current.isCompleted) {
+                                    soundManager.playTodoSound()
+                                }
                                 handler(
                                     RoutineContract.Intent.SetTodoSettled(
                                         cardId = current.cardId,

@@ -26,7 +26,7 @@ fun RoutineCardsAndLogs.todoOnDate(date: LocalDate): RoutineDailyLog? {
         cardId = card.id,
         recordDate = date,
         isCompleted = settled,
-        completedAt = if (settled) dayLog?.completedAt else null,
+        completedAt = if (settled) dayLog?.completedAt else origin?.completedAt,
         noteText = noteText,
         noteImage = noteImage,
     )

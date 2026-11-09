@@ -102,7 +102,9 @@ import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.AppBarTitle
 import com.junko.junkodaily.core.designsystem.components.DeleteCardDialog
 import com.junko.junkodaily.core.designsystem.components.FloatingActionButtonPrimary
+import com.junko.junkodaily.core.designsystem.components.MenuSelectionMark
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
+import com.junko.junkodaily.core.designsystem.components.awaitMenuSelectionMark
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
@@ -868,11 +870,14 @@ private fun ChartLayoutModeMenu(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var dismissToken by remember { mutableIntStateOf(0) }
     val performClickHaptic = rememberClickHaptic()
+    val scope = rememberCoroutineScope()
     Box(modifier) {
         IconButton(
             onClick = {
                 performClickHaptic()
+                dismissToken++
                 expanded = true
             }
         ) {
@@ -885,7 +890,10 @@ private fun ChartLayoutModeMenu(
         }
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = {
+                dismissToken++
+                expanded = false
+            },
             shape = MaterialTheme.shapes.large,
             containerColor = ContainerLowest,
         ) {
@@ -894,10 +902,17 @@ private fun ChartLayoutModeMenu(
                 iconRes = R.drawable.table_rows_filled,
                 selected = singleColumn,
                 onClick = {
-                    expanded = false
-                    if (!singleColumn) {
+                    if (singleColumn) {
+                        dismissToken++
+                        expanded = false
+                    } else {
                         performClickHaptic()
                         onSingleColumnChange(true)
+                        val token = ++dismissToken
+                        scope.launch {
+                            awaitMenuSelectionMark()
+                            if (token == dismissToken) expanded = false
+                        }
                     }
                 }
             )
@@ -906,10 +921,17 @@ private fun ChartLayoutModeMenu(
                 iconRes = R.drawable.grid_on_filled,
                 selected = !singleColumn,
                 onClick = {
-                    expanded = false
-                    if (singleColumn) {
+                    if (!singleColumn) {
+                        dismissToken++
+                        expanded = false
+                    } else {
                         performClickHaptic()
                         onSingleColumnChange(false)
+                        val token = ++dismissToken
+                        scope.launch {
+                            awaitMenuSelectionMark()
+                            if (token == dismissToken) expanded = false
+                        }
                     }
                 }
             )
@@ -933,6 +955,9 @@ private fun ChartLayoutMenuItem(
                 contentDescription = null,
                 tint = color,
             )
+        },
+        trailingIcon = {
+            MenuSelectionMark(selected = selected)
         },
         colors = MenuDefaults.itemColors(
             textColor = color,

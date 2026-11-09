@@ -34,7 +34,7 @@ private const val CARDS_WITH_LOGS_BY_DATE = """
         END AS isCompleted,
         CASE
             WHEN $IS_TODO_CARD AND c.todoSettledDate = :date THEN l.completedAt
-            WHEN $IS_TODO_CARD THEN NULL
+            WHEN $IS_TODO_CARD THEN origin.completedAt
             ELSE l.completedAt
         END AS completedAt,
         CASE

@@ -14,6 +14,7 @@ interface SoundManager {
     fun playWriteSound()
     fun playEraserSound()
     fun playCheerSound()
+    fun playTodoSound()
     fun release()
 }
 
@@ -22,6 +23,7 @@ class RealSoundManager(context: Context) : SoundManager {
     private val writeSound: Int
     private val eraserSound: Int
     private val cheerSound: Int
+    private val todoSound: Int
 
     init {
         val audioAttributes = AudioAttributes.Builder()
@@ -38,6 +40,7 @@ class RealSoundManager(context: Context) : SoundManager {
         writeSound = soundPool.load(context, R.raw.write_sound, 1)
         eraserSound = soundPool.load(context, R.raw.eraser_sound, 1)
         cheerSound = soundPool.load(context, R.raw.cheer_sound, 1)
+        todoSound = soundPool.load(context, R.raw.todo_sound, 1)
     }
 
     override fun playWriteSound() {
@@ -55,6 +58,10 @@ class RealSoundManager(context: Context) : SoundManager {
         soundPool.play(cheerSound, 1.0f, 1.0f, 1, 0, 1.0f)
     }
 
+    override fun playTodoSound() {
+        soundPool.play(todoSound, 1.0f, 1.0f, 1, 0, 1.0f)
+    }
+
     override fun release() {
         soundPool.release()
     }
@@ -64,6 +71,7 @@ class NoOpSoundManager : SoundManager {
     override fun playWriteSound() {}
     override fun playEraserSound() {}
     override fun playCheerSound() {}
+    override fun playTodoSound() {}
     override fun release() {}
 }
 
@@ -106,6 +114,10 @@ private class EnabledSoundManager(
 
     override fun playCheerSound() {
         if (isEnabled()) delegate.playCheerSound()
+    }
+
+    override fun playTodoSound() {
+        if (isEnabled()) delegate.playTodoSound()
     }
 
     override fun release() {

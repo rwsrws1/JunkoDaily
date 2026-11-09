@@ -317,6 +317,7 @@ private fun CalendarDayDetailCard(
                         isLandscape = isLandscape,
                         isFirst = isFirst,
                         isLast = isLast,
+                        alignTimeColumn = !isTodo || log.isCompleted,
                         onTimeClick = if (isTodo && !log.isCompleted) null else ({ onTimeClick(log) }),
                     )
                     }
@@ -346,6 +347,7 @@ private fun CalendarDayTimelineRow(
     isLandscape: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
+    alignTimeColumn: Boolean,
     onTimeClick: (() -> Unit)?,
 ) {
     val density = LocalDensity.current
@@ -432,13 +434,15 @@ private fun CalendarDayTimelineRow(
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "00:00",
-                        modifier = Modifier.alpha(0f),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFeatureSettings = "tnum",
+                    if (alignTimeColumn) {
+                        Text(
+                            text = "00:00",
+                            modifier = Modifier.alpha(0f),
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontFeatureSettings = "tnum",
+                            )
                         )
-                    )
+                    }
                     Text(
                         text = timeText,
                         style = MaterialTheme.typography.bodyLarge.copy(
@@ -449,7 +453,7 @@ private fun CalendarDayTimelineRow(
                 }
             }
 
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(if (alignTimeColumn) 16.dp else 8.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)

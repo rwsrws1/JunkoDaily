@@ -95,19 +95,30 @@ private data class StrikeSegment(val left: Float, val right: Float, val y: Float
 
 private fun strikeSegments(layout: TextLayoutResult, bodyLength: Int): List<StrikeSegment> {
     if (bodyLength <= 0 || layout.lineCount == 0) return emptyList()
-    val lastLine = layout.getLineForOffset(bodyLength - 1)
+    val textLength = layout.layoutInput.text.length
+    if (textLength == 0) return emptyList()
+    val lastBody = (bodyLength - 1).coerceAtMost(textLength - 1)
+    val lastLine = layout.getLineForOffset(lastBody)
     val segments = ArrayList<StrikeSegment>(lastLine + 1)
     for (line in 0..lastLine) {
         val lineStart = layout.getLineStart(line)
-        if (lineStart >= bodyLength) continue
+        if (lineStart >= bodyLength || lineStart >= textLength) continue
         val visibleEnd = layout.getLineEnd(line, true)
         if (visibleEnd <= lineStart) continue
-        val endOffset = if (visibleEnd <= bodyLength) visibleEnd else bodyLength
+        val endOffset = min(visibleEnd, bodyLength)
         if (endOffset <= lineStart) continue
-        val xStart = layout.getCursorRect(lineStart).left
-        val xEnd = layout.getCursorRect(endOffset).left
-        val left = min(xStart, xEnd)
-        val right = max(xStart, xEnd)
+        // 换行处的光标在下一行行首，用它量宽度会把满行收成 0，横线就只剩最后一行。
+        val left: Float
+        val right: Float
+        if (visibleEnd <= bodyLength) {
+            left = layout.getLineLeft(line)
+            right = layout.getLineRight(line)
+        } else {
+            val startBox = layout.getBoundingBox(lineStart)
+            val endBox = layout.getBoundingBox((endOffset - 1).coerceAtMost(textLength - 1))
+            left = min(startBox.left, endBox.left)
+            right = max(startBox.right, endBox.right)
+        }
         if (right - left < 0.5f) continue
         val top = layout.getLineTop(line)
         val bottom = layout.getLineBottom(line)
