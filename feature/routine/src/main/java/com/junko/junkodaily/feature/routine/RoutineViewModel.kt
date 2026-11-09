@@ -6,6 +6,7 @@ import com.junko.junkodaily.core.data.api.RoutineRepoApi
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.SingleEventKind
+import com.junko.junkodaily.core.model.withCompletedTime
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -168,6 +169,14 @@ class RoutineViewModel @Inject constructor(
                         )
                     )
                     repo.setHasClickedCardToCheckIn(true)
+                }
+            }
+
+            is RoutineContract.Intent.UpdateEventTime -> {
+                viewModelScope.launch {
+                    val updated = intent.log.withCompletedTime(intent.hour, intent.minute)
+                        ?: return@launch
+                    repo.updateDailyLog(updated)
                 }
             }
 

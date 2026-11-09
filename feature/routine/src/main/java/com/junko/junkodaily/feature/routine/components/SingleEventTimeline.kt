@@ -65,11 +65,13 @@ import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.SweepStrikeText
+import com.junko.junkodaily.core.designsystem.components.TimeInputDialog
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCardWithLog
+import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.isTodo
 import com.junko.junkodaily.core.model.openTodoAgeDays
 import com.junko.junkodaily.core.model.recordAnchor
@@ -219,6 +221,14 @@ internal fun SingleEventTimeline(
     onMenuExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val handler = LocalHandler.current
+    var editingItem by remember { mutableStateOf<RoutineCardWithLog?>(null) }
+    var editingSession by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(currentDate) {
+        editingItem = null
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         events.forEachIndexed { index, item ->
             key(item.cardId) {
@@ -234,10 +244,42 @@ internal fun SingleEventTimeline(
                     soundManager = soundManager,
                     onEditClick = onEditClick,
                     onDeleteClick = onDeleteClick,
+                    onTimeClick = { clicked ->
+                        editingSession++
+                        editingItem = clicked
+                    },
                     onFirstRowPositioned = onFirstRowPositioned,
                     onMenuExpandedChange = onMenuExpandedChange,
                 )
             }
+        }
+    }
+    editingItem?.let { item ->
+        val zoned = item.completedAt?.atZone(ZoneId.systemDefault())
+        key(item.cardId, item.recordDate, editingSession) {
+            TimeInputDialog(
+                stateKey = editingSession,
+                initialHour = zoned?.hour ?: 0,
+                initialMinute = zoned?.minute ?: 0,
+                onConfirm = { hour, minute ->
+                    handler(
+                        RoutineContract.Intent.UpdateEventTime(
+                            log = RoutineDailyLog(
+                                cardId = item.cardId,
+                                recordDate = item.recordDate ?: currentDate,
+                                isCompleted = item.isCompleted,
+                                completedAt = item.completedAt,
+                                noteText = item.noteText,
+                                noteImage = item.noteImage,
+                            ),
+                            hour = hour,
+                            minute = minute,
+                        )
+                    )
+                    editingItem = null
+                },
+                onDismiss = { editingItem = null },
+            )
         }
     }
 }
@@ -256,6 +298,7 @@ private fun SingleEventTimelineRow(
     soundManager: SoundManager,
     onEditClick: (RoutineCardWithLog) -> Unit,
     onDeleteClick: (Long) -> Unit,
+    onTimeClick: (RoutineCardWithLog) -> Unit,
     onFirstRowPositioned: (Rect) -> Unit,
     onMenuExpandedChange: (Boolean) -> Unit,
 ) {
@@ -391,7 +434,26 @@ private fun SingleEventTimelineRow(
                             .background(iconColor)
                     )
                     Spacer(Modifier.width(16.dp))
-                    Box(contentAlignment = Alignment.Center) {
+                    val canEditTime = !concealed && (!item.isTodo() || item.isCompleted)
+                    Box(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .then(
+                                if (canEditTime) {
+                                    Modifier.combinedClickable(
+                                        onClick = {
+                                            performClickHaptic()
+                                            onTimeClick(latestItem)
+                                        },
+                                        onLongClick = { openMenu() },
+                                    )
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
                             text = "00:00",
                             modifier = Modifier.alpha(0f),

@@ -1,6 +1,7 @@
 package com.junko.junkodaily.feature.routine
 
 import com.junko.junkodaily.core.model.CardVisibilityFilter
+import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.UserUsageData
@@ -61,6 +62,11 @@ class RoutineContract {
             val completedAt: Instant,
             val noteText: String = "",
             val noteImage: String = "",
+        ) : Intent
+        data class UpdateEventTime(
+            val log: RoutineDailyLog,
+            val hour: Int,
+            val minute: Int,
         ) : Intent
         data object DismissCheckInCardHint : Intent
         data object DismissNoteHint : Intent
