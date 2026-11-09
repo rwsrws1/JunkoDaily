@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.junko.junkodaily.core.model.CardVisibilityFilter
 import com.junko.junkodaily.core.model.UserUsageData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -37,6 +38,7 @@ class UserUsageDataSource @Inject constructor(
         val SOUND_EFFECTS_DISABLED = booleanPreferencesKey("sound_effects_disabled")
         val VIBRATION_DISABLED = booleanPreferencesKey("vibration_disabled")
         val NOTE_IMAGE_DEFAULT_EXPANDED = booleanPreferencesKey("note_image_default_expanded")
+        val CARD_VISIBILITY_FILTER = stringPreferencesKey("card_visibility_filter")
     }
 
     val userUsageData: Flow<UserUsageData> = dataStore.data.map { preferences ->
@@ -62,6 +64,7 @@ class UserUsageDataSource @Inject constructor(
             soundEffectsDisabled = preferences[Keys.SOUND_EFFECTS_DISABLED] ?: false,
             vibrationDisabled = preferences[Keys.VIBRATION_DISABLED] ?: false,
             noteImageDefaultExpanded = preferences[Keys.NOTE_IMAGE_DEFAULT_EXPANDED] ?: false,
+            cardVisibilityFilter = CardVisibilityFilter.fromStorage(preferences[Keys.CARD_VISIBILITY_FILTER]),
         )
     }
 
@@ -147,6 +150,10 @@ class UserUsageDataSource @Inject constructor(
 
     suspend fun setNoteImageDefaultExpanded(value: Boolean) {
         dataStore.edit { it[Keys.NOTE_IMAGE_DEFAULT_EXPANDED] = value }
+    }
+
+    suspend fun setCardVisibilityFilter(value: CardVisibilityFilter) {
+        dataStore.edit { it[Keys.CARD_VISIBILITY_FILTER] = value.storageValue }
     }
 
     suspend fun setCardMenuGuideCompleted() {

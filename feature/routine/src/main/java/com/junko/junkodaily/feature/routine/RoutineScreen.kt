@@ -48,6 +48,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -118,6 +119,7 @@ import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
+import com.junko.junkodaily.core.model.CardVisibilityFilter
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.components.BirthdayBanner
@@ -428,6 +430,12 @@ fun RoutineScreen(
                         AppBarTitle(title = stringResource(R.string.routine_screen_title))
                     },
                     actions = {
+                        CardVisibilityFilterButton(
+                            filter = uiState.usageData.cardVisibilityFilter,
+                            onSelect = { filter ->
+                                handler(RoutineContract.Intent.SetCardVisibilityFilter(filter))
+                            }
+                        )
                         SettingsIconButton(onClick = naviToSettingScreen)
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -600,49 +608,64 @@ fun RoutineScreen(
                             }
                         }
 
-                        val cardWithLogsForThisPage = uiState.cardWithLogsMap[pageDate] ?: emptyList()
+                        val cardWithLogsForThisPage = uiState.cardWithLogsMap[pageDate].orEmpty()
+                        val visibilityFilter = uiState.usageData.cardVisibilityFilter
+                        val visibleCardsForThisPage = remember(cardWithLogsForThisPage, visibilityFilter) {
+                            cardWithLogsForThisPage.filter { visibilityFilter.matches(it.hidden) }
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CardGrid(
-                                    cardWithLogs = cardWithLogsForThisPage,
-                                    currentDate = pageDate,
-                                    activeBackCardId = if (activeBackCardDate == pageDate) activeBackCard?.cardId else null,
-                                    trackFirstCardBounds = trackCardBounds && page == pagerState.currentPage,
-                                    onCompletedCardClick = { card, date, bounds ->
-                                        containerBounds = containerCoordinatesHolder.currentBoundsInRoot()
-                                        activeBackCard = card
-                                        activeBackCardDate = date
-                                        activeBackCardOriginBounds = bounds
-                                    },
-                                    onEditClick = { card ->
-                                        editingCard = card
-                                        isShowCardPicker = true
-                                    },
-                                    onDeleteClick = { cardId ->
-                                        deleteCardId = cardId
-                                        isShowDeleteDialog = true
-                                    },
-                                    onFirstCardPositioned = { bounds ->
-                                        if (page == pagerState.currentPage) {
-                                            firstCardBounds = bounds
-                                        }
-                                    },
-                                    onScratchingChange = { isCheckInAnimating = it },
-                                    onMenuExpandedChange = { expanded ->
-                                        if (expanded && (step == OnboardingStep.LongPress || step == OnboardingStep.CloseMenu)) {
-                                            guideMenuOpen = true
-                                        }
-                                        if (!expanded && guideMenuOpen) {
-                                            handler(RoutineContract.Intent.DismissCardMenuHint)
-                                            guideMenuOpen = false
-                                        }
-                                        isAnyCardMenuOpen = expanded
-                                    },
-                                    state = lazyGridState
-                                )
+                                if (visibleCardsForThisPage.isEmpty() && cardWithLogsForThisPage.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.no_cards_for_current_filter),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            color = OnSurface.copy(alpha = 0.75f)
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(horizontal = 32.dp)
+                                    )
+                                } else {
+                                    CardGrid(
+                                        cardWithLogs = visibleCardsForThisPage,
+                                        currentDate = pageDate,
+                                        activeBackCardId = if (activeBackCardDate == pageDate) activeBackCard?.cardId else null,
+                                        trackFirstCardBounds = trackCardBounds && page == pagerState.currentPage,
+                                        onCompletedCardClick = { card, date, bounds ->
+                                            containerBounds = containerCoordinatesHolder.currentBoundsInRoot()
+                                            activeBackCard = card
+                                            activeBackCardDate = date
+                                            activeBackCardOriginBounds = bounds
+                                        },
+                                        onEditClick = { card ->
+                                            editingCard = card
+                                            isShowCardPicker = true
+                                        },
+                                        onDeleteClick = { cardId ->
+                                            deleteCardId = cardId
+                                            isShowDeleteDialog = true
+                                        },
+                                        onFirstCardPositioned = { bounds ->
+                                            if (page == pagerState.currentPage) {
+                                                firstCardBounds = bounds
+                                            }
+                                        },
+                                        onScratchingChange = { isCheckInAnimating = it },
+                                        onMenuExpandedChange = { expanded ->
+                                            if (expanded && (step == OnboardingStep.LongPress || step == OnboardingStep.CloseMenu)) {
+                                                guideMenuOpen = true
+                                            }
+                                            if (!expanded && guideMenuOpen) {
+                                                handler(RoutineContract.Intent.DismissCardMenuHint)
+                                                guideMenuOpen = false
+                                            }
+                                            isAnyCardMenuOpen = expanded
+                                        },
+                                        state = lazyGridState
+                                    )
+                                }
                             }
                         }
                     }
@@ -1038,6 +1061,40 @@ fun CardGrid(
                     DropdownMenuItem(
                         text = {
                             Text(
+                                text = stringResource(
+                                    if (item.hidden) R.string.unhide_card else R.string.hide_card
+                                )
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(
+                                    if (item.hidden) {
+                                        R.drawable.visibility_24px
+                                    } else {
+                                        R.drawable.visibility_off_24px
+                                    }
+                                ),
+                                contentDescription = stringResource(
+                                    if (item.hidden) R.string.unhide_card else R.string.hide_card
+                                ),
+                                tint = OnSurface
+                            )
+                        },
+                        onClick = {
+                            isMenuExpanded = false
+                            onMenuExpandedChange(false)
+                            handler(
+                                RoutineContract.Intent.SetCardHidden(
+                                    cardId = item.cardId,
+                                    hidden = !item.hidden
+                                )
+                            )
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
                                 text = stringResource(R.string.delete_card),
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -1080,6 +1137,67 @@ fun CardGrid(
             }
         }
     }
+}
+
+@Composable
+private fun CardVisibilityFilterButton(
+    filter: CardVisibilityFilter,
+    onSelect: (CardVisibilityFilter) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            AnimatedContent(targetState = filter) { current ->
+                Icon(
+                    painter = painterResource(current.iconRes()),
+                    contentDescription = stringResource(current.labelRes()),
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            offset = DpOffset(x = 0.dp, y = 8.dp),
+            shape = MaterialTheme.shapes.large,
+            containerColor = ContainerLowest
+        ) {
+            CardVisibilityFilter.entries.forEach { option ->
+                val selected = option == filter
+                val color = if (selected) MaterialTheme.colorScheme.primary else OnSurface
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(option.labelRes()),
+                            color = color
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(option.iconRes()),
+                            contentDescription = null,
+                            tint = color
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        if (!selected) onSelect(option)
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun CardVisibilityFilter.iconRes(): Int = when (this) {
+    CardVisibilityFilter.Unhidden -> R.drawable.visibility_24px
+    CardVisibilityFilter.Hidden -> R.drawable.visibility_off_24px
+    CardVisibilityFilter.All -> R.drawable.apps_24px
+}
+
+private fun CardVisibilityFilter.labelRes(): Int = when (this) {
+    CardVisibilityFilter.Unhidden -> R.string.filter_unhidden_only
+    CardVisibilityFilter.Hidden -> R.string.filter_hidden_only
+    CardVisibilityFilter.All -> R.string.filter_show_all
 }
 
 @Preview

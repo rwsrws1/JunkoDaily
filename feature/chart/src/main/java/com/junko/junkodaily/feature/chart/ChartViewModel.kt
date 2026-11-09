@@ -22,7 +22,10 @@ class ChartViewModel @Inject constructor(
     ) { cardsAndLogs, usageData ->
         ChartContract.UiState(
             isLoading = false,
-            cardsAndLogs = cardsAndLogs.filter { it.card.singleEventDate == null },
+            cardsAndLogs = cardsAndLogs.filter {
+                it.card.singleEventDate == null &&
+                    usageData.cardVisibilityFilter.matches(it.card.hidden)
+            },
             usageData = usageData
         )
     }

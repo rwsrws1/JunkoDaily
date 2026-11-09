@@ -3,6 +3,12 @@
     <string name="routine_empty_title">当前还没有添加日常记录</string>
     <string name="edit_card">编辑卡片</string>
     <string name="delete_card">删除卡片</string>
+    <string name="hide_card">隐藏卡片</string>
+    <string name="unhide_card">取消隐藏</string>
+    <string name="filter_unhidden_only">仅未隐藏</string>
+    <string name="filter_hidden_only">仅隐藏</string>
+    <string name="filter_show_all">显示全部</string>
+    <string name="no_cards_for_current_filter">当前筛选下没有卡片</string>
     <string name="cancel_check_in">取消打卡</string>
     <string name="card_note_placeholder">写点什么…</string>
     <string name="card_note_add_image">添加图片</string>

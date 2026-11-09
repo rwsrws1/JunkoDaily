@@ -22,7 +22,9 @@ class CalendarViewModel @Inject constructor(
     ) { cardsAndLogs, usageData ->
         CalendarContract.UiState(
             isLoading = false,
-            cardsAndLogs = cardsAndLogs,
+            cardsAndLogs = cardsAndLogs.filter {
+                usageData.cardVisibilityFilter.matches(it.card.hidden)
+            },
             usageData = usageData
         )
     }

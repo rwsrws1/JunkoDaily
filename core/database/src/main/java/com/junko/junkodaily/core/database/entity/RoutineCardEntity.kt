@@ -1,5 +1,6 @@
 package com.junko.junkodaily.core.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.junko.junkodaily.core.model.RoutineCard
@@ -15,6 +16,8 @@ data class RoutineCardEntity(
     val cardImage: String,
     val cardShape: String,
     val singleEventDate: LocalDate? = null,
+    @ColumnInfo(defaultValue = "0")
+    val hidden: Boolean = false,
 )
 
 fun RoutineCardEntity.asRoutineCard() = RoutineCard(
@@ -24,6 +27,7 @@ fun RoutineCardEntity.asRoutineCard() = RoutineCard(
     cardImage = cardImage,
     cardShape = cardShape,
     singleEventDate = singleEventDate,
+    hidden = hidden,
 )
 
 fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
@@ -33,4 +37,5 @@ fun RoutineCard.asRoutineCardEntity() = RoutineCardEntity(
     cardImage = cardImage,
     cardShape = cardShape,
     singleEventDate = singleEventDate,
+    hidden = hidden,
 )

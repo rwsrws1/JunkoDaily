@@ -11,4 +11,5 @@ data class RoutineCard(
     val cardImage: String = "",
     val cardShape: String = "",
     val singleEventDate: LocalDate? = null,
+    val hidden: Boolean = false,
 )

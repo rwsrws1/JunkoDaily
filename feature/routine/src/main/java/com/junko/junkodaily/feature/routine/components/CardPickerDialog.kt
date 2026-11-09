@@ -676,6 +676,7 @@ fun CardPickerDialog(
                                             cardImage = selectImage,
                                             cardShape = shapeList[selectedShapeIndex].shapeName,
                                             singleEventDate = editingCard.singleEventDate,
+                                            hidden = editingCard.hidden,
                                         )
                                     )
                                 } else {

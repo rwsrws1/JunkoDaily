@@ -22,6 +22,7 @@ data class UserUsageData(
     val soundEffectsDisabled: Boolean = false,
     val vibrationDisabled: Boolean = false,
     val noteImageDefaultExpanded: Boolean = false,
+    val cardVisibilityFilter: CardVisibilityFilter = CardVisibilityFilter.Unhidden,
 ) {
     val onboardingStep: OnboardingStep
         get() {

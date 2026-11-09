@@ -1,5 +1,6 @@
 package com.junko.junkodaily.feature.routine
 
+import com.junko.junkodaily.core.model.CardVisibilityFilter
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.UserUsageData
 import java.time.Instant
@@ -37,8 +38,11 @@ class RoutineContract {
             val cardImage: String = "",
             val cardShape: String = "",
             val singleEventDate: LocalDate? = null,
+            val hidden: Boolean = false,
         ) : Intent
         data class DeleteCardById(val cardId: Long) : Intent
+        data class SetCardHidden(val cardId: Long, val hidden: Boolean) : Intent
+        data class SetCardVisibilityFilter(val filter: CardVisibilityFilter) : Intent
         data class UpsertDailyLog(
             val cardId: Long = 0,
             val recordDate: LocalDate,

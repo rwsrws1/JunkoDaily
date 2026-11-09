@@ -1,5 +1,6 @@
 package com.junko.junkodaily.core.data.api
 
+import com.junko.junkodaily.core.model.CardVisibilityFilter
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
@@ -13,6 +14,7 @@ interface RoutineRepoApi {
     suspend fun updateCard(card: RoutineCard)
     fun getAllCards(): Flow<List<RoutineCard>>
     suspend fun deleteCardById(cardId: Long)
+    suspend fun setCardHidden(cardId: Long, hidden: Boolean)
     suspend fun upsertDailyLog(log: RoutineDailyLog)
     suspend fun updateDailyLog(log: RoutineDailyLog)
     fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>>
@@ -44,5 +46,6 @@ interface RoutineRepoApi {
     suspend fun setSoundEffectsDisabled(value: Boolean)
     suspend fun setVibrationDisabled(value: Boolean)
     suspend fun setNoteImageDefaultExpanded(value: Boolean)
+    suspend fun setCardVisibilityFilter(value: CardVisibilityFilter)
     suspend fun setCardMenuGuideCompleted()
 }

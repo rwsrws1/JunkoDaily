@@ -3,6 +3,12 @@
     <string name="routine_empty_title">No routine cards yet</string>
     <string name="edit_card">Edit Card</string>
     <string name="delete_card">Delete Card</string>
+    <string name="hide_card">Hide card</string>
+    <string name="unhide_card">Unhide card</string>
+    <string name="filter_unhidden_only">Unhidden only</string>
+    <string name="filter_hidden_only">Hidden only</string>
+    <string name="filter_show_all">Show all</string>
+    <string name="no_cards_for_current_filter">No cards for this filter</string>
     <string name="cancel_check_in">Cancel Check-in</string>
     <string name="card_note_placeholder">Write something…</string>
     <string name="card_note_add_image">Add Image</string>

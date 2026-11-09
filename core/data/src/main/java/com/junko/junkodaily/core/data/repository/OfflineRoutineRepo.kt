@@ -12,6 +12,7 @@ import com.junko.junkodaily.core.database.entity.asRoutineCardsAndLogs
 import com.junko.junkodaily.core.database.entity.asRoutineDailyLog
 import com.junko.junkodaily.core.database.entity.asRoutineDailyLogEntity
 import com.junko.junkodaily.core.datastore.UserUsageDataSource
+import com.junko.junkodaily.core.model.CardVisibilityFilter
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
@@ -57,6 +58,10 @@ class OfflineRoutineRepo @Inject constructor(
 
     override suspend fun deleteCardById(cardId: Long) {
         userDataDao.deleteCardById(cardId)
+    }
+
+    override suspend fun setCardHidden(cardId: Long, hidden: Boolean) {
+        userDataDao.setCardHidden(cardId, hidden)
     }
 
     override suspend fun upsertDailyLog(log: RoutineDailyLog) {
@@ -129,6 +134,7 @@ class OfflineRoutineRepo @Inject constructor(
                 put("cardImage", item.card.cardImage)
                 put("cardShape", item.card.cardShape)
                 item.card.singleEventDate?.let { put("singleEventDate", it.toString()) }
+                put("hidden", item.card.hidden)
             }
             val logsArray = JSONArray()
             for (log in item.logs) {
@@ -178,6 +184,7 @@ class OfflineRoutineRepo @Inject constructor(
                 cardImage = cardObj.optString("cardImage", ""),
                 cardShape = cardObj.optString("cardShape", ""),
                 singleEventDate = singleEventDate,
+                hidden = cardObj.optBoolean("hidden", false),
             )
             cardsToInsert.add(cardEntity)
 
@@ -307,6 +314,10 @@ class OfflineRoutineRepo @Inject constructor(
 
     override suspend fun setNoteImageDefaultExpanded(value: Boolean) {
         userUsageDataSource.setNoteImageDefaultExpanded(value)
+    }
+
+    override suspend fun setCardVisibilityFilter(value: CardVisibilityFilter) {
+        userUsageDataSource.setCardVisibilityFilter(value)
     }
 
     override suspend fun setCardMenuGuideCompleted() {

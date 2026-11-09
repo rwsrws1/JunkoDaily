@@ -116,6 +116,7 @@ class RoutineViewModel @Inject constructor(
                             cardImage = intent.cardImage,
                             cardShape = intent.cardShape,
                             singleEventDate = intent.singleEventDate,
+                            hidden = intent.hidden,
                         )
                     )
                 }
@@ -123,6 +124,14 @@ class RoutineViewModel @Inject constructor(
 
             is RoutineContract.Intent.DeleteCardById -> {
                 viewModelScope.launch { repo.deleteCardById(intent.cardId) }
+            }
+
+            is RoutineContract.Intent.SetCardHidden -> {
+                viewModelScope.launch { repo.setCardHidden(intent.cardId, intent.hidden) }
+            }
+
+            is RoutineContract.Intent.SetCardVisibilityFilter -> {
+                viewModelScope.launch { repo.setCardVisibilityFilter(intent.filter) }
             }
 
             is RoutineContract.Intent.UpsertDailyLog -> {

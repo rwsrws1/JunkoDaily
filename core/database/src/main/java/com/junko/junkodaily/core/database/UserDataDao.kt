@@ -31,6 +31,9 @@ interface UserDataDao {
     @Query("DELETE FROM routine_card WHERE id = :cardId")
     suspend fun deleteCardById(cardId: Long)
 
+    @Query("UPDATE routine_card SET hidden = :hidden WHERE id = :cardId")
+    suspend fun setCardHidden(cardId: Long, hidden: Boolean)
+
 
     // ================= 2. 每日打卡记录 CRUD =================
 
@@ -64,7 +67,8 @@ interface UserDataDao {
             l.completedAt AS completedAt,
             COALESCE(l.noteText, '') AS noteText,
             COALESCE(l.noteImage, '') AS noteImage,
-            c.singleEventDate AS singleEventDate
+            c.singleEventDate AS singleEventDate,
+            c.hidden AS hidden
         FROM routine_card c
         LEFT JOIN routine_daily_log l 
             ON c.id = l.cardId AND l.recordDate = :date
