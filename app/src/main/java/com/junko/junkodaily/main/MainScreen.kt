@@ -17,11 +17,17 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalWideNavigationRail
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
@@ -234,12 +240,12 @@ private fun TopLevelNavigationBar(
     onTrackedNavPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val performClickHaptic = rememberClickHaptic()
-    NavigationBar(
+    ShortNavigationBar(
         containerColor = Container
     ) {
         TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
             val selected = navKey == currentKey
-            NavigationBarItem(
+            ShortNavigationBarItem(
                 selected = selected,
                 onClick = {
                     if (!selected) {
@@ -256,7 +262,6 @@ private fun TopLevelNavigationBar(
                     )
                 },
                 label = { Text(stringResource(navItem.iconTextId)) },
-                alwaysShowLabel = true,
                 modifier = if (navKey == trackedNavKey && onTrackedNavPositioned != null) {
                     Modifier.onGloballyPositioned(onTrackedNavPositioned)
                 } else {
@@ -275,12 +280,15 @@ private fun TopLevelNavigationRail(
     onTrackedNavPositioned: ((LayoutCoordinates) -> Unit)? = null,
 ) {
     val performClickHaptic = rememberClickHaptic()
-    NavigationRail(
-        containerColor = Container
+    WideNavigationRail(
+        colors = WideNavigationRailDefaults.colors(
+            containerColor = Container
+        )
     ) {
         TOP_LEVEL_NAV_ITEMS.forEach { (navKey, navItem) ->
             val selected = navKey == currentKey
-            NavigationRailItem(
+            WideNavigationRailItem(
+                railExpanded = false,
                 selected = selected,
                 onClick = {
                     if (!selected) {
@@ -297,7 +305,6 @@ private fun TopLevelNavigationRail(
                     )
                 },
                 label = { Text(stringResource(navItem.iconTextId)) },
-                alwaysShowLabel = true,
                 modifier = if (navKey == trackedNavKey && onTrackedNavPositioned != null) {
                     Modifier.onGloballyPositioned(onTrackedNavPositioned)
                 } else {

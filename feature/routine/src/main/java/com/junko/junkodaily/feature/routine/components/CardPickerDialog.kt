@@ -138,6 +138,9 @@ import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
+import com.junko.junkodaily.core.designsystem.isTablet
+import com.junko.junkodaily.core.designsystem.isTabletLandscape
+import com.junko.junkodaily.core.designsystem.isTabletPortrait
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.SingleEventKind
 import com.junko.junkodaily.core.model.recordAnchor
@@ -927,7 +930,7 @@ fun CardPickerDialog(
             )
 
             Box(
-                modifier = (if (adaptiveInfo.isLandscapeMedium()) {
+                modifier = (if (adaptiveInfo.isLandscapeMedium() && !adaptiveInfo.isTablet()) {
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -940,7 +943,7 @@ fun CardPickerDialog(
             ) {
                 ImageAreaCard(
                     Modifier
-                        .fillMaxHeight(if (adaptiveInfo.isLandscapeMedium()) 0.8f else 1f)
+                        .fillMaxHeight(if (adaptiveInfo.isLandscapeMedium() && !adaptiveInfo.isTablet()) 0.8f else 1f)
                         .aspectRatio(1f),
                     targetShape = shapeList[selectedShapeIndex].polygon,
                     imageColor = animColor,
@@ -957,14 +960,15 @@ fun CardPickerDialog(
     val flip = flipProgress.value
     val showingNoteBack = flip > 0.5f
     val isLandscapePicker = adaptiveInfo.isLandscapeMedium()
+    val isTablet = adaptiveInfo.isTablet()
     val dialogWidth = lerp(
-        if (isLandscapePicker) 600.dp else 300.dp,
-        if (isLandscapePicker) 420.dp else 300.dp,
+        if (isLandscapePicker && !isTablet) 600.dp else 300.dp,
+        if (isLandscapePicker && !isTablet) 420.dp else 300.dp,
         flip
     )
     val dialogHeight = lerp(
-        if (isLandscapePicker) 600.dp / 2.2f else 300.dp * 1.6f,
-        if (isLandscapePicker) 310.dp else 420.dp,
+        if (isLandscapePicker && !isTablet) 600.dp / 2.2f else 300.dp * 1.6f,
+        if (isLandscapePicker && !isTablet) 310.dp else 420.dp,
         flip
     )
     var hostSize by remember { mutableStateOf(IntSize.Zero) }
@@ -1062,7 +1066,7 @@ fun CardPickerDialog(
             shadowElevation = 12.dp
         ) {
             if (!showingNoteBack) {
-                if (adaptiveInfo.isLandscapeMedium()) {
+                if (adaptiveInfo.isLandscapeMedium() && !adaptiveInfo.isTablet()) {
                     Row(
                         modifier = Modifier
                             .fillMaxSize()

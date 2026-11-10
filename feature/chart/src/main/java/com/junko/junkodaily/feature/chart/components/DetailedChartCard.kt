@@ -366,7 +366,7 @@ fun DetailedChartCard(
     @Composable
     fun OptionArea(modifier: Modifier = Modifier) {
         var logPeriodOrdinal by rememberSaveable(cardAndLog.card.id) {
-            mutableIntStateOf(LogPeriod.Week.ordinal)
+            mutableIntStateOf(LogPeriod.Month.ordinal)
         }
         val logPeriod = LogPeriod.entries.getOrElse(logPeriodOrdinal) { LogPeriod.Month }
         val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }

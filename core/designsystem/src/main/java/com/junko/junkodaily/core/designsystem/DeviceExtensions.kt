@@ -25,3 +25,5 @@ fun WindowAdaptiveInfo.isPhoneLandscape(): Boolean =
 fun WindowAdaptiveInfo.usesNavigationRail(): Boolean = isPhoneLandscape() || isDoubleFold() || isTabletLandscape() || isTabletPortrait()
 
 fun WindowAdaptiveInfo.isLandscapeMedium(): Boolean = isPhoneLandscape() || isDoubleFold() || isTabletLandscape() || isTabletPortrait()
+
+fun WindowAdaptiveInfo.isTablet(): Boolean = isTabletLandscape() || isTabletPortrait()

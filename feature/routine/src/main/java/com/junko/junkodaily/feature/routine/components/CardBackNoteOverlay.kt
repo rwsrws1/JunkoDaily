@@ -101,6 +101,8 @@ import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
+import com.junko.junkodaily.core.designsystem.isTabletLandscape
+import com.junko.junkodaily.core.designsystem.isTabletPortrait
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
@@ -139,6 +141,7 @@ fun CardBackNoteOverlay(
     val isPreview = LocalInspectionMode.current
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isLandscape = adaptiveInfo.isLandscapeMedium()
+    val isTablet = adaptiveInfo.isTabletLandscape() || adaptiveInfo.isTabletPortrait()
 
     var isClosing by remember(activeCard.cardId, recordDate) { mutableStateOf(false) }
 
@@ -277,8 +280,8 @@ fun CardBackNoteOverlay(
         }
     }
 
-    val targetDialogWidthDp = if (isLandscape) 420.dp else 300.dp
-    val targetDialogHeightDp = if (isLandscape) 310.dp else 420.dp
+    val targetDialogWidthDp = if (isLandscape && !isTablet) 420.dp else 300.dp
+    val targetDialogHeightDp = if (isLandscape && !isTablet) 310.dp else 420.dp
 
     val targetWidthPx = with(density) { targetDialogWidthDp.toPx() }
     val targetHeightPx = with(density) { targetDialogHeightDp.toPx() }
