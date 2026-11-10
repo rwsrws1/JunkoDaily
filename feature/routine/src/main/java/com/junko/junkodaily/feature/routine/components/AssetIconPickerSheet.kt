@@ -3,7 +3,6 @@ package com.junko.junkodaily.feature.routine.components
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.zIndex
@@ -71,7 +69,7 @@ import com.junko.junkodaily.core.designsystem.property.AssetIconImage
 import com.junko.junkodaily.core.designsystem.property.AssetIconSection
 import com.junko.junkodaily.core.designsystem.property.AssetIcons
 import com.junko.junkodaily.core.designsystem.property.PresetImage
-import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
+import com.junko.junkodaily.core.designsystem.property.PresetIconImage
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import kotlin.math.abs
 import kotlinx.coroutines.Job
@@ -329,11 +327,10 @@ private fun AssetIconPickerContent(
                                         contentDescription = iconLabel(icon.assetPath),
                                         modifier = Modifier.fillMaxSize()
                                     )
-                                    is PickerIcon.Preset -> Image(
-                                        painter = rememberPresetImagePainter(icon.image.resId),
+                                    is PickerIcon.Preset -> PresetIconImage(
+                                        resId = icon.image.resId,
                                         contentDescription = stringResource(icon.image.nameResId),
                                         modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
                                     )
                                 }
                             }

@@ -6,15 +6,19 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import coil3.compose.AsyncImage
 import com.junko.junkodaily.core.designsystem.R
 
 enum class PresetImageCategory(
@@ -147,4 +151,32 @@ fun rememberPresetImagePainter(@DrawableRes resId: Int): Painter {
     return remember(context, resId) {
         PresetImage.getOrDecodePainter(context.applicationContext, resId)
     } ?: painterResource(resId)
+}
+
+/**
+ * 图标选择器格子里的预设图。按格子尺寸在后台解码，
+ * 避免第一次打开时在主线程解码整屏 1024 以上的 WebP。
+ */
+@Composable
+fun PresetIconImage(
+    @DrawableRes resId: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
+    if (LocalInspectionMode.current) {
+        Image(
+            painter = painterResource(resId),
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = contentScale,
+        )
+        return
+    }
+    AsyncImage(
+        model = resId,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = contentScale,
+    )
 }
