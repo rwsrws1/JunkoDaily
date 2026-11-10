@@ -59,7 +59,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -78,7 +77,6 @@ import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.isTodo
-import com.junko.junkodaily.core.model.openTodoAgeDays
 import com.junko.junkodaily.core.model.todoOnDate
 import com.junko.junkodaily.feature.calendar.R
 import kotlinx.coroutines.Dispatchers
@@ -142,10 +140,16 @@ fun CalendarDayDetailPage(
         beyondViewportPageCount = 1,
         key = { page -> dates[page].toEpochDay() },
     ) { page ->
+        // 左右页会提前组合。渐现只在滑到这一页时播，滑出屏幕后再归零，下次进来才重播。
+        val playAppearance = pagerState.currentPage == page
+        val resetAppearance = !pagerState.isScrollInProgress && pagerState.settledPage != page
         CalendarDayDetailCard(
             selectedDate = dates[page],
+            today = resolvedToday,
             cardsAndLogs = cardsAndLogs,
             isLandscape = isLandscape,
+            playAppearance = playAppearance,
+            resetAppearance = resetAppearance,
             onTimeClick = { log ->
                 performClickHaptic()
                 editingSession++
@@ -188,20 +192,23 @@ private fun monthDatesThroughToday(anchor: LocalDate, today: LocalDate): List<Lo
 @Composable
 private fun CalendarDayDetailCard(
     selectedDate: LocalDate,
+    today: LocalDate,
     cardsAndLogs: List<RoutineCardsAndLogs>,
     isLandscape: Boolean,
+    playAppearance: Boolean,
+    resetAppearance: Boolean,
     onTimeClick: (RoutineDailyLog) -> Unit,
     cardModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
     val scrollState = rememberScrollState()
-    val dayLogItems = remember(cardsAndLogs, selectedDate) {
+    val dayLogItems = remember(cardsAndLogs, selectedDate, today) {
         buildList {
             for (i in cardsAndLogs.indices) {
                 val item = cardsAndLogs[i]
                 if (item.card.isTodo()) {
-                    val log = item.todoOnDate(selectedDate) ?: continue
+                    val log = item.todoOnDate(selectedDate, today) ?: continue
                     add(CalendarDayLogItem(card = item.card, log = log))
                     continue
                 }
@@ -252,6 +259,7 @@ private fun CalendarDayDetailCard(
                 horizontalAlignment = Alignment.Start
             ) {
                 val doneSuffix = stringResource(R.string.todo_status_done)
+                val openSuffix = stringResource(R.string.todo_status_open)
                 dayLogItems.forEachIndexed { index, item ->
                     key(item.card.id) {
                     val log = item.log
@@ -290,12 +298,10 @@ private fun CalendarDayDetailCard(
                     val isLast = index == dayLogItems.lastIndex
                     val isTodo = card.isTodo()
                     val useNoteAsTitle = !isTodo && card.singleEventDate != null && log.noteText.isNotBlank()
-                    val ageDays = card.todoDate?.let { openTodoAgeDays(it, selectedDate) }
                     val statusSuffix = when {
                         !isTodo -> null
                         log.isCompleted -> doneSuffix
-                        ageDays != null -> stringResource(R.string.todo_open_days, ageDays)
-                        else -> null
+                        else -> openSuffix
                     }
 
                     CalendarDayTimelineRow(
@@ -318,6 +324,8 @@ private fun CalendarDayDetailCard(
                         isFirst = isFirst,
                         isLast = isLast,
                         showTime = !isTodo || log.isCompleted,
+                        playAppearance = playAppearance,
+                        resetAppearance = resetAppearance,
                         onTimeClick = if (isTodo && !log.isCompleted) null else ({ onTimeClick(log) }),
                     )
                     }
@@ -348,6 +356,8 @@ private fun CalendarDayTimelineRow(
     isFirst: Boolean,
     isLast: Boolean,
     showTime: Boolean,
+    playAppearance: Boolean,
+    resetAppearance: Boolean,
     onTimeClick: (() -> Unit)?,
 ) {
     val density = LocalDensity.current
@@ -358,7 +368,13 @@ private fun CalendarDayTimelineRow(
     val appearProgress = remember(cardId, recordDate) { Animatable(0f) }
     val animationSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
 
-    LaunchedEffect(cardId, recordDate, index) {
+    LaunchedEffect(cardId, recordDate, index, playAppearance, resetAppearance) {
+        if (resetAppearance) {
+            appearProgress.snapTo(0f)
+            return@LaunchedEffect
+        }
+        // 只划过一半又回到这一页时，内容还在，不要重播。
+        if (!playAppearance || appearProgress.value >= 1f) return@LaunchedEffect
         appearProgress.snapTo(0f)
         delay(index * 80L)
         appearProgress.animateTo(

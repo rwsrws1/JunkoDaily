@@ -128,6 +128,8 @@ import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
+import com.junko.junkodaily.core.model.isTodo
+import com.junko.junkodaily.core.model.isTodoVisibleOn
 import com.junko.junkodaily.feature.calendar.components.CalendarDayDetailPage
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -714,7 +716,7 @@ private fun CalendarMonthPager(
 ) {
     val legendItems = remember(cardsAndLogs, pagerState.currentPage, today, tabCount) {
         val pageDay = today.minusMonths((tabCount - 1 - pagerState.currentPage).toLong())
-        appearedShapeLegends(cardsAndLogs, pageDay.year, pageDay.monthValue)
+        appearedShapeLegends(cardsAndLogs, pageDay.year, pageDay.monthValue, today)
     }
 
     Column(
@@ -835,7 +837,7 @@ private fun MonthCalendarOverviewPage(
         firstOfMonth.minusDays(firstDayOffset.toLong())
     }
 
-    val slots = remember(cardsAndLogs, startDate, currentYear, currentMonth) {
+    val slots = remember(cardsAndLogs, startDate, currentYear, currentMonth, today) {
         val endDate = startDate.plusDays((TOTAL_CALENDAR_SLOTS - 1).toLong())
         val shapeBuckets = Array(TOTAL_CALENDAR_SLOTS) { ArrayList<CalendarDayShape>(4) }
 
@@ -847,6 +849,7 @@ private fun MonthCalendarOverviewPage(
             for (j in logs.indices) {
                 val log = logs[j]
                 val recordDate = log.recordDate ?: continue
+                if (item.card.isTodo() && !item.card.isTodoVisibleOn(recordDate, today)) continue
                 if (log.isCompleted && !recordDate.isBefore(startDate) && !recordDate.isAfter(endDate)) {
                     val slotIdx = ChronoUnit.DAYS.between(startDate, recordDate).toInt()
                     if (slotIdx in 0 until TOTAL_CALENDAR_SLOTS) {
@@ -1347,14 +1350,18 @@ private fun appearedShapeLegends(
     cardsAndLogs: List<RoutineCardsAndLogs>,
     year: Int,
     month: Int,
+    today: LocalDate,
 ): List<CalendarShapeLegend> {
     val firstOfMonth = YearMonth.of(year, month).atDay(1)
     val startDate = firstOfMonth.minusDays((firstOfMonth.dayOfWeek.value % 7).toLong())
     val endDate = startDate.plusDays((TOTAL_CALENDAR_SLOTS - 1).toLong())
     return cardsAndLogs.mapNotNull { item ->
         val appears = item.logs.any { log ->
-            val recordDate = log.recordDate
-            log.isCompleted && recordDate != null &&
+            val recordDate = log.recordDate ?: return@any false
+            if (item.card.isTodo() && !item.card.isTodoVisibleOn(recordDate, today)) {
+                return@any false
+            }
+            log.isCompleted &&
                 !recordDate.isBefore(startDate) && !recordDate.isAfter(endDate)
         }
         if (!appears) return@mapNotNull null

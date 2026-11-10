@@ -74,7 +74,6 @@ import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.isTodo
-import com.junko.junkodaily.core.model.openTodoAgeDays
 import com.junko.junkodaily.core.model.recordAnchor
 import com.junko.junkodaily.feature.routine.LocalHandler
 import com.junko.junkodaily.feature.routine.R
@@ -498,13 +497,12 @@ private fun SingleEventTimelineRow(
                     val bodyText = item.noteText.ifBlank { item.cardText }
                     val titleStyle = MaterialTheme.typography.bodyLarge.copy(color = OnSurface)
                     if (item.isTodo()) {
-                        val ageDays = item.todoDate?.let { openTodoAgeDays(it, currentDate) }
                         SweepStrikeText(
                             text = bodyText,
-                            suffix = when {
-                                item.isCompleted -> stringResource(R.string.todo_status_done)
-                                ageDays != null -> stringResource(R.string.todo_open_days, ageDays)
-                                else -> ""
+                            suffix = if (item.isCompleted) {
+                                stringResource(R.string.todo_status_done)
+                            } else {
+                                stringResource(R.string.todo_status_open)
                             },
                             struck = item.isCompleted,
                             style = titleStyle,

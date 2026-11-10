@@ -87,21 +87,23 @@ class RoutineViewModel @Inject constructor(
 
             is RoutineContract.Intent.InsertSingleEventCard -> {
                 viewModelScope.launch {
+                    val isTodo = intent.todoDate != null
+                    val storedDate = if (isTodo) LocalDate.now() else intent.recordDate
                     val cardId = repo.insertCard(
                         RoutineCard(
                             cardText = intent.cardText,
                             cardColor = intent.cardColor,
                             cardImage = intent.cardImage,
                             cardShape = intent.cardShape,
-                            singleEventDate = if (intent.todoDate == null) intent.recordDate else null,
-                            todoDate = intent.todoDate,
+                            singleEventDate = if (isTodo) null else storedDate,
+                            todoDate = if (isTodo) storedDate else null,
                         )
                     )
                     repo.upsertDailyLog(
                         RoutineDailyLog(
                             cardId = cardId,
-                            recordDate = intent.recordDate,
-                            isCompleted = intent.todoDate == null,
+                            recordDate = storedDate,
+                            isCompleted = !isTodo,
                             completedAt = Instant.now(),
                             noteText = intent.noteText,
                             noteImage = intent.noteImage,

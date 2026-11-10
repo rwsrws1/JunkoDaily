@@ -59,8 +59,8 @@ private const val CARDS_WITH_LOGS_BY_DATE = """
         OR c.singleEventDate = :date
         OR (
             $IS_TODO_CARD
-            AND c.todoDate <= :date
-            AND (c.todoSettledDate IS NULL OR c.todoSettledDate >= :date)
+            AND :date = :today
+            AND (c.todoSettledDate IS NULL OR c.todoSettledDate = :today)
         )
     ORDER BY c.sortOrder ASC, c.id ASC
 """
@@ -127,7 +127,7 @@ interface UserDataDao {
      * 使用 LEFT JOIN：即使当天还没有插入 log 记录，卡牌也会被查出来（其 log 状态字段置为默认值）
      */
     @Query(CARDS_WITH_LOGS_BY_DATE)
-    fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>>
+    fun getCardsWithLogsByDate(date: LocalDate, today: LocalDate): Flow<List<RoutineCardWithLog>>
 
     @Query("UPDATE routine_card SET todoSettledDate = :settledDate WHERE id = :cardId")
     suspend fun setTodoSettledDate(cardId: Long, settledDate: LocalDate?)

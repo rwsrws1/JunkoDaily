@@ -118,6 +118,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -1112,14 +1113,36 @@ fun CardPickerDialog(
                         cardTitle = if (singleEventEditorActive) singleEventTitle else textFieldValue.text.trim(),
                         header = if (singleEventEditorActive) {
                             {
-                                SingleEventKindToggle(
-                                    selected = selectedKind,
-                                    onSelected = { kind ->
-                                        if (selectedKind == kind) return@SingleEventKindToggle
-                                        selectedKind = kind
-                                        if (creatingSingleEvent) onSingleEventKindSelected(kind)
+                                val showTodoMoveHint = creatingSingleEvent &&
+                                    selectedKind == SingleEventKind.Todo &&
+                                    eventDate != LocalDate.now()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (showTodoMoveHint) {
+                                        Text(
+                                            text = stringResource(R.string.todo_moves_to_today),
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                color = MaterialTheme.colorScheme.inverseSurface,
+                                            ),
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                    } else {
+                                        Spacer(Modifier.weight(1f))
                                     }
-                                )
+                                    SingleEventKindToggle(
+                                        selected = selectedKind,
+                                        onSelected = { kind ->
+                                            if (selectedKind == kind) return@SingleEventKindToggle
+                                            selectedKind = kind
+                                            if (creatingSingleEvent) onSingleEventKindSelected(kind)
+                                        }
+                                    )
+                                }
                             }
                         } else {
                             null

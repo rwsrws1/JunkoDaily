@@ -129,7 +129,7 @@ class OfflineRoutineRepo @Inject constructor(
     }
 
     override fun getCardsWithLogsByDate(date: LocalDate): Flow<List<RoutineCardWithLog>> {
-        return userDataDao.getCardsWithLogsByDate(date)
+        return userDataDao.getCardsWithLogsByDate(date, LocalDate.now())
             .distinctUntilChanged()
     }
 

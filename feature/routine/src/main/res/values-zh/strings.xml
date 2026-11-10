@@ -22,8 +22,9 @@
     <string name="picker_go_to_note">去备注</string>
     <string name="single_event_kind_event">事件</string>
     <string name="single_event_kind_todo">代办</string>
-    <string name="todo_open_days">（%1$d天）</string>
+    <string name="todo_status_open">（todo）</string>
     <string name="todo_status_done">（已完成）</string>
+    <string name="todo_moves_to_today">代办会被移动到今天</string>
     <string name="hint_swipe_previous_date">左滑查看之前的日期</string>
     <string name="hint_click_card_to_check_in">点击完成打卡</string>
     <string name="hint_click_again_to_add_note">再次点击添加备注</string>
