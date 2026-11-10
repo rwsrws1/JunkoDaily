@@ -675,12 +675,12 @@ fun RoutineScreen(
                             )
                         }
                 ) {
-                BirthdayBanner(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 8.dp, bottom = 6.dp)
-                )
+//                BirthdayBanner(
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(horizontal = 20.dp)
+//                        .padding(top = 8.dp, bottom = 6.dp)
+//                )
 
                 if (!hasCards && !uiState.isLoading) {
                     EmptyRoutineContent(
@@ -1372,12 +1372,10 @@ private fun CardVisibilityFilterButton(
             dismissToken++
             expanded = true
         }) {
-            AnimatedContent(targetState = filter) { current ->
-                Icon(
-                    painter = painterResource(current.iconRes()),
-                    contentDescription = stringResource(current.labelRes()),
-                )
-            }
+            Icon(
+                painter = painterResource(filter.iconRes()),
+                contentDescription = stringResource(filter.labelRes()),
+            )
         }
         DropdownMenu(
             expanded = expanded,
