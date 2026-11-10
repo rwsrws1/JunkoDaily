@@ -1428,9 +1428,9 @@ private fun CardVisibilityFilterButton(
 }
 
 private fun CardVisibilityFilter.iconRes(): Int = when (this) {
-    CardVisibilityFilter.Unhidden -> R.drawable.visibility_24px
+    CardVisibilityFilter.Unhidden -> R.drawable.apps_24px
     CardVisibilityFilter.Hidden -> R.drawable.visibility_off_24px
-    CardVisibilityFilter.All -> R.drawable.apps_24px
+    CardVisibilityFilter.All -> R.drawable.visibility_24px
 }
 
 private fun CardVisibilityFilter.labelRes(): Int = when (this) {
