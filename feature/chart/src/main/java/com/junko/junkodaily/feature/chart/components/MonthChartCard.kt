@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
@@ -54,10 +53,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.RoundedPolygon
 import com.junko.junkodaily.core.designsystem.ContainerLowest
 import com.junko.junkodaily.core.designsystem.OnSurface
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.designsystem.property.AssetIconImage
 import com.junko.junkodaily.core.designsystem.property.AssetIcons
 import com.junko.junkodaily.core.designsystem.property.PresetImage
@@ -133,7 +131,7 @@ fun MonthChartCard(
     val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val cardText = card.cardText
     val completedCount = completedDaysMask.countOneBits()
-    val isLandscape = currentWindowAdaptiveInfo().isPhoneLandscape()
+    val isLandscape = currentWindowAdaptiveInfo().isLandscapeMedium()
     val cardAspectRatio = when {
         !singleColumn -> 1f / 1.2f
         isLandscape -> 2.6f
@@ -165,7 +163,7 @@ fun MonthChartCard(
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start
+                        textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(8.dp))
                     Box(

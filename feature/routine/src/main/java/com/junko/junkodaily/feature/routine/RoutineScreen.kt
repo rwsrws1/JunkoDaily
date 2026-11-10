@@ -124,10 +124,9 @@ import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.PortalOverlay
 import com.junko.junkodaily.core.designsystem.components.awaitMenuSelectionMark
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
-import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
@@ -137,7 +136,6 @@ import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.core.model.isTodo
 import com.junko.junkodaily.core.model.recordAnchor
-import com.junko.junkodaily.feature.routine.components.BirthdayBanner
 import com.junko.junkodaily.feature.routine.components.CardBackNoteOverlay
 import com.junko.junkodaily.feature.routine.components.ExplosionConfetti
 import com.junko.junkodaily.feature.routine.components.FullscreenCustomOverlay
@@ -351,7 +349,7 @@ fun RoutineScreen(
             isFabShow = true
         }
     }
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val isLandscape = adaptiveInfo.isLandscapeMedium()
     val usage = uiState.usageData
     val step = usage.onboardingStep
     var swipeStepStartPage by remember { mutableStateOf<Int?>(null) }
@@ -963,7 +961,7 @@ private fun EmptyRoutineContent(
     modifier: Modifier = Modifier
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val isLandscape = adaptiveInfo.isLandscapeMedium()
 
     Box(
         modifier = modifier,
@@ -1016,7 +1014,7 @@ internal fun CardGrid(
     val currentInstant by rememberUpdatedState(Instant.now())
     val currentDate by rememberUpdatedState(currentDate)
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val isLandscape = adaptiveInfo.isLandscapeMedium()
     val regularCards = remember(cardWithLogs, reordering, reorderIds) {
         val base = cardWithLogs.filter { it.recordAnchor() == null }
         if (!reordering || reorderIds.isEmpty()) {

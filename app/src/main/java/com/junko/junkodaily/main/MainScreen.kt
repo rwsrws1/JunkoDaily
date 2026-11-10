@@ -1,5 +1,6 @@
 package com.junko.junkodaily.main
 
+import android.util.Log
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -18,11 +19,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -53,12 +51,9 @@ import androidx.navigation3.ui.NavDisplay
 import com.junko.junkodaily.R
 import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.Container
-import com.junko.junkodaily.core.designsystem.ContainerLowest
-import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.components.LocalOverlayPortalState
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.OverlayPortalState
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
 import com.junko.junkodaily.core.designsystem.usesNavigationRail
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.UserUsageData
@@ -96,7 +91,8 @@ fun MainScreen(
     val portalState = remember { OverlayPortalState() }
 
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    val usesNavigationRail = adaptiveInfo.usesNavigationRail() || adaptiveInfo.isPhoneLandscape()
+    Log.d("mine", "adaptiveInfo: ${adaptiveInfo.windowSizeClass.minWidthDp} ${adaptiveInfo.windowSizeClass.minHeightDp}")
+    val usesNavigationRail = adaptiveInfo.usesNavigationRail()
 
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
     val sceneStrategies = remember(listDetailStrategy) {

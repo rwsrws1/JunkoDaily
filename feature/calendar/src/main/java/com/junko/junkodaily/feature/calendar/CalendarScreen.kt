@@ -121,7 +121,7 @@ import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
 import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.toComposeColor
@@ -328,7 +328,7 @@ fun CalendarScreen(
         BoundsTransform { _, _ -> spatialSpecRect }
     }
 
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val isLandscape = adaptiveInfo.isLandscapeMedium()
 
     Box(
         modifier = modifier

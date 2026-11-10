@@ -97,7 +97,7 @@ import androidx.compose.ui.util.lerp
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
@@ -138,7 +138,7 @@ fun CardBackNoteOverlay(
     val handler = LocalHandler.current
     val isPreview = LocalInspectionMode.current
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val isLandscape = adaptiveInfo.isLandscapeMedium()
 
     var isClosing by remember(activeCard.cardId, recordDate) { mutableStateOf(false) }
 

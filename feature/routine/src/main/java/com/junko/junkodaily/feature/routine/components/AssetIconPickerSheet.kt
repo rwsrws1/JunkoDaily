@@ -34,6 +34,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.junko.junkodaily.core.designsystem.R
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.feature.routine.R as RoutineR
 import com.junko.junkodaily.core.designsystem.property.AssetIconGroup
 import com.junko.junkodaily.core.designsystem.property.AssetIconImage
@@ -113,6 +115,7 @@ private fun AssetIconPickerContent(
     modifier: Modifier = Modifier,
     showGuide: Boolean = false,
 ) {
+    val adaptiveInfo = currentWindowAdaptiveInfo()
     val context = LocalContext.current
     var sections by remember { mutableStateOf<List<AssetIconSection>?>(null) }
     LaunchedEffect(Unit) {
@@ -251,7 +254,7 @@ private fun AssetIconPickerContent(
             }
         } else {
             val columns = if (
-                LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                adaptiveInfo.isLandscapeMedium()
             ) {
                 10
             } else {

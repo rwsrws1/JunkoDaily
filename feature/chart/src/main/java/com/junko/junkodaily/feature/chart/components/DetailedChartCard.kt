@@ -87,7 +87,7 @@ import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.toArgbLong
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.TimeInputDialog
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
@@ -177,7 +177,7 @@ fun DetailedChartCard(
     fun ImageArea() {
         Card(
             Modifier
-                .fillMaxWidth(if (adaptiveInfo.isPhoneLandscape()) 0.18f else 0.3f)
+                .fillMaxWidth(if (adaptiveInfo.isLandscapeMedium()) 0.18f else 0.3f)
                 .aspectRatio(1f / 1.5f),
             colors = CardDefaults.cardColors(
                 containerColor = cardColor.fadedOneLevel()
@@ -494,7 +494,7 @@ fun DetailedChartCard(
                             noteImageBitmap = noteImageBitmap,
                             iconShape = iconShape,
                             cardColor = cardColor,
-                            isLandscape = adaptiveInfo.isPhoneLandscape(),
+                            isLandscape = adaptiveInfo.isLandscapeMedium(),
                             isFirst = index == 0,
                             isLast = index == visibleLogs.lastIndex,
                             onTimeClick = {
@@ -524,7 +524,7 @@ fun DetailedChartCard(
         }
     }
 
-    if (adaptiveInfo.isPhoneLandscape()) {
+    if (adaptiveInfo.isLandscapeMedium()) {
         Column(
             Modifier
                 .fillMaxSize()

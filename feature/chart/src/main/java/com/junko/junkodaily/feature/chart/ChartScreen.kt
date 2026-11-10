@@ -83,7 +83,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -106,10 +105,9 @@ import com.junko.junkodaily.core.designsystem.components.MenuSelectionMark
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.components.awaitMenuSelectionMark
 import com.junko.junkodaily.core.designsystem.components.PullCollapsibleHeader
-import com.junko.junkodaily.core.designsystem.components.SettingsIconButton
 import com.junko.junkodaily.core.designsystem.components.rememberPullCollapsibleHeaderState
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.model.OnboardingStep
 import com.junko.junkodaily.core.model.RoutineCard
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
@@ -254,7 +252,7 @@ fun ChartScreen(
         BoundsTransform { _, _ -> spatialSpecRect }
     }
 
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val isLandscape = adaptiveInfo.isLandscapeMedium()
     val step = uiState.usageData.onboardingStep
     val showDetailHint = cardsAndLogs.isNotEmpty() &&
         !isShowDeleteDialog &&
@@ -668,7 +666,7 @@ private fun MonthChartPage(
     animateAppearance: Boolean = true,
     onAppearConsumed: () -> Unit = {},
 ) {
-    val isLandscape = adaptiveInfo.isPhoneLandscape()
+    val isLandscape = adaptiveInfo.isLandscapeMedium()
     val scaleFactor = if (isLandscape) 1f else 1f
 
     val currentDensity = LocalDensity.current

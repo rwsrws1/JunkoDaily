@@ -131,7 +131,7 @@ import com.junko.junkodaily.core.designsystem.adjustSaturationAndLightness
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.ImageAreaCard
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
-import com.junko.junkodaily.core.designsystem.isPhoneLandscape
+import com.junko.junkodaily.core.designsystem.isLandscapeMedium
 import com.junko.junkodaily.core.designsystem.property.AssetIcons
 import com.junko.junkodaily.core.designsystem.property.PresetImage
 import com.junko.junkodaily.core.designsystem.property.PresetShape
@@ -927,7 +927,7 @@ fun CardPickerDialog(
             )
 
             Box(
-                modifier = (if (adaptiveInfo.isPhoneLandscape()) {
+                modifier = (if (adaptiveInfo.isLandscapeMedium()) {
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -940,7 +940,7 @@ fun CardPickerDialog(
             ) {
                 ImageAreaCard(
                     Modifier
-                        .fillMaxHeight(if (adaptiveInfo.isPhoneLandscape()) 0.8f else 1f)
+                        .fillMaxHeight(if (adaptiveInfo.isLandscapeMedium()) 0.8f else 1f)
                         .aspectRatio(1f),
                     targetShape = shapeList[selectedShapeIndex].polygon,
                     imageColor = animColor,
@@ -956,7 +956,7 @@ fun CardPickerDialog(
 
     val flip = flipProgress.value
     val showingNoteBack = flip > 0.5f
-    val isLandscapePicker = adaptiveInfo.isPhoneLandscape()
+    val isLandscapePicker = adaptiveInfo.isLandscapeMedium()
     val dialogWidth = lerp(
         if (isLandscapePicker) 600.dp else 300.dp,
         if (isLandscapePicker) 420.dp else 300.dp,
@@ -1062,7 +1062,7 @@ fun CardPickerDialog(
             shadowElevation = 12.dp
         ) {
             if (!showingNoteBack) {
-                if (adaptiveInfo.isPhoneLandscape()) {
+                if (adaptiveInfo.isLandscapeMedium()) {
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
