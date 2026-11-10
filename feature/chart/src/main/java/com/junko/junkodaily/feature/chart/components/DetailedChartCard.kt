@@ -368,7 +368,7 @@ fun DetailedChartCard(
         var logPeriodOrdinal by rememberSaveable(cardAndLog.card.id) {
             mutableIntStateOf(LogPeriod.Week.ordinal)
         }
-        val logPeriod = LogPeriod.entries.getOrElse(logPeriodOrdinal) { LogPeriod.Week }
+        val logPeriod = LogPeriod.entries.getOrElse(logPeriodOrdinal) { LogPeriod.Month }
         val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
         val performClickHaptic = rememberClickHaptic()
         var editingLog by remember(cardAndLog.card.id) { mutableStateOf<RoutineDailyLog?>(null) }

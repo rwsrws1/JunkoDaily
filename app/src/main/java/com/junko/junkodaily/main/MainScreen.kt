@@ -91,7 +91,6 @@ fun MainScreen(
     val portalState = remember { OverlayPortalState() }
 
     val adaptiveInfo = currentWindowAdaptiveInfo()
-    Log.d("mine", "adaptiveInfo: ${adaptiveInfo.windowSizeClass.minWidthDp} ${adaptiveInfo.windowSizeClass.minHeightDp}")
     val usesNavigationRail = adaptiveInfo.usesNavigationRail()
 
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
