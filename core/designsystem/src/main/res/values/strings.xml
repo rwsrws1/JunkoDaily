@@ -1,37 +1,45 @@
 <resources>
-    <string name="app_name">LearnCompose</string>
+    <!-- App & General -->
+    <string name="app_name">Junko\'s Daily</string>
     <string name="main_title">Title</string>
     <string name="app_bar_title">Junko\'s Daily</string>
-    <string name="export_routine_data">Export Routine Data</string>
-    <string name="import_routine_data">Import Routine Data</string>
-    <string name="export_data_success">Exported routine data successfully</string>
-    <string name="export_data_failed">Export failed: %1$s</string>
-    <string name="unknown_error">Unknown error</string>
-    <string name="import_data_success">Imported routine data successfully</string>
-    <string name="import_data_failed">Import failed: Invalid file format or read error</string>
-    <string name="delete_card_title">Delete Card</string>
-    <string name="delete_card_message">This will delete all records of this routine. Are you sure?</string>
+    <string name="routine">Routine</string>
+    <string name="chart">Statistics</string>
+    <string name="calendar">Calendar</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
-    <string name="checkin_time_title">Select time</string>
+    <string name="unknown_error">Unknown error</string>
     <string name="app_version_format">Version v%1$s</string>
+    <string name="hint_open_monthly_chart">Tap to view monthly statistics</string>
+    <string name="hint_open_calendar">Tap to view check-in summary calendar</string>
+
+    <!-- Settings & Data -->
     <string name="settings_title">Settings</string>
+    <string name="export_routine_data">Export Check-in Data</string>
+    <string name="import_routine_data">Import Check-in Data</string>
+    <string name="export_data_success">Exported check-in data successfully</string>
+    <string name="export_data_failed">Export failed: %1$s</string>
+    <string name="import_data_success">Imported check-in data successfully</string>
+    <string name="import_data_failed">Import failed: Invalid file format or read error</string>
+    <string name="checkin_time_title">Select time</string>
     <string name="setting_dynamic_color_title">Use dynamic color</string>
-    <string name="setting_dynamic_color_description">When enabled, app colors follow the system theme color. Requires Android 12 or later.</string>
-    <string name="setting_single_event_title">Single-record mode</string>
-    <string name="setting_single_event_description">When enabled, adding a card becomes adding an event or a to-do. Turn this on after your daily cards are already set up.</string>
+    <string name="setting_dynamic_color_description">When enabled, app colors follow system theme color. Requires Android 12 or later.</string>
+    <string name="setting_single_event_title">Enable single-record mode</string>
+    <string name="setting_single_event_description">When enabled, card creation switches to adding events or to-dos. Recommended after setting up daily cards.</string>
     <string name="setting_mute_sound_title">Mute sound effects</string>
     <string name="setting_mute_sound_description">When enabled, all sound effects during check-in are turned off.</string>
     <string name="setting_disable_vibration_title">Disable vibration</string>
     <string name="setting_disable_vibration_description">When enabled, vibration on all buttons is turned off.</string>
     <string name="setting_image_default_expanded_title">Enlarge images by default</string>
-    <string name="setting_image_default_expanded_description">When enabled, images on the statistics detail and calendar detail pages start enlarged, as if they had been tapped.</string>
+    <string name="setting_image_default_expanded_description">When enabled, images in statistics and calendar details start enlarged by default.</string>
+
+    <!-- Preset Images -->
     <string name="preset_image_brush">Brush Teeth</string>
     <string name="preset_image_bicycle">Cycling</string>
     <string name="preset_image_run">Running</string>
     <string name="preset_image_work">Work</string>
     <string name="preset_image_bedmaking">Make Bed</string>
-    <string name="preset_image_cat">Cat Litter</string>
+    <string name="preset_image_cat">Scoop Cat Litter</string>
     <string name="preset_image_charge">Bookkeeping</string>
     <string name="preset_image_clean">Cleaning</string>
     <string name="preset_image_cook">Cooking</string>
@@ -43,33 +51,35 @@
     <string name="preset_image_makeup">Makeup</string>
     <string name="preset_image_mediataion">Meditation</string>
     <string name="preset_image_neaten">Organize</string>
-    <string name="preset_image_photograph">Photography</string>
-    <string name="preset_image_skate">Skateboard</string>
+    <string name="preset_image_photograph">Take Photos</string>
+    <string name="preset_image_skate">Skateboarding</string>
     <string name="preset_image_skipping">Jump Rope</string>
     <string name="preset_image_shit">Poop</string>
     <string name="preset_image_sleep">Sleep</string>
     <string name="preset_image_study">Study</string>
-    <string name="preset_image_think">Think</string>
+    <string name="preset_image_think">Thinking</string>
     <string name="preset_image_vegetables">Eat Veggies</string>
     <string name="preset_image_walk">Walk Dog</string>
     <string name="preset_image_wash">Wash Hair</string>
     <string name="preset_image_yoga">Yoga</string>
     <string name="preset_image_badminton">Badminton</string>
     <string name="preset_image_gaming">Gaming</string>
-    <string name="preset_image_guitar">Guitar</string>
-    <string name="preset_image_listen">Music</string>
-    <string name="preset_image_out">Walking</string>
+    <string name="preset_image_guitar">Play Guitar</string>
+    <string name="preset_image_listen">Listen to Music</string>
+    <string name="preset_image_out">Take a Walk</string>
     <string name="preset_image_sing">Singing</string>
     <string name="preset_image_swim">Swimming</string>
     <string name="preset_image_category_daily">Daily</string>
     <string name="preset_image_category_sport">Sports</string>
     <string name="preset_image_category_more">More</string>
-    <string name="asset_icon_category_junko">Junko</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">Junko Series</string>
     <string name="asset_icon_category_smileys">Smileys</string>
     <string name="asset_icon_category_people">People</string>
     <string name="asset_icon_category_animals">Animals</string>
     <string name="asset_icon_category_food">Food</string>
-    <string name="asset_icon_category_activities">Activity</string>
+    <string name="asset_icon_category_activities">Activities</string>
     <string name="asset_icon_category_travel">Travel</string>
     <string name="asset_icon_category_objects">Objects</string>
     <string name="asset_icon_category_symbols">Symbols</string>
@@ -81,5 +91,135 @@
     <string name="asset_icon_group_sports">Sports</string>
     <string name="asset_icon_group_jobs">Jobs</string>
     <string name="asset_icon_group_fantasy">Fantasy</string>
-    <string name="asset_icon_empty">No icons</string>
+    <string name="asset_icon_empty">No icons available</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">Routine</string>
+    <string name="reorder_cards_title">Drag cards to reorder</string>
+    <string name="routine_empty_title">No routine cards added yet</string>
+    <string name="edit_card">Edit Card</string>
+    <string name="delete_card">Delete Card</string>
+    <string name="delete_card_title">Delete Card</string>
+    <string name="delete_card_message">This will delete all records of this routine. Are you sure?</string>
+    <string name="edit_named_item">Edit %1$s</string>
+    <string name="delete_named_item">Delete %1$s</string>
+    <string name="delete_named_item_message">This will delete this %1$s. Are you sure?</string>
+    <string name="hide_card">Hide card</string>
+    <string name="unhide_card">Unhide card</string>
+    <string name="filter_unhidden_only">Unhidden only</string>
+    <string name="filter_hidden_only">Hidden only</string>
+    <string name="filter_show_all">Show all</string>
+    <string name="no_cards_for_current_filter">No cards match the current filter</string>
+    <string name="cancel_check_in">Cancel Check-in</string>
+    <string name="card_note_placeholder">Write something…</string>
+    <string name="card_note_add_image">Add Image</string>
+    <string name="card_name_placeholder">Give it a name</string>
+    <string name="picker_random">Shuffle</string>
+    <string name="picker_complete">Done</string>
+    <string name="picker_go_to_note">Add note</string>
+    <string name="single_event_kind_event">Event</string>
+    <string name="single_event_kind_todo">To-do</string>
+    <string name="todo_status_open"> (To-do)</string>
+    <string name="todo_status_done"> (Done)</string>
+    <string name="todo_moves_to_today">To-do will be moved to today</string>
+    <string name="hint_swipe_previous_date">Swipe left to view earlier dates</string>
+    <string name="hint_click_card_to_check_in">Tap to check in</string>
+    <string name="hint_click_again_to_add_note">Tap again to add a note</string>
+    <string name="hint_note_tap_complete">Tap to finish</string>
+    <string name="hint_tap_anywhere_to_close">Tap anywhere to close</string>
+    <string name="hint_swipe_down_dates">Swipe down to expand dates</string>
+    <string name="hint_top_left_date_button">Tap top-left to expand date bar</string>
+    <string name="hint_top_title_backup_button">Tap top-right to backup or restore data</string>
+    <string name="hint_top_right_chart_button">Tap top-right to view statistics</string>
+    <string name="hint_long_press_card">Long press to uncheck, edit, or delete card</string>
+    <string name="hint_picker_click_image">Tap to select routine image</string>
+    <string name="hint_picker_tap_confirm">Tap Confirm</string>
+    <string name="hint_picker_confirm_image">Tap to select routine image</string>
+    <string name="hint_picker_select_shape">Choose routine shape</string>
+    <string name="hint_picker_select_color">Choose color</string>
+    <string name="hint_picker_slide_shade">Adjust color saturation</string>
+    <string name="hint_picker_enter_name">Enter routine name</string>
+    <string name="hint_picker_confirm_card">Tap to finish</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">Calendar</string>
+    <string name="no_checkin_record">No check-in records yet</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">Statistics</string>
+    <string name="chart_year_total_days">This year: %1$d days</string>
+    <string name="chart_monthly_average">Monthly avg: %1$s days</string>
+    <string name="chart_week_total_days">This week: %1$d days</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">This month: %1$d days</string>
+    <string name="chart_stat_today">Today</string>
+    <string name="chart_layout_menu">Layout</string>
+    <string name="chart_layout_single_column">Single-column layout</string>
+    <string name="chart_layout_grid">Grid layout</string>
+    <string name="chart_log_title">Log</string>
+    <string name="chart_log_period_week">Week</string>
+    <string name="chart_log_period_month">Month</string>
+    <string name="chart_log_period_year">Year</string>
+    <string name="hint_click_month_card_for_year">Tap to view detailed records</string>
+    <string name="hint_click_return">Tap to go back</string>
+    <string name="hint_return_to_month_chart">Tap bottom bar to return to monthly stats</string>
+    <string name="hint_return_to_routine_page">Tap bottom bar again to return to routine page</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
 </resources>

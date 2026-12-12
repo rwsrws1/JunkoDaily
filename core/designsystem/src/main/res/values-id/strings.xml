@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">Harian Junko</string>
+    <string name="main_title">Judul</string>
+    <string name="app_bar_title">Harian Junko</string>
+    <string name="routine">Rutinitas</string>
+    <string name="chart">Statistik</string>
+    <string name="calendar">Kalender</string>
+    <string name="confirm">Konfirmasi</string>
+    <string name="cancel">Batal</string>
+    <string name="unknown_error">Kesalahan tidak diketahui</string>
+    <string name="app_version_format">Versi v%1$s</string>
+    <string name="hint_open_monthly_chart">Ketuk untuk melihat statistik bulanan</string>
+    <string name="hint_open_calendar">Ketuk untuk melihat kalender absen</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="export_routine_data">Ekspor data absen</string>
+    <string name="import_routine_data">Impor data absen</string>
+    <string name="export_data_success">Berhasil mengekspor data</string>
+    <string name="export_data_failed">Gagal mengekspor: %1$s</string>
+    <string name="import_data_success">Berhasil mengimpor data</string>
+    <string name="import_data_failed">Gagal mengimpor: Format berkas tidak valid atau kesalahan membaca</string>
+    <string name="checkin_time_title">Pilih waktu</string>
+    <string name="setting_dynamic_color_title">Gunakan warna dinamis</string>
+    <string name="setting_dynamic_color_description">Saat aktif, warna aplikasi mengikuti tema sistem (Memerlukan Android 12+)</string>
+    <string name="setting_single_event_title">Aktifkan mode catatan tunggal</string>
+    <string name="setting_single_event_description">Saat aktif, pembuatan kartu beralih ke menambahkan acara atau tugas</string>
+    <string name="setting_mute_sound_title">Bistukan efek suara</string>
+    <string name="setting_mute_sound_description">Saat aktif, semua suara saat absen akan dimatikan</string>
+    <string name="setting_disable_vibration_title">Nonaktifkan getaran</string>
+    <string name="setting_disable_vibration_description">Saat aktif, getaran pada semua tombol akan dimatikan</string>
+    <string name="setting_image_default_expanded_title">Perbesar gambar secara default</string>
+    <string name="setting_image_default_expanded_description">Saat aktif, gambar pada detail ditampilkan diperbesar secara default</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">Sikat gigi</string>
+    <string name="preset_image_bicycle">Bersepeda</string>
+    <string name="preset_image_run">Berlari</string>
+    <string name="preset_image_work">Bekerja</string>
+    <string name="preset_image_bedmaking">Merapikan tempat tidur</string>
+    <string name="preset_image_cat">Bersihkan kotak pasir kucing</string>
+    <string name="preset_image_charge">Pembukuan</string>
+    <string name="preset_image_clean">Membersihkan rumah</string>
+    <string name="preset_image_cook">Memasak</string>
+    <string name="preset_image_dance">Menari</string>
+    <string name="preset_image_drink">Minum air</string>
+    <string name="preset_image_early">Bangun pagi</string>
+    <string name="preset_image_fitness">Olahraga</string>
+    <string name="preset_image_fruit">Makan buah</string>
+    <string name="preset_image_makeup">Dandan</string>
+    <string name="preset_image_mediataion">Meditasi</string>
+    <string name="preset_image_neaten">Merapikan</string>
+    <string name="preset_image_photograph">Mengambil foto</string>
+    <string name="preset_image_skate">Skateboard</string>
+    <string name="preset_image_skipping">Lompat tali</string>
+    <string name="preset_image_shit">Buang air besar</string>
+    <string name="preset_image_sleep">Tidur</string>
+    <string name="preset_image_study">Belajar</string>
+    <string name="preset_image_think">Berpikir</string>
+    <string name="preset_image_vegetables">Makan sayur</string>
+    <string name="preset_image_walk">Mengajak anjing jalan-jalan</string>
+    <string name="preset_image_wash">Keramas</string>
+    <string name="preset_image_yoga">Yoga</string>
+    <string name="preset_image_badminton">Bulu tangkis</string>
+    <string name="preset_image_gaming">Bermain game</string>
+    <string name="preset_image_guitar">Bermain gitar</string>
+    <string name="preset_image_listen">Mendengarkan musik</string>
+    <string name="preset_image_out">Jalan-jalan</string>
+    <string name="preset_image_sing">Bernyanyi</string>
+    <string name="preset_image_swim">Berenang</string>
+    <string name="preset_image_category_daily">Harian</string>
+    <string name="preset_image_category_sport">Olahraga</string>
+    <string name="preset_image_category_more">Lainnya</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">Seri Junko</string>
+    <string name="asset_icon_category_smileys">Emotikon</string>
+    <string name="asset_icon_category_people">Orang</string>
+    <string name="asset_icon_category_animals">Hewan</string>
+    <string name="asset_icon_category_food">Makanan</string>
+    <string name="asset_icon_category_activities">Aktivitas</string>
+    <string name="asset_icon_category_travel">Perjalanan</string>
+    <string name="asset_icon_category_objects">Benda</string>
+    <string name="asset_icon_category_symbols">Simbol</string>
+    <string name="asset_icon_category_flags">Bendera</string>
+    <string name="asset_icon_group_gestures">Isyarat</string>
+    <string name="asset_icon_group_body">Tubuh</string>
+    <string name="asset_icon_group_appearance">Penampilan</string>
+    <string name="asset_icon_group_actions">Tindakan</string>
+    <string name="asset_icon_group_sports">Olahraga</string>
+    <string name="asset_icon_group_jobs">Pekerjaan</string>
+    <string name="asset_icon_group_fantasy">Fantasi</string>
+    <string name="asset_icon_empty">Tidak ada ikon yang tersedia</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">Rutinitas</string>
+    <string name="reorder_cards_title">Geser kartu untuk mengatur ulang</string>
+    <string name="routine_empty_title">Belum ada kartu rutinitas yang ditambahkan</string>
+    <string name="edit_card">Edit kartu</string>
+    <string name="delete_card">Hapus kartu</string>
+    <string name="delete_card_title">Hapus kartu</string>
+    <string name="delete_card_message">Semua catatan rutinitas ini akan dihapus. Apakah Anda yakin?</string>
+    <string name="edit_named_item">Edit %1$s</string>
+    <string name="delete_named_item">Hapus %1$s</string>
+    <string name="delete_named_item_message">%1$s ini akan dihapus. Apakah Anda yakin?</string>
+    <string name="hide_card">Sembunyikan kartu</string>
+    <string name="unhide_card">Tampilkan kartu</string>
+    <string name="filter_unhidden_only">Hanya tampil</string>
+    <string name="filter_hidden_only">Hanya tersembunyi</string>
+    <string name="filter_show_all">Tampilkan semua</string>
+    <string name="no_cards_for_current_filter">Tidak ada kartu untuk filter saat ini</string>
+    <string name="cancel_check_in">Batalkan absen</string>
+    <string name="card_note_placeholder">Tulis sesuatu…</string>
+    <string name="card_note_add_image">Tambah gambar</string>
+    <string name="card_name_placeholder">Beri nama</string>
+    <string name="picker_random">Acak</string>
+    <string name="picker_complete">Selesai</string>
+    <string name="picker_go_to_note">Tambah catatan</string>
+    <string name="single_event_kind_event">Acara</string>
+    <string name="single_event_kind_todo">Tugas</string>
+    <string name="todo_status_open"> (Belum selesai)</string>
+    <string name="todo_status_done"> (Selesai)</string>
+    <string name="todo_moves_to_today">Tugas akan dipindahkan ke hari ini</string>
+    <string name="hint_swipe_previous_date">Usap ke kiri untuk melihat tanggal sebelumnya</string>
+    <string name="hint_click_card_to_check_in">Ketuk untuk melakukan absen</string>
+    <string name="hint_click_again_to_add_note">Ketuk lagi untuk menambah catatan</string>
+    <string name="hint_note_tap_complete">Ketuk untuk menyelesaikan</string>
+    <string name="hint_tap_anywhere_to_close">Ketuk di mana saja untuk menutup</string>
+    <string name="hint_swipe_down_dates">Usap ke bawah untuk memperluas tanggal</string>
+    <string name="hint_top_left_date_button">Ketuk kiri atas untuk bilah tanggal</string>
+    <string name="hint_top_title_backup_button">Ketuk kanan atas untuk cadangan/pemulihan</string>
+    <string name="hint_top_right_chart_button">Ketuk kanan atas untuk statistik</string>
+    <string name="hint_long_press_card">Tahan lama untuk membatalkan/edit/hapus</string>
+    <string name="hint_picker_click_image">Ketuk untuk memilih gambar</string>
+    <string name="hint_picker_tap_confirm">Ketuk Konfirmasi</string>
+    <string name="hint_picker_confirm_image">Ketuk untuk memilih gambar</string>
+    <string name="hint_picker_select_shape">Pilih bentuk</string>
+    <string name="hint_picker_select_color">Pilih warna</string>
+    <string name="hint_picker_slide_shade">Atur saturasi</string>
+    <string name="hint_picker_enter_name">Masukkan nama</string>
+    <string name="hint_picker_confirm_card">Ketuk untuk menyelesaikan</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">Kalender</string>
+    <string name="no_checkin_record">Belum ada catatan absen</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>Min</item>
+        <item>Sen</item>
+        <item>Sel</item>
+        <item>Rab</item>
+        <item>Kam</item>
+        <item>Jum</item>
+        <item>Sab</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">Statistik</string>
+    <string name="chart_year_total_days">Tahun ini: %1$d hari</string>
+    <string name="chart_monthly_average">Rata-rata bulanan: %1$s hari</string>
+    <string name="chart_week_total_days">Minggu ini: %1$d hari</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">Bulan ini: %1$d hari</string>
+    <string name="chart_stat_today">Hari ini</string>
+    <string name="chart_layout_menu">Tata letak</string>
+    <string name="chart_layout_single_column">Satu kolom</string>
+    <string name="chart_layout_grid">Kisi</string>
+    <string name="chart_log_title">Log</string>
+    <string name="chart_log_period_week">Minggu</string>
+    <string name="chart_log_period_month">Bulan</string>
+    <string name="chart_log_period_year">Tahun</string>
+    <string name="hint_click_month_card_for_year">Ketuk untuk melihat detail</string>
+    <string name="hint_click_return">Ketuk untuk kembali</string>
+    <string name="hint_return_to_month_chart">Ketuk di bawah untuk kembali ke statistik bulanan</string>
+    <string name="hint_return_to_routine_page">Ketuk di bawah lagi untuk kembali ke rutinitas</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>Januari</item>
+        <item>Februari</item>
+        <item>Maret</item>
+        <item>April</item>
+        <item>Mei</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>Agustus</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Desember</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Agu</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>M</item>
+        <item>S</item>
+        <item>S</item>
+        <item>R</item>
+        <item>K</item>
+        <item>J</item>
+        <item>S</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>Minggu</item>
+        <item>Senin</item>
+        <item>Selasa</item>
+        <item>Rabu</item>
+        <item>Kamis</item>
+        <item>Jumat</item>
+        <item>Sabtu</item>
+    </string-array>
+</resources>

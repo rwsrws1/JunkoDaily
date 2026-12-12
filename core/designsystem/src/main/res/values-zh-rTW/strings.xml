@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">純子的日常</string>
+    <string name="main_title">標題</string>
+    <string name="app_bar_title">純子的日常</string>
+    <string name="routine">日常</string>
+    <string name="chart">統計</string>
+    <string name="calendar">日曆</string>
+    <string name="confirm">確定</string>
+    <string name="cancel">取消</string>
+    <string name="unknown_error">未知錯誤</string>
+    <string name="app_version_format">當前版本 v%1$s</string>
+    <string name="hint_open_monthly_chart">點擊查看月度統計情況</string>
+    <string name="hint_open_calendar">點擊查看打卡彙總日曆</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">設定</string>
+    <string name="export_routine_data">匯出打卡資料</string>
+    <string name="import_routine_data">匯入打卡資料</string>
+    <string name="export_data_success">匯出打卡資料成功</string>
+    <string name="export_data_failed">匯出失敗: %1$s</string>
+    <string name="import_data_success">匯入打卡資料成功</string>
+    <string name="import_data_failed">匯入失敗: 檔案格式錯誤或讀取異常</string>
+    <string name="checkin_time_title">選擇時分</string>
+    <string name="setting_dynamic_color_title">使用動態配色</string>
+    <string name="setting_dynamic_color_description">啟用後，介面顏色會跟隨系統設定的主題色，需要 Android 12 及以上</string>
+    <string name="setting_single_event_title">啟用單次記錄模式</string>
+    <string name="setting_single_event_description">啟用後，新增卡片的功能變為新增事件或待辦，推薦在日常卡片新增完畢後啟用</string>
+    <string name="setting_mute_sound_title">關閉音效</string>
+    <string name="setting_mute_sound_description">開啟後，將關閉打卡過程中的全部音效</string>
+    <string name="setting_disable_vibration_title">關閉震動</string>
+    <string name="setting_disable_vibration_description">開啟後，將關閉所有按鈕的震動效果</string>
+    <string name="setting_image_default_expanded_title">圖片預設放大</string>
+    <string name="setting_image_default_expanded_description">開啟後，統計詳情和日曆詳情中的圖片預設顯示為點擊放大後的效果</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">刷牙</string>
+    <string name="preset_image_bicycle">騎行</string>
+    <string name="preset_image_run">跑步</string>
+    <string name="preset_image_work">工作</string>
+    <string name="preset_image_bedmaking">鋪床</string>
+    <string name="preset_image_cat">清理貓砂</string>
+    <string name="preset_image_charge">記帳</string>
+    <string name="preset_image_clean">打掃</string>
+    <string name="preset_image_cook">做飯</string>
+    <string name="preset_image_dance">跳舞</string>
+    <string name="preset_image_drink">喝水</string>
+    <string name="preset_image_early">早起</string>
+    <string name="preset_image_fitness">健身</string>
+    <string name="preset_image_fruit">吃水果</string>
+    <string name="preset_image_makeup">化妝</string>
+    <string name="preset_image_mediataion">冥想</string>
+    <string name="preset_image_neaten">整理</string>
+    <string name="preset_image_photograph">拍照</string>
+    <string name="preset_image_skate">滑板</string>
+    <string name="preset_image_skipping">跳繩</string>
+    <string name="preset_image_shit">排便</string>
+    <string name="preset_image_sleep">睡覺</string>
+    <string name="preset_image_study">學習</string>
+    <string name="preset_image_think">思考</string>
+    <string name="preset_image_vegetables">吃蔬菜</string>
+    <string name="preset_image_walk">遛狗</string>
+    <string name="preset_image_wash">洗頭</string>
+    <string name="preset_image_yoga">瑜伽</string>
+    <string name="preset_image_badminton">羽毛球</string>
+    <string name="preset_image_gaming">玩遊戲</string>
+    <string name="preset_image_guitar">彈吉他</string>
+    <string name="preset_image_listen">聽歌</string>
+    <string name="preset_image_out">散步</string>
+    <string name="preset_image_sing">唱歌</string>
+    <string name="preset_image_swim">游泳</string>
+    <string name="preset_image_category_daily">日常</string>
+    <string name="preset_image_category_sport">運動</string>
+    <string name="preset_image_category_more">更多</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">純子系列</string>
+    <string name="asset_icon_category_smileys">表情</string>
+    <string name="asset_icon_category_people">人物</string>
+    <string name="asset_icon_category_animals">動物</string>
+    <string name="asset_icon_category_food">食物</string>
+    <string name="asset_icon_category_activities">活動</string>
+    <string name="asset_icon_category_travel">旅行</string>
+    <string name="asset_icon_category_objects">物品</string>
+    <string name="asset_icon_category_symbols">符號</string>
+    <string name="asset_icon_category_flags">旗幟</string>
+    <string name="asset_icon_group_gestures">手勢</string>
+    <string name="asset_icon_group_body">身體</string>
+    <string name="asset_icon_group_appearance">形象</string>
+    <string name="asset_icon_group_actions">動作</string>
+    <string name="asset_icon_group_sports">運動</string>
+    <string name="asset_icon_group_jobs">職業</string>
+    <string name="asset_icon_group_fantasy">幻想</string>
+    <string name="asset_icon_empty">沒有可用圖示</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">日常</string>
+    <string name="reorder_cards_title">拖動卡片換位</string>
+    <string name="routine_empty_title">當前還沒有新增日常記錄</string>
+    <string name="edit_card">編輯卡片</string>
+    <string name="delete_card">刪除卡片</string>
+    <string name="delete_card_title">刪除卡片</string>
+    <string name="delete_card_message">這將刪除這個習慣的所有記錄，確定嗎？</string>
+    <string name="edit_named_item">編輯%1$s</string>
+    <string name="delete_named_item">刪除%1$s</string>
+    <string name="delete_named_item_message">這將刪除這個%1$s，確定嗎？</string>
+    <string name="hide_card">隱藏卡片</string>
+    <string name="unhide_card">取消隱藏</string>
+    <string name="filter_unhidden_only">僅未隱藏</string>
+    <string name="filter_hidden_only">僅隱藏</string>
+    <string name="filter_show_all">顯示全部</string>
+    <string name="no_cards_for_current_filter">當前篩選下沒有卡片</string>
+    <string name="cancel_check_in">取消打卡</string>
+    <string name="card_note_placeholder">寫點什麼…</string>
+    <string name="card_note_add_image">新增圖片</string>
+    <string name="card_name_placeholder">取個名字吧</string>
+    <string name="picker_random">換一換</string>
+    <string name="picker_complete">完成</string>
+    <string name="picker_go_to_note">去備註</string>
+    <string name="single_event_kind_event">事件</string>
+    <string name="single_event_kind_todo">待辦</string>
+    <string name="todo_status_open">（待辦）</string>
+    <string name="todo_status_done">（已完成）</string>
+    <string name="todo_moves_to_today">待辦會被移動到今天</string>
+    <string name="hint_swipe_previous_date">左滑查看之前的日期</string>
+    <string name="hint_click_card_to_check_in">點擊完成打卡</string>
+    <string name="hint_click_again_to_add_note">再次點擊新增備註</string>
+    <string name="hint_note_tap_complete">點擊完成</string>
+    <string name="hint_tap_anywhere_to_close">點擊任意位置關閉</string>
+    <string name="hint_swipe_down_dates">下滑展開日期</string>
+    <string name="hint_top_left_date_button">點擊左上角展開日期欄</string>
+    <string name="hint_top_title_backup_button">點擊右上角備份或恢復資料</string>
+    <string name="hint_top_right_chart_button">點擊右上角查看統計圖表</string>
+    <string name="hint_long_press_card">長按來取消/編輯/刪除卡片</string>
+    <string name="hint_picker_click_image">點擊選擇打卡圖片</string>
+    <string name="hint_picker_tap_confirm">點擊確定</string>
+    <string name="hint_picker_confirm_image">點擊選中打卡圖片</string>
+    <string name="hint_picker_select_shape">選擇打卡形狀</string>
+    <string name="hint_picker_select_color">選擇顏色</string>
+    <string name="hint_picker_slide_shade">修改顏色飽和度</string>
+    <string name="hint_picker_enter_name">取個打卡名字</string>
+    <string name="hint_picker_confirm_card">點擊完成</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">日曆</string>
+    <string name="no_checkin_record">還沒有打卡記錄</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d月</string>
+    <string-array name="calendar_weekday_headers">
+        <item>週日</item>
+        <item>週一</item>
+        <item>週二</item>
+        <item>週三</item>
+        <item>週四</item>
+        <item>週五</item>
+        <item>週六</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">統計</string>
+    <string name="chart_year_total_days">今年：%1$d天</string>
+    <string name="chart_monthly_average">月平均：%1$s天</string>
+    <string name="chart_week_total_days">這週：%1$d天</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">這月：%1$d天</string>
+    <string name="chart_stat_today">今天</string>
+    <string name="chart_layout_menu">版面</string>
+    <string name="chart_layout_single_column">單列版面</string>
+    <string name="chart_layout_grid">網格版面</string>
+    <string name="chart_log_title">日誌</string>
+    <string name="chart_log_period_week">週</string>
+    <string name="chart_log_period_month">月</string>
+    <string name="chart_log_period_year">年</string>
+    <string name="hint_click_month_card_for_year">點擊查看詳細記錄</string>
+    <string name="hint_click_return">點擊返回</string>
+    <string name="hint_return_to_month_chart">點擊底部返回月度統計</string>
+    <string name="hint_return_to_routine_page">再次點擊底部返回打卡頁面</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>日</item>
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>週日</item>
+        <item>週一</item>
+        <item>週二</item>
+        <item>週三</item>
+        <item>週四</item>
+        <item>週五</item>
+        <item>週六</item>
+    </string-array>
+</resources>

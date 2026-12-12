@@ -1,5 +1,7 @@
 package com.junko.junkodaily.feature.calendar
 
+import com.junko.junkodaily.core.designsystem.R as R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility

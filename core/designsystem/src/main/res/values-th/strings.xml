@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">บันทึกประจำวันของจุนโกะ</string>
+    <string name="main_title">หัวข้อ</string>
+    <string name="app_bar_title">บันทึกประจำวันของจุนโกะ</string>
+    <string name="routine">กิจวัตร</string>
+    <string name="chart">สถิติ</string>
+    <string name="calendar">ปฏิทิน</string>
+    <string name="confirm">ยืนยัน</string>
+    <string name="cancel">ยกเลิก</string>
+    <string name="unknown_error">ข้อผิดพลาดที่ไม่รู้จัก</string>
+    <string name="app_version_format">เวอร์ชัน v%1$s</string>
+    <string name="hint_open_monthly_chart">แตะเพื่อดูสถิติจำนวนประจำเดือน</string>
+    <string name="hint_open_calendar">แตะเพื่อดูปฏิทินบันทึก</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">การตั้งค่า</string>
+    <string name="export_routine_data">ส่งออกข้อมูลการบันทึก</string>
+    <string name="import_routine_data">นำเข้าข้อมูลการบันทึก</string>
+    <string name="export_data_success">ส่งออกข้อมูลสำเร็จ</string>
+    <string name="export_data_failed">ส่งออกล้มเหลว: %1$s</string>
+    <string name="import_data_success">นำเข้าข้อมูลสำเร็จ</string>
+    <string name="import_data_failed">นำเข้าล้มเหลว: รูปแบบไฟล์ไม่ถูกต้องหรือเกิดข้อผิดพลาดในการอ่าน</string>
+    <string name="checkin_time_title">เลือกเวลา</string>
+    <string name="setting_dynamic_color_title">ใช้สีไดนามิก</string>
+    <string name="setting_dynamic_color_description">เมื่อเปิดใช้ สีแอปจะเปลี่ยนตามธีมระบบ (ต้องการ Android 12 ขึ้นไป)</string>
+    <string name="setting_single_event_title">เปิดโหมดบันทึกรายการเดียว</string>
+    <string name="setting_single_event_description">เมื่อเปิดใช้ การสร้างการ์ดจะเปลี่ยนเป็นการเพิ่มเหตุการณ์หรือสิ่งที่ต้องทำ</string>
+    <string name="setting_mute_sound_title">ปิดเสียงเอฟเฟกต์</string>
+    <string name="setting_mute_sound_description">เมื่อเปิดใช้ เสียงการบันทึกทั้งหมดจะถูกปิด</string>
+    <string name="setting_disable_vibration_title">ปิดการสั่น</string>
+    <string name="setting_disable_vibration_description">เมื่อเปิดใช้ การสั่นของปุ่มทั้งหมดจะถูกปิด</string>
+    <string name="setting_image_default_expanded_title">ขยายรูปภาพเป็นค่าเริ่มต้น</string>
+    <string name="setting_image_default_expanded_description">เมื่อเปิดใช้ รูปภาพในรายละเอียดจะแสดงแบบขยายเป็นค่าเริ่มต้น</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">แปรงฟัน</string>
+    <string name="preset_image_bicycle">ปั่นจักรยาน</string>
+    <string name="preset_image_run">วิ่ง</string>
+    <string name="preset_image_work">ทำงาน</string>
+    <string name="preset_image_bedmaking">เก็บที่นอน</string>
+    <string name="preset_image_cat">ตักทรายแมว</string>
+    <string name="preset_image_charge">ทำบัญชีรายรับรายจ่าย</string>
+    <string name="preset_image_clean">ทำความสะอาด</string>
+    <string name="preset_image_cook">ทำอาหาร</string>
+    <string name="preset_image_dance">เต้น</string>
+    <string name="preset_image_drink">ดื่มน้ำ</string>
+    <string name="preset_image_early">ตื่นเช้า</string>
+    <string name="preset_image_fitness">ออกกำลังกาย</string>
+    <string name="preset_image_fruit">ทานผลไม้</string>
+    <string name="preset_image_makeup">แต่งหน้า</string>
+    <string name="preset_image_mediataion">ทำสมาธิ</string>
+    <string name="preset_image_neaten">จัดของ</string>
+    <string name="preset_image_photograph">ถ่ายภาพ</string>
+    <string name="preset_image_skate">เล่นสเก็ตบอร์ด</string>
+    <string name="preset_image_skipping">กระโดดเชือก</string>
+    <string name="preset_image_shit">ขับถ่าย</string>
+    <string name="preset_image_sleep">นอนหลับ</string>
+    <string name="preset_image_study">เรียนหนังสือ</string>
+    <string name="preset_image_think">ใช้ความคิด</string>
+    <string name="preset_image_vegetables">ทานผัก</string>
+    <string name="preset_image_walk">พาหมาไปเดินเล่น</string>
+    <string name="preset_image_wash">สระผม</string>
+    <string name="preset_image_yoga">เล่นโยคะ</string>
+    <string name="preset_image_badminton">แบดมินตัน</string>
+    <string name="preset_image_gaming">เล่นเกม</string>
+    <string name="preset_image_guitar">เล่นกีตาร์</string>
+    <string name="preset_image_listen">ฟังเพลง</string>
+    <string name="preset_image_out">เดินเล่น</string>
+    <string name="preset_image_sing">ร้องเพลง</string>
+    <string name="preset_image_swim">ว่ายน้ำ</string>
+    <string name="preset_image_category_daily">ประจำวัน</string>
+    <string name="preset_image_category_sport">กีฬา</string>
+    <string name="preset_image_category_more">เพิ่มเติม</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">ซีรีส์จุนโกะ</string>
+    <string name="asset_icon_category_smileys">อิโมจิ</string>
+    <string name="asset_icon_category_people">ผู้คน</string>
+    <string name="asset_icon_category_animals">สัตว์</string>
+    <string name="asset_icon_category_food">อาหาร</string>
+    <string name="asset_icon_category_activities">กิจกรรม</string>
+    <string name="asset_icon_category_travel">การท่องเที่ยว</string>
+    <string name="asset_icon_category_objects">สิ่งของ</string>
+    <string name="asset_icon_category_symbols">สัญลักษณ์</string>
+    <string name="asset_icon_category_flags">ธงชาติ</string>
+    <string name="asset_icon_group_gestures">ท่าทาง</string>
+    <string name="asset_icon_group_body">ร่างกาย</string>
+    <string name="asset_icon_group_appearance">รูปลักษณ์</string>
+    <string name="asset_icon_group_actions">การกระทำ</string>
+    <string name="asset_icon_group_sports">กีฬา</string>
+    <string name="asset_icon_group_jobs">อาชีพ</string>
+    <string name="asset_icon_group_fantasy">แฟนตาซี</string>
+    <string name="asset_icon_empty">ไม่มีไอคอนที่ใช้งานได้</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">กิจวัตร</string>
+    <string name="reorder_cards_title">ลากการ์ดเพื่อจัดเรียงใหม่</string>
+    <string name="routine_empty_title">ยังไม่ได้เพิ่มการ์ดกิจวัตร</string>
+    <string name="edit_card">แก้ไขการ์ด</string>
+    <string name="delete_card">ลบการ์ด</string>
+    <string name="delete_card_title">ลบการ์ด</string>
+    <string name="delete_card_message">ประวัติการบันทึกทั้งหมดของกิจวัตรนี้จะถูกลบ คุณแน่ใจหรือไม่?</string>
+    <string name="edit_named_item">แก้ไข %1$s</string>
+    <string name="delete_named_item">ลบ %1$s</string>
+    <string name="delete_named_item_message">%1$s นี้จะถูกลบ คุณแน่ใจหรือไม่?</string>
+    <string name="hide_card">ซ่อนการ์ด</string>
+    <string name="unhide_card">เลิกซ่อนการ์ด</string>
+    <string name="filter_unhidden_only">แสดงเฉพาะที่ไม่ซ่อน</string>
+    <string name="filter_hidden_only">แสดงเฉพาะที่ซ่อน</string>
+    <string name="filter_show_all">แสดงทั้งหมด</string>
+    <string name="no_cards_for_current_filter">ไม่มีการ์ดตามตัวกรองปัจจุบัน</string>
+    <string name="cancel_check_in">ยกเลิกการบันทึก</string>
+    <string name="card_note_placeholder">เขียนบางอย่าง…</string>
+    <string name="card_note_add_image">เพิ่มรูปภาพ</string>
+    <string name="card_name_placeholder">ตั้งชื่อ</string>
+    <string name="picker_random">สุ่มเปลี่ยน</string>
+    <string name="picker_complete">เสร็จสิ้น</string>
+    <string name="picker_go_to_note">เพิ่มโน้ต</string>
+    <string name="single_event_kind_event">เหตุการณ์</string>
+    <string name="single_event_kind_todo">สิ่งที่ต้องทำ</string>
+    <string name="todo_status_open"> (ยังไม่ทำ)</string>
+    <string name="todo_status_done"> (เสร็จแล้ว)</string>
+    <string name="todo_moves_to_today">สิ่งที่ต้องทำจะถูกย้ายมาวันนี้</string>
+    <string name="hint_swipe_previous_date">ปัดซ้ายเพื่อดูวันที่ก่อนหน้า</string>
+    <string name="hint_click_card_to_check_in">แตะเพื่อบันทึกการทำกิจวัตร</string>
+    <string name="hint_click_again_to_add_note">แตะอีกครั้งเพื่อเพิ่มโน้ต</string>
+    <string name="hint_note_tap_complete">แตะเพื่อเสร็จสิ้น</string>
+    <string name="hint_tap_anywhere_to_close">แตะตรงไหนก็ได้เพื่อปิด</string>
+    <string name="hint_swipe_down_dates">ปัดลงเพื่อขยายวันที่</string>
+    <string name="hint_top_left_date_button">แตะซ้ายบนเพื่อดูแถบวันที่</string>
+    <string name="hint_top_title_backup_button">แตะขวาบนเพื่อสำรอง/ฟื้นฟูข้อมูล</string>
+    <string name="hint_top_right_chart_button">แตะขวาบนเพื่อดูสถิติ</string>
+    <string name="hint_long_press_card">กดค้างเพื่อยกเลิก/แก้ไข/ลบ</string>
+    <string name="hint_picker_click_image">แตะเพื่อเลือกรูปภาพ</string>
+    <string name="hint_picker_tap_confirm">แตะยืนยัน</string>
+    <string name="hint_picker_confirm_image">แตะเพื่อเลือกรูปภาพ</string>
+    <string name="hint_picker_select_shape">เลือกรูปทรง</string>
+    <string name="hint_picker_select_color">เลือกสี</string>
+    <string name="hint_picker_slide_shade">ปรับความอิ่มตัวของสี</string>
+    <string name="hint_picker_enter_name">กรอกชื่อ</string>
+    <string name="hint_picker_confirm_card">แตะเพื่อเสร็จสิ้น</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">ปฏิทิน</string>
+    <string name="no_checkin_record">ยังไม่มีประวัติการบันทึก</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>อา</item>
+        <item>จ</item>
+        <item>อ</item>
+        <item>พ</item>
+        <item>พฤ</item>
+        <item>ศ</item>
+        <item>ส</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">สถิติ</string>
+    <string name="chart_year_total_days">ปีนี้: %1$d วัน</string>
+    <string name="chart_monthly_average">เฉลี่ยต่อเดือน: %1$s วัน</string>
+    <string name="chart_week_total_days">สัปดาห์นี้: %1$d วัน</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">เดือนนี้: %1$d วัน</string>
+    <string name="chart_stat_today">วันนี้</string>
+    <string name="chart_layout_menu">เค้าโครง</string>
+    <string name="chart_layout_single_column">คอลัมน์เดียว</string>
+    <string name="chart_layout_grid">ตาราง</string>
+    <string name="chart_log_title">บันทึก</string>
+    <string name="chart_log_period_week">สัปดาห์</string>
+    <string name="chart_log_period_month">เดือน</string>
+    <string name="chart_log_period_year">ปี</string>
+    <string name="hint_click_month_card_for_year">แตะเพื่อดูรายละเอียด</string>
+    <string name="hint_click_return">แตะเพื่อย้อนกลับ</string>
+    <string name="hint_return_to_month_chart">แตะด้านล่างเพื่อกลับไปหน้าสถิติมุมมองเดือน</string>
+    <string name="hint_return_to_routine_page">แตะด้านล่างอีกครั้งเพื่อกลับหน้ากิจวัตร</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>มกราคม</item>
+        <item>กุมภาพันธ์</item>
+        <item>มีนาคม</item>
+        <item>เมษายน</item>
+        <item>พฤษภาคม</item>
+        <item>มิถุนายน</item>
+        <item>กรกฎาคม</item>
+        <item>สิงหาคม</item>
+        <item>กันยายน</item>
+        <item>ตุลาคม</item>
+        <item>พฤศจิกายน</item>
+        <item>ธันวาคม</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>ม.ค.</item>
+        <item>ก.พ.</item>
+        <item>มี.ค.</item>
+        <item>เม.ย.</item>
+        <item>พ.ค.</item>
+        <item>มิ.ย.</item>
+        <item>ก.ค.</item>
+        <item>ส.ค.</item>
+        <item>ก.ย.</item>
+        <item>ต.ค.</item>
+        <item>พ.ย.</item>
+        <item>ธ.ค.</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>อา</item>
+        <item>จ</item>
+        <item>อ</item>
+        <item>พ</item>
+        <item>พฤ</item>
+        <item>ศ</item>
+        <item>ส</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>วันอาทิตย์</item>
+        <item>วันจันทร์</item>
+        <item>วันอังคาร</item>
+        <item>วันพุธ</item>
+        <item>วันพฤหัสบดี</item>
+        <item>วันศุกร์</item>
+        <item>วันเสาร์</item>
+    </string-array>
+</resources>

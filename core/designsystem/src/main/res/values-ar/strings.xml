@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">يوميات جونكو</string>
+    <string name="main_title">العنوان</string>
+    <string name="app_bar_title">يوميات جونكو</string>
+    <string name="routine">الروتين</string>
+    <string name="chart">الإحصائيات</string>
+    <string name="calendar">التقويم</string>
+    <string name="confirm">تأكيد</string>
+    <string name="cancel">إلغاء</string>
+    <string name="unknown_error">خطأ غير معروف</string>
+    <string name="app_version_format">الإصدار v%1$s</string>
+    <string name="hint_open_monthly_chart">انقر لعرض الإحصائيات الشهرية</string>
+    <string name="hint_open_calendar">انقر لعرض تقويم تسجيل الوصول</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="export_routine_data">تصدير بيانات الروتين</string>
+    <string name="import_routine_data">استيراد بيانات الروتين</string>
+    <string name="export_data_success">تم تصدير البيانات بنجاح</string>
+    <string name="export_data_failed">فشل التصدير: %1$s</string>
+    <string name="import_data_success">تم استيراد البيانات بنجاح</string>
+    <string name="import_data_failed">فشل الاستيراد: تنسيق ملف غير صالحة أو خطأ في القراءة</string>
+    <string name="checkin_time_title">اختر الوقت</string>
+    <string name="setting_dynamic_color_title">استخدام الألوان الديناميكية</string>
+    <string name="setting_dynamic_color_description">عند التفعيل، تتبع ألوان التطبيق مظهر النظام (يتطلب Android 12 أو أحدث)</string>
+    <string name="setting_single_event_title">تفعيل وضع التسجيل الفردي</string>
+    <string name="setting_single_event_description">عند التفعيل، يتحول إنشاء البطاقات إلى إضافة حدث أو قائمة مهام</string>
+    <string name="setting_mute_sound_title">كتم المؤثرات الصوتية</string>
+    <string name="setting_mute_sound_description">عند التفعيل، يتم إيقاف جميع الأصوات أثناء تسجيل الوصول</string>
+    <string name="setting_disable_vibration_title">تعطيل الاهتزاز</string>
+    <string name="setting_disable_vibration_description">عند التفعيل، يتم تعطيل اهتزاز جميع الأزرار</string>
+    <string name="setting_image_default_expanded_title">تكبير الصور افتراضيًا</string>
+    <string name="setting_image_default_expanded_description">عند التفعيل، تظهر الصور في التفاصيل مكبرة افتراضيًا</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">تنظيف الأسنان</string>
+    <string name="preset_image_bicycle">ركوب الدراجة</string>
+    <string name="preset_image_run">الركض</string>
+    <string name="preset_image_work">العمل</string>
+    <string name="preset_image_bedmaking">ترتيب السرير</string>
+    <string name="preset_image_cat">تنظيف صندوق القط</string>
+    <string name="preset_image_charge">المحاسبة</string>
+    <string name="preset_image_clean">التنظيف</string>
+    <string name="preset_image_cook">الطهي</string>
+    <string name="preset_image_dance">الرقص</string>
+    <string name="preset_image_drink">شرب الماء</string>
+    <string name="preset_image_early">الاستيقاظ مبكرًا</string>
+    <string name="preset_image_fitness">التمارين الرياضية</string>
+    <string name="preset_image_fruit">تناول الفاكهة</string>
+    <string name="preset_image_makeup">المكياج</string>
+    <string name="preset_image_mediataion">التأمل</string>
+    <string name="preset_image_neaten">الترتيب</string>
+    <string name="preset_image_photograph">التقاط الصور</string>
+    <string name="preset_image_skate">التزلج</string>
+    <string name="preset_image_skipping">قفز الحبل</string>
+    <string name="preset_image_shit">التبرز</string>
+    <string name="preset_image_sleep">النوم</string>
+    <string name="preset_image_study">الدراسة</string>
+    <string name="preset_image_think">التفكير</string>
+    <string name="preset_image_vegetables">تناول الخضار</string>
+    <string name="preset_image_walk">مشية الكلب</string>
+    <string name="preset_image_wash">غسل الشعر</string>
+    <string name="preset_image_yoga">اليوغا</string>
+    <string name="preset_image_badminton">كرة الريشة</string>
+    <string name="preset_image_gaming">الألعاب</string>
+    <string name="preset_image_guitar">العزف على الغيتار</string>
+    <string name="preset_image_listen">الاستماع للموسيقى</string>
+    <string name="preset_image_out">المشي</string>
+    <string name="preset_image_sing">الغناء</string>
+    <string name="preset_image_swim">السباحة</string>
+    <string name="preset_image_category_daily">يومي</string>
+    <string name="preset_image_category_sport">رياضة</string>
+    <string name="preset_image_category_more">المزيد</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">سلسلة جونكو</string>
+    <string name="asset_icon_category_smileys">الرموز التعبيرية</string>
+    <string name="asset_icon_category_people">الأشخاص</string>
+    <string name="asset_icon_category_animals">الحيوانات</string>
+    <string name="asset_icon_category_food">الطعام</string>
+    <string name="asset_icon_category_activities">الأنشطة</string>
+    <string name="asset_icon_category_travel">السفر</string>
+    <string name="asset_icon_category_objects">الأشياء</string>
+    <string name="asset_icon_category_symbols">الرموز</string>
+    <string name="asset_icon_category_flags">الأعلام</string>
+    <string name="asset_icon_group_gestures">الإيماءات</string>
+    <string name="asset_icon_group_body">الجسد</string>
+    <string name="asset_icon_group_appearance">المظهر</string>
+    <string name="asset_icon_group_actions">الأفعال</string>
+    <string name="asset_icon_group_sports">الرياضة</string>
+    <string name="asset_icon_group_jobs">الوظائف</string>
+    <string name="asset_icon_group_fantasy">الخيال</string>
+    <string name="asset_icon_empty">لا تتوفر أي أيقونات</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">الروتين</string>
+    <string name="reorder_cards_title">اسحب البطاقات لإعادة الترتيب</string>
+    <string name="routine_empty_title">لم يتم إضافة بطاقات روتين بعد</string>
+    <string name="edit_card">تعديل البطاقة</string>
+    <string name="delete_card">حذف البطاقة</string>
+    <string name="delete_card_title">حذف البطاقة</string>
+    <string name="delete_card_message">سيتم حذف جميع سجلات هذا الروتين. هل أنت تأكد؟</string>
+    <string name="edit_named_item">تعديل %1$s</string>
+    <string name="delete_named_item">حذف %1$s</string>
+    <string name="delete_named_item_message">سيتم حذف %1$s. هل أنت تأكد؟</string>
+    <string name="hide_card">إخفاء البطاقة</string>
+    <string name="unhide_card">إظهار البطاقة</string>
+    <string name="filter_unhidden_only">الظاهرة فقط</string>
+    <string name="filter_hidden_only">المخفية فقط</string>
+    <string name="filter_show_all">عرض الكل</string>
+    <string name="no_cards_for_current_filter">لا توجد بطاقات تطابق التصفية الحالية</string>
+    <string name="cancel_check_in">إلغاء التسجيل</string>
+    <string name="card_note_placeholder">اكتب شيئًا…</string>
+    <string name="card_note_add_image">إضافة صورة</string>
+    <string name="card_name_placeholder">أدخل اسمًا</string>
+    <string name="picker_random">عشوائي</string>
+    <string name="picker_complete">تم</string>
+    <string name="picker_go_to_note">إضافة ملاحظة</string>
+    <string name="single_event_kind_event">حدث</string>
+    <string name="single_event_kind_todo">مهمة</string>
+    <string name="todo_status_open"> (مهمة)</string>
+    <string name="todo_status_done"> (تمت)</string>
+    <string name="todo_moves_to_today">سيتم نقل المهمة إلى اليوم</string>
+    <string name="hint_swipe_previous_date">اسحب لليسار لجميع التواريخ السابقة</string>
+    <string name="hint_click_card_to_check_in">انقر لتسجيل الوصول</string>
+    <string name="hint_click_again_to_add_note">انقر مجددًا لإضافة ملاحظة</string>
+    <string name="hint_note_tap_complete">انقر للإتمام</string>
+    <string name="hint_tap_anywhere_to_close">انقر في أي مكان للإغلاق</string>
+    <string name="hint_swipe_down_dates">اسحب لأسفل لتوسيع التواريخ</string>
+    <string name="hint_top_left_date_button">انقر أعلى اليسار لشريط التواريخ</string>
+    <string name="hint_top_title_backup_button">انقر أعلى اليمين للنسخ الاحتياطي/الاستعادة</string>
+    <string name="hint_top_right_chart_button">انقر أعلى اليمين للإحصائيات</string>
+    <string name="hint_long_press_card">اضغط مطولاً للإلغاء/التعديل/الحذف</string>
+    <string name="hint_picker_click_image">انقر لاختيار صورة</string>
+    <string name="hint_picker_tap_confirm">انقر فوق تأكيد</string>
+    <string name="hint_picker_confirm_image">انقر لاختيار صورة</string>
+    <string name="hint_picker_select_shape">اختر الشكل</string>
+    <string name="hint_picker_select_color">اختر اللون</string>
+    <string name="hint_picker_slide_shade">اضبط التشبع</string>
+    <string name="hint_picker_enter_name">أدخل الاسم</string>
+    <string name="hint_picker_confirm_card">انقر للإتمام</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">التقويم</string>
+    <string name="no_checkin_record">لا توجد سجلات بعد</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>الأحد</item>
+        <item>الإثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">الإحصائيات</string>
+    <string name="chart_year_total_days">هذا العام: %1$d يومًا</string>
+    <string name="chart_monthly_average">المعدل الشهري: %1$s يومًا</string>
+    <string name="chart_week_total_days">هذا الأسبوع: %1$d يومًا</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">هذا الشهر: %1$d يومًا</string>
+    <string name="chart_stat_today">اليوم</string>
+    <string name="chart_layout_menu">التخطيط</string>
+    <string name="chart_layout_single_column">عمود واحد</string>
+    <string name="chart_layout_grid">شبكة</string>
+    <string name="chart_log_title">السجل</string>
+    <string name="chart_log_period_week">أسبوع</string>
+    <string name="chart_log_period_month">شهر</string>
+    <string name="chart_log_period_year">سنة</string>
+    <string name="hint_click_month_card_for_year">انقر لعرض التفاصيل</string>
+    <string name="hint_click_return">انقر للعودة</string>
+    <string name="hint_return_to_month_chart">انقر في الأسفل للعودة للإحصائيات الشهرية</string>
+    <string name="hint_return_to_routine_page">انقر في الأسفل مجددًا للعودة للروتين</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>يناير</item>
+        <item>فبراير</item>
+        <item>مارس</item>
+        <item>أبريل</item>
+        <item>مايو</item>
+        <item>يونيو</item>
+        <item>يوليو</item>
+        <item>أغسطس</item>
+        <item>سبتمبر</item>
+        <item>أكتوبر</item>
+        <item>نوفمبر</item>
+        <item>ديسمبر</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>يناير</item>
+        <item>فبراير</item>
+        <item>مارس</item>
+        <item>أبريل</item>
+        <item>مايو</item>
+        <item>يونيو</item>
+        <item>يوليو</item>
+        <item>أغسطس</item>
+        <item>سبتمبر</item>
+        <item>أكتوبر</item>
+        <item>نوفمبر</item>
+        <item>ديسمبر</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>أحد</item>
+        <item>إثنين</item>
+        <item>ثلاثاء</item>
+        <item>أربعاء</item>
+        <item>خميس</item>
+        <item>جمعة</item>
+        <item>سبت</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>الأحد</item>
+        <item>الإثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+    </string-array>
+</resources>

@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">Дневник Дзюнко</string>
+    <string name="main_title">Заголовок</string>
+    <string name="app_bar_title">Дневник Дзюнко</string>
+    <string name="routine">Рутина</string>
+    <string name="chart">Статистика</string>
+    <string name="calendar">Календарь</string>
+    <string name="confirm">Подтвердить</string>
+    <string name="cancel">Отмена</string>
+    <string name="unknown_error">Неизвестная ошибка</string>
+    <string name="app_version_format">Версия v%1$s</string>
+    <string name="hint_open_monthly_chart">Нажмите для просмотра месячной статистики</string>
+    <string name="hint_open_calendar">Нажмите для просмотра календаря отметок</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">Настройки</string>
+    <string name="export_routine_data">Экспорт данных отметок</string>
+    <string name="import_routine_data">Импорт данных отметок</string>
+    <string name="export_data_success">Данные успешно экспортированы</string>
+    <string name="export_data_failed">Ошибка экспорта: %1$s</string>
+    <string name="import_data_success">Данные успешно импортированы</string>
+    <string name="import_data_failed">Ошибка импорта: Неверный формат файла или ошибка чтения</string>
+    <string name="checkin_time_title">Выберите время</string>
+    <string name="setting_dynamic_color_title">Динамические цвета</string>
+    <string name="setting_dynamic_color_description">Цвета приложения следуют системной теме (Требуется Android 12+)</string>
+    <string name="setting_single_event_title">Режим однократной записи</string>
+    <string name="setting_single_event_description">Создание карточки переключается на добавление события или задачи</string>
+    <string name="setting_mute_sound_title">Отключить звуковые эффекты</string>
+    <string name="setting_mute_sound_description">Отключает все звуковые эффекты при отметке</string>
+    <string name="setting_disable_vibration_title">Отключить вибрацию</string>
+    <string name="setting_disable_vibration_description">Отключает вибрацию для всех кнопок</string>
+    <string name="setting_image_default_expanded_title">Увеличивать изображения по умолчанию</string>
+    <string name="setting_image_default_expanded_description">Изображения в деталях отображаются увеличенными по умолчанию</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">Чистить зубы</string>
+    <string name="preset_image_bicycle">Велосипед</string>
+    <string name="preset_image_run">Бег</string>
+    <string name="preset_image_work">Работа</string>
+    <string name="preset_image_bedmaking">Заправлять кровать</string>
+    <string name="preset_image_cat">Убирать лоток кота</string>
+    <string name="preset_image_charge">Бухгалтерия</string>
+    <string name="preset_image_clean">Уборка</string>
+    <string name="preset_image_cook">Готовка</string>
+    <string name="preset_image_dance">Танцы</string>
+    <string name="preset_image_drink">Пить воду</string>
+    <string name="preset_image_early">Ранний подъём</string>
+    <string name="preset_image_fitness">Тренировка</string>
+    <string name="preset_image_fruit">Есть фрукты</string>
+    <string name="preset_image_makeup">Макияж</string>
+    <string name="preset_image_mediataion">Медитация</string>
+    <string name="preset_image_neaten">Наводить порядок</string>
+    <string name="preset_image_photograph">Фотографировать</string>
+    <string name="preset_image_skate">Скейтборд</string>
+    <string name="preset_image_skipping">Скакалка</string>
+    <string name="preset_image_shit">Дефекация</string>
+    <string name="preset_image_sleep">Сон</string>
+    <string name="preset_image_study">Учёба</string>
+    <string name="preset_image_think">Размышления</string>
+    <string name="preset_image_vegetables">Есть овощи</string>
+    <string name="preset_image_walk">Выгул собаки</string>
+    <string name="preset_image_wash">Мыть голову</string>
+    <string name="preset_image_yoga">Йога</string>
+    <string name="preset_image_badminton">Бадминтон</string>
+    <string name="preset_image_gaming">Видеоигры</string>
+    <string name="preset_image_guitar">Игра на гитаре</string>
+    <string name="preset_image_listen">Слушать музыку</string>
+    <string name="preset_image_out">Прогулка</string>
+    <string name="preset_image_sing">Пение</string>
+    <string name="preset_image_swim">Плавание</string>
+    <string name="preset_image_category_daily">Ежедневно</string>
+    <string name="preset_image_category_sport">Спорт</string>
+    <string name="preset_image_category_more">Ещё</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">Серия Дзюнко</string>
+    <string name="asset_icon_category_smileys">Смайлики</string>
+    <string name="asset_icon_category_people">Люди</string>
+    <string name="asset_icon_category_animals">Животные</string>
+    <string name="asset_icon_category_food">Еда</string>
+    <string name="asset_icon_category_activities">Активность</string>
+    <string name="asset_icon_category_travel">Путешествия</string>
+    <string name="asset_icon_category_objects">Предметы</string>
+    <string name="asset_icon_category_symbols">Символы</string>
+    <string name="asset_icon_category_flags">Флаги</string>
+    <string name="asset_icon_group_gestures">Жесты</string>
+    <string name="asset_icon_group_body">Тело</string>
+    <string name="asset_icon_group_appearance">Внешность</string>
+    <string name="asset_icon_group_actions">Действия</string>
+    <string name="asset_icon_group_sports">Спорт</string>
+    <string name="asset_icon_group_jobs">Профессии</string>
+    <string name="asset_icon_group_fantasy">Фэнтези</string>
+    <string name="asset_icon_empty">Нет доступных значков</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">Рутина</string>
+    <string name="reorder_cards_title">Перетащите карточки для сортировки</string>
+    <string name="routine_empty_title">Карточки рутины ещё не добавлены</string>
+    <string name="edit_card">Редактировать карточку</string>
+    <string name="delete_card">Удалить карточку</string>
+    <string name="delete_card_title">Удалить карточку</string>
+    <string name="delete_card_message">Все записи этой рутины будут удалены. Вы уверены?</string>
+    <string name="edit_named_item">Редактировать %1$s</string>
+    <string name="delete_named_item">Удалить %1$s</string>
+    <string name="delete_named_item_message">Это удалит %1$s. Вы уверены?</string>
+    <string name="hide_card">Скрыть карточку</string>
+    <string name="unhide_card">Показать карточку</string>
+    <string name="filter_unhidden_only">Только видимые</string>
+    <string name="filter_hidden_only">Только скрытые</string>
+    <string name="filter_show_all">Показать все</string>
+    <string name="no_cards_for_current_filter">Нет карточек для текущего фильтра</string>
+    <string name="cancel_check_in">Отменить отметку</string>
+    <string name="card_note_placeholder">Напишите что-нибудь…</string>
+    <string name="card_note_add_image">Добавить изображение</string>
+    <string name="card_name_placeholder">Дайте название</string>
+    <string name="picker_random">Случайно</string>
+    <string name="picker_complete">Готово</string>
+    <string name="picker_go_to_note">Добавить заметку</string>
+    <string name="single_event_kind_event">Событие</string>
+    <string name="single_event_kind_todo">Задача</string>
+    <string name="todo_status_open"> (В процессе)</string>
+    <string name="todo_status_done"> (Выполнено)</string>
+    <string name="todo_moves_to_today">Задача будет перемещена на сегодня</string>
+    <string name="hint_swipe_previous_date">Смахните влево для предыдущих дат</string>
+    <string name="hint_click_card_to_check_in">Нажмите для отметки</string>
+    <string name="hint_click_again_to_add_note">Нажмите снова для заметки</string>
+    <string name="hint_note_tap_complete">Нажмите для завершения</string>
+    <string name="hint_tap_anywhere_to_close">Нажмите в любом месте для закрытия</string>
+    <string name="hint_swipe_down_dates">Смахните вниз для разворачивания дат</string>
+    <string name="hint_top_left_date_button">Нажмите слева вверху для панели дат</string>
+    <string name="hint_top_title_backup_button">Нажмите справа вверху для резервного копирования</string>
+    <string name="hint_top_right_chart_button">Нажмите справа вверху для статистики</string>
+    <string name="hint_long_press_card">Удерживайте для отмены/редактирования/удаления</string>
+    <string name="hint_picker_click_image">Нажмите для выбора картинки</string>
+    <string name="hint_picker_tap_confirm">Нажмите «Подтвердить»</string>
+    <string name="hint_picker_confirm_image">Нажмите для выбора картинки</string>
+    <string name="hint_picker_select_shape">Выберите форму</string>
+    <string name="hint_picker_select_color">Выберите цвет</string>
+    <string name="hint_picker_slide_shade">Настройте насыщенность</string>
+    <string name="hint_picker_enter_name">Введите название</string>
+    <string name="hint_picker_confirm_card">Нажмите для завершения</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">Календарь</string>
+    <string name="no_checkin_record">Записей пока нет</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>Вс</item>
+        <item>Пн</item>
+        <item>Вт</item>
+        <item>Ср</item>
+        <item>Чт</item>
+        <item>Пт</item>
+        <item>Сб</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">Статистика</string>
+    <string name="chart_year_total_days">В этом году: %1$d дн.</string>
+    <string name="chart_monthly_average">В среднем в месяц: %1$s дн.</string>
+    <string name="chart_week_total_days">На этой неделе: %1$d дн.</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">В этом месяце: %1$d дн.</string>
+    <string name="chart_stat_today">Сегодня</string>
+    <string name="chart_layout_menu">Макет</string>
+    <string name="chart_layout_single_column">Один столбец</string>
+    <string name="chart_layout_grid">Сетка</string>
+    <string name="chart_log_title">Журнал</string>
+    <string name="chart_log_period_week">Неделя</string>
+    <string name="chart_log_period_month">Месяц</string>
+    <string name="chart_log_period_year">Год</string>
+    <string name="hint_click_month_card_for_year">Нажмите для подробностей</string>
+    <string name="hint_click_return">Нажмите для возврата</string>
+    <string name="hint_return_to_month_chart">Нажмите внизу для возврата к месячной статистике</string>
+    <string name="hint_return_to_routine_page">Нажмите внизу снова для возврата к рутине</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>Январь</item>
+        <item>Февраль</item>
+        <item>Март</item>
+        <item>Апрель</item>
+        <item>Май</item>
+        <item>Июнь</item>
+        <item>Июль</item>
+        <item>Август</item>
+        <item>Сентябрь</item>
+        <item>Октябрь</item>
+        <item>Ноябрь</item>
+        <item>Декабрь</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>Янв</item>
+        <item>Фев</item>
+        <item>Мар</item>
+        <item>Апр</item>
+        <item>Май</item>
+        <item>Июн</item>
+        <item>Июл</item>
+        <item>Авг</item>
+        <item>Сен</item>
+        <item>Окт</item>
+        <item>Ноя</item>
+        <item>Дек</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>Вс</item>
+        <item>Пн</item>
+        <item>Вт</item>
+        <item>Ср</item>
+        <item>Чт</item>
+        <item>Пт</item>
+        <item>Сб</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>Воскресенье</item>
+        <item>Понедельник</item>
+        <item>Вторник</item>
+        <item>Среда</item>
+        <item>Четверг</item>
+        <item>Пятница</item>
+        <item>Суббота</item>
+    </string-array>
+</resources>

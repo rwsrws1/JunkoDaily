@@ -1,8 +1,1 @@
-<resources>
-    <string name="app_name">JunkoDaily</string>
-    <string name="routine">Daily</string>
-    <string name="chart">Statistics</string>
-    <string name="calendar">Calendar</string>
-    <string name="hint_open_monthly_chart">Tap to view monthly statistics</string>
-    <string name="hint_open_calendar">Tap to view the check-in calendar</string>
-</resources>
+<resources/>

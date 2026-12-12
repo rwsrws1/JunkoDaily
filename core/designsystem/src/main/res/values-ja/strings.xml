@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">純子の日常</string>
+    <string name="main_title">タイトル</string>
+    <string name="app_bar_title">純子の日常</string>
+    <string name="routine">日常</string>
+    <string name="chart">統計</string>
+    <string name="calendar">カレンダー</string>
+    <string name="confirm">確認</string>
+    <string name="cancel">キャンセル</string>
+    <string name="unknown_error">不明なエラー</string>
+    <string name="app_version_format">バージョン v%1$s</string>
+    <string name="hint_open_monthly_chart">タップして月間統計を表示</string>
+    <string name="hint_open_calendar">タップしてチェックインカレンダーを表示</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">設定</string>
+    <string name="export_routine_data">データをエクスポート</string>
+    <string name="import_routine_data">データをインポート</string>
+    <string name="export_data_success">データの出力を完了しました</string>
+    <string name="export_data_failed">エクスポート失敗: %1$s</string>
+    <string name="import_data_success">データの取り込みを完了しました</string>
+    <string name="import_data_failed">インポート失敗: フォーマットエラーまたは読み込み失敗</string>
+    <string name="checkin_time_title">時間を選択</string>
+    <string name="setting_dynamic_color_title">ダイナミックカラーを使用</string>
+    <string name="setting_dynamic_color_description">有効にすると、アプリの色がシステムテーマに従います（Android 12以降が必要）</string>
+    <string name="setting_single_event_title">単一記録モードを有効化</string>
+    <string name="setting_single_event_description">有効にすると、カード追加がイベントまたはToDoの追加に変更されます</string>
+    <string name="setting_mute_sound_title">効果音を無効化</string>
+    <string name="setting_mute_sound_description">有効にすると、チェックイン時のすべての効果音がオフになります</string>
+    <string name="setting_disable_vibration_title">振動を無効化</string>
+    <string name="setting_disable_vibration_description">有効にすると、すべてのボタンの振動がオフになります</string>
+    <string name="setting_image_default_expanded_title">画像をデフォルトで拡大表示</string>
+    <string name="setting_image_default_expanded_description">有効にすると、詳細画面の画像がデフォルトで拡大表示されます</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">歯磨き</string>
+    <string name="preset_image_bicycle">サイクリング</string>
+    <string name="preset_image_run">ランニング</string>
+    <string name="preset_image_work">仕事</string>
+    <string name="preset_image_bedmaking">ベッドメイク</string>
+    <string name="preset_image_cat">猫のトイレ掃除</string>
+    <string name="preset_image_charge">家計簿</string>
+    <string name="preset_image_clean">掃除</string>
+    <string name="preset_image_cook">料理</string>
+    <string name="preset_image_dance">ダンス</string>
+    <string name="preset_image_drink">水分補給</string>
+    <string name="preset_image_early">早起き</string>
+    <string name="preset_image_fitness">筋トレ</string>
+    <string name="preset_image_fruit">果物を食べる</string>
+    <string name="preset_image_makeup">メイク</string>
+    <string name="preset_image_mediataion">瞑想</string>
+    <string name="preset_image_neaten">整理整頓</string>
+    <string name="preset_image_photograph">写真撮影</string>
+    <string name="preset_image_skate">スケートボード</string>
+    <string name="preset_image_skipping">縄跳び</string>
+    <string name="preset_image_shit">排便</string>
+    <string name="preset_image_sleep">睡眠</string>
+    <string name="preset_image_study">勉強</string>
+    <string name="preset_image_think">思考</string>
+    <string name="preset_image_vegetables">野菜を食べる</string>
+    <string name="preset_image_walk">犬の散歩</string>
+    <string name="preset_image_wash">洗髪</string>
+    <string name="preset_image_yoga">ヨガ</string>
+    <string name="preset_image_badminton">バドミントン</string>
+    <string name="preset_image_gaming">ゲーム</string>
+    <string name="preset_image_guitar">ギター練習</string>
+    <string name="preset_image_listen">音楽鑑賞</string>
+    <string name="preset_image_out">散歩</string>
+    <string name="preset_image_sing">歌う</string>
+    <string name="preset_image_swim">水泳</string>
+    <string name="preset_image_category_daily">日常</string>
+    <string name="preset_image_category_sport">スポーツ</string>
+    <string name="preset_image_category_more">その他</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">純子シリーズ</string>
+    <string name="asset_icon_category_smileys">絵文字</string>
+    <string name="asset_icon_category_people">人物</string>
+    <string name="asset_icon_category_animals">動物</string>
+    <string name="asset_icon_category_food">食べ物</string>
+    <string name="asset_icon_category_activities">アクティビティ</string>
+    <string name="asset_icon_category_travel">旅行</string>
+    <string name="asset_icon_category_objects">物</string>
+    <string name="asset_icon_category_symbols">記号</string>
+    <string name="asset_icon_category_flags">国旗</string>
+    <string name="asset_icon_group_gestures">ジェスチャー</string>
+    <string name="asset_icon_group_body">身体</string>
+    <string name="asset_icon_group_appearance">外見</string>
+    <string name="asset_icon_group_actions">アクション</string>
+    <string name="asset_icon_group_sports">スポーツ</string>
+    <string name="asset_icon_group_jobs">職業</string>
+    <string name="asset_icon_group_fantasy">ファンタジー</string>
+    <string name="asset_icon_empty">利用可能なアイコンはありません</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">日常</string>
+    <string name="reorder_cards_title">ドラッグしてカードを並べ替え</string>
+    <string name="routine_empty_title">まだ日常記録が追加されていません</string>
+    <string name="edit_card">カードを編集</string>
+    <string name="delete_card">カードを削除</string>
+    <string name="delete_card_title">カードを削除</string>
+    <string name="delete_card_message">この習慣のすべての記録が削除されます。よろしいですか？</string>
+    <string name="edit_named_item">%1$s を編集</string>
+    <string name="delete_named_item">%1$s を削除</string>
+    <string name="delete_named_item_message">%1$s を削除します。よろしいですか？</string>
+    <string name="hide_card">カードを非表示</string>
+    <string name="unhide_card">非表示を解除</string>
+    <string name="filter_unhidden_only">非表示以外</string>
+    <string name="filter_hidden_only">非表示のみ</string>
+    <string name="filter_show_all">すべて表示</string>
+    <string name="no_cards_for_current_filter">該当するカードはありません</string>
+    <string name="cancel_check_in">チェックインを取り消し</string>
+    <string name="card_note_placeholder">メモを入力…</string>
+    <string name="card_note_add_image">画像を追加</string>
+    <string name="card_name_placeholder">名前を入力</string>
+    <string name="picker_random">ランダム変更</string>
+    <string name="picker_complete">完了</string>
+    <string name="picker_go_to_note">メモを追加</string>
+    <string name="single_event_kind_event">イベント</string>
+    <string name="single_event_kind_todo">ToDo</string>
+    <string name="todo_status_open">（未完了）</string>
+    <string name="todo_status_done">（完了）</string>
+    <string name="todo_moves_to_today">ToDoは今日に移動します</string>
+    <string name="hint_swipe_previous_date">左スワイプで過去の日付を表示</string>
+    <string name="hint_click_card_to_check_in">タップしてチェックイン</string>
+    <string name="hint_click_again_to_add_note">再タップでメモを追加</string>
+    <string name="hint_note_tap_complete">タップして完了</string>
+    <string name="hint_tap_anywhere_to_close">任意の場所をタップして閉じる</string>
+    <string name="hint_swipe_down_dates">下スワイプで日付を展開</string>
+    <string name="hint_top_left_date_button">左上をタップして日付バーを展開</string>
+    <string name="hint_top_title_backup_button">右上をタップしてバックアップ/復元</string>
+    <string name="hint_top_right_chart_button">右上をタップして統計グラフを表示</string>
+    <string name="hint_long_press_card">長押しで取消/編集/削除</string>
+    <string name="hint_picker_click_image">タップして画像を選択</string>
+    <string name="hint_picker_tap_confirm">確認をタップ</string>
+    <string name="hint_picker_confirm_image">タップして画像を選択</string>
+    <string name="hint_picker_select_shape">形状を選択</string>
+    <string name="hint_picker_select_color">色を選択</string>
+    <string name="hint_picker_slide_shade">彩度を調整</string>
+    <string name="hint_picker_enter_name">名前を入力</string>
+    <string name="hint_picker_confirm_card">タップして完了</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">カレンダー</string>
+    <string name="no_checkin_record">まだチェックイン記録がありません</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d月</string>
+    <string-array name="calendar_weekday_headers">
+        <item>日</item>
+        <item>月</item>
+        <item>火</item>
+        <item>水</item>
+        <item>木</item>
+        <item>金</item>
+        <item>土</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">統計</string>
+    <string name="chart_year_total_days">今年：%1$d日</string>
+    <string name="chart_monthly_average">月平均：%1$s日</string>
+    <string name="chart_week_total_days">今週：%1$d日</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">今月：%1$d日</string>
+    <string name="chart_stat_today">今日</string>
+    <string name="chart_layout_menu">レイアウト</string>
+    <string name="chart_layout_single_column">1列表示</string>
+    <string name="chart_layout_grid">グリッド表示</string>
+    <string name="chart_log_title">ログ</string>
+    <string name="chart_log_period_week">週</string>
+    <string name="chart_log_period_month">月</string>
+    <string name="chart_log_period_year">年</string>
+    <string name="hint_click_month_card_for_year">タップして詳細を表示</string>
+    <string name="hint_click_return">タップして戻る</string>
+    <string name="hint_return_to_month_chart">下部をタップして月間統計に戻る</string>
+    <string name="hint_return_to_routine_page">再度下部をタップして日常画面に戻る</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>日</item>
+        <item>月</item>
+        <item>火</item>
+        <item>水</item>
+        <item>木</item>
+        <item>金</item>
+        <item>土</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>日曜日</item>
+        <item>月曜日</item>
+        <item>火曜日</item>
+        <item>水曜日</item>
+        <item>木曜日</item>
+        <item>金曜日</item>
+        <item>土曜日</item>
+    </string-array>
+</resources>

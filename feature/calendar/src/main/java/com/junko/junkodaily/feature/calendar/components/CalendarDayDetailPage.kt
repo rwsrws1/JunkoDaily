@@ -1,5 +1,7 @@
 package com.junko.junkodaily.feature.calendar.components
 
+import com.junko.junkodaily.core.designsystem.R as R
+
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -78,7 +80,6 @@ import com.junko.junkodaily.core.model.RoutineCardsAndLogs
 import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.isTodo
 import com.junko.junkodaily.core.model.todoOnDate
-import com.junko.junkodaily.feature.calendar.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext

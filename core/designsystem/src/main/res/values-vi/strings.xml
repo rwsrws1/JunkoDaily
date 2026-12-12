@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">Nhật ký Junko</string>
+    <string name="main_title">Tiêu đề</string>
+    <string name="app_bar_title">Nhật ký Junko</string>
+    <string name="routine">Thói quen</string>
+    <string name="chart">Thống kê</string>
+    <string name="calendar">Lịch</string>
+    <string name="confirm">Xác nhận</string>
+    <string name="cancel">Hủy</string>
+    <string name="unknown_error">Lỗi không xác định</string>
+    <string name="app_version_format">Phiên bản v%1$s</string>
+    <string name="hint_open_monthly_chart">Nhấn để xem thống kê hàng tháng</string>
+    <string name="hint_open_calendar">Nhấn để xem lịch điểm danh</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="export_routine_data">Xuất dữ liệu điểm danh</string>
+    <string name="import_routine_data">Nhập dữ liệu điểm danh</string>
+    <string name="export_data_success">Xuất dữ liệu thành công</string>
+    <string name="export_data_failed">Xuất dữ liệu thất bại: %1$s</string>
+    <string name="import_data_success">Nhập dữ liệu thành công</string>
+    <string name="import_data_failed">Nhập dữ liệu thất bại: Định dạng tệp không hợp lệ hoặc lỗi đọc</string>
+    <string name="checkin_time_title">Chọn thời gian</string>
+    <string name="setting_dynamic_color_title">Sử dụng màu động</string>
+    <string name="setting_dynamic_color_description">Khi bật, màu ứng dụng sẽ theo chủ đề hệ thống (Yêu cầu Android 12 trở lên)</string>
+    <string name="setting_single_event_title">Bật chế độ ghi đơn</string>
+    <string name="setting_single_event_description">Khi bật, việc tạo thẻ chuyển sang thêm sự kiện hoặc việc cần làm</string>
+    <string name="setting_mute_sound_title">Tắt hiệu ứng âm thanh</string>
+    <string name="setting_mute_sound_description">Khi bật, tất cả âm thanh khi điểm danh sẽ bị tắt</string>
+    <string name="setting_disable_vibration_title">Tắt rung</string>
+    <string name="setting_disable_vibration_description">Khi bật, phản hồi rung của tất cả nút sẽ bị tắt</string>
+    <string name="setting_image_default_expanded_title">Phóng to hình ảnh theo mặc định</string>
+    <string name="setting_image_default_expanded_description">Khi bật, hình ảnh trong chi tiết sẽ hiển thị phóng to mặc định</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">Đánh răng</string>
+    <string name="preset_image_bicycle">Đi xe đạp</string>
+    <string name="preset_image_run">Chạy bộ</string>
+    <string name="preset_image_work">Làm việc</string>
+    <string name="preset_image_bedmaking">Dọn giường</string>
+    <string name="preset_image_cat">Dọn khay cát mèo</string>
+    <string name="preset_image_charge">Sổ thu chi</string>
+    <string name="preset_image_clean">Dọn dẹp</string>
+    <string name="preset_image_cook">Nấu ăn</string>
+    <string name="preset_image_dance">Nhảy múa</string>
+    <string name="preset_image_drink">Uống nước</string>
+    <string name="preset_image_early">Dậy sớm</string>
+    <string name="preset_image_fitness">Tập thể dục</string>
+    <string name="preset_image_fruit">Ăn trái cây</string>
+    <string name="preset_image_makeup">Trang điểm</string>
+    <string name="preset_image_mediataion">Thiền định</string>
+    <string name="preset_image_neaten">Sắp xếp</string>
+    <string name="preset_image_photograph">Chụp ảnh</string>
+    <string name="preset_image_skate">Trượt ván</string>
+    <string name="preset_image_skipping">Nhảy dây</string>
+    <string name="preset_image_shit">Đi đại tiện</string>
+    <string name="preset_image_sleep">Đi ngủ</string>
+    <string name="preset_image_study">Học tập</string>
+    <string name="preset_image_think">Suy nghĩ</string>
+    <string name="preset_image_vegetables">Ăn rau</string>
+    <string name="preset_image_walk">Dắt chó đi dạo</string>
+    <string name="preset_image_wash">Gội đầu</string>
+    <string name="preset_image_yoga">Yoga</string>
+    <string name="preset_image_badminton">Cầu lông</string>
+    <string name="preset_image_gaming">Chơi game</string>
+    <string name="preset_image_guitar">Chơi guitar</string>
+    <string name="preset_image_listen">Nghe nhạc</string>
+    <string name="preset_image_out">Đi dạo</string>
+    <string name="preset_image_sing">Hát</string>
+    <string name="preset_image_swim">Bơi lội</string>
+    <string name="preset_image_category_daily">Hàng ngày</string>
+    <string name="preset_image_category_sport">Thể thao</string>
+    <string name="preset_image_category_more">Thêm</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">Dòng Junko</string>
+    <string name="asset_icon_category_smileys">Biểu cảm</string>
+    <string name="asset_icon_category_people">Con người</string>
+    <string name="asset_icon_category_animals">Động vật</string>
+    <string name="asset_icon_category_food">Thức ăn</string>
+    <string name="asset_icon_category_activities">Hoạt động</string>
+    <string name="asset_icon_category_travel">Du lịch</string>
+    <string name="asset_icon_category_objects">Đồ vật</string>
+    <string name="asset_icon_category_symbols">Ký hiệu</string>
+    <string name="asset_icon_category_flags">Cờ</string>
+    <string name="asset_icon_group_gestures">Cử chỉ</string>
+    <string name="asset_icon_group_body">Cơ thể</string>
+    <string name="asset_icon_group_appearance">Ngoại hình</string>
+    <string name="asset_icon_group_actions">Hành động</string>
+    <string name="asset_icon_group_sports">Thể thao</string>
+    <string name="asset_icon_group_jobs">Nghề nghiệp</string>
+    <string name="asset_icon_group_fantasy">Fantasya</string>
+    <string name="asset_icon_empty">Không có biểu tượng nào khả dụng</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">Thói quen</string>
+    <string name="reorder_cards_title">Kéo các thẻ để sắp xếp lại</string>
+    <string name="routine_empty_title">Chưa thêm thẻ thói quen nào</string>
+    <string name="edit_card">Chỉnh sửa thẻ</string>
+    <string name="delete_card">Xóa thẻ</string>
+    <string name="delete_card_title">Xóa thẻ</string>
+    <string name="delete_card_message">Tất cả bản ghi của thói quen này sẽ bị xóa. Bạn có chắc không?</string>
+    <string name="edit_named_item">Chỉnh sửa %1$s</string>
+    <string name="delete_named_item">Xóa %1$s</string>
+    <string name="delete_named_item_message">%1$s này sẽ bị xóa. Bạn có chắc không?</string>
+    <string name="hide_card">Ẩn thẻ</string>
+    <string name="unhide_card">Hiện thẻ</string>
+    <string name="filter_unhidden_only">Chỉ hiện thẻ hiển thị</string>
+    <string name="filter_hidden_only">Chỉ hiện thẻ ẩn</string>
+    <string name="filter_show_all">Hiện tất cả</string>
+    <string name="no_cards_for_current_filter">Không có thẻ nào phù hợp bộ lọc</string>
+    <string name="cancel_check_in">Hủy điểm danh</string>
+    <string name="card_note_placeholder">Viết gì đó…</string>
+    <string name="card_note_add_image">Thêm hình ảnh</string>
+    <string name="card_name_placeholder">Đặt tên</string>
+    <string name="picker_random">Đổi ngẫu nhiên</string>
+    <string name="picker_complete">Xong</string>
+    <string name="picker_go_to_note">Thêm ghi chú</string>
+    <string name="single_event_kind_event">Sự kiện</string>
+    <string name="single_event_kind_todo">Việc cần làm</string>
+    <string name="todo_status_open"> (Chưa xong)</string>
+    <string name="todo_status_done"> (Đã xong)</string>
+    <string name="todo_moves_to_today">Việc cần làm sẽ chuyển sang hôm nay</string>
+    <string name="hint_swipe_previous_date">Vuốt sang trái để xem ngày trước đó</string>
+    <string name="hint_click_card_to_check_in">Nhấn để điểm danh</string>
+    <string name="hint_click_again_to_add_note">Nhấn lại để thêm ghi chú</string>
+    <string name="hint_note_tap_complete">Nhấn để hoàn thành</string>
+    <string name="hint_tap_anywhere_to_close">Nhấn vào bất kỳ đâu để đóng</string>
+    <string name="hint_swipe_down_dates">Vuốt xuống để mở rộng danh sách ngày</string>
+    <string name="hint_top_left_date_button">Nhấn góc trên bên trái để mở thanh ngày</string>
+    <string name="hint_top_title_backup_button">Nhấn góc trên bên phải để sao lưu/khôi phục</string>
+    <string name="hint_top_right_chart_button">Nhấn góc trên bên phải để xem thống kê</string>
+    <string name="hint_long_press_card">Nhấn giữ để hủy/sửa/xóa</string>
+    <string name="hint_picker_click_image">Nhấn để chọn hình ảnh</string>
+    <string name="hint_picker_tap_confirm">Nhấn Xác nhận</string>
+    <string name="hint_picker_confirm_image">Nhấn để chọn hình ảnh</string>
+    <string name="hint_picker_select_shape">Chọn hình dạng</string>
+    <string name="hint_picker_select_color">Chọn màu sắc</string>
+    <string name="hint_picker_slide_shade">Điều chỉnh độ bão hòa</string>
+    <string name="hint_picker_enter_name">Nhập tên</string>
+    <string name="hint_picker_confirm_card">Nhấn để hoàn thành</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">Lịch</string>
+    <string name="no_checkin_record">Chưa có lịch sử điểm danh</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>CN</item>
+        <item>T2</item>
+        <item>T3</item>
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">Thống kê</string>
+    <string name="chart_year_total_days">Năm nay: %1$d ngày</string>
+    <string name="chart_monthly_average">Trung bình tháng: %1$s ngày</string>
+    <string name="chart_week_total_days">Tuần này: %1$d ngày</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">Tháng này: %1$d ngày</string>
+    <string name="chart_stat_today">Hôm nay</string>
+    <string name="chart_layout_menu">Bố cục</string>
+    <string name="chart_layout_single_column">Bố cục 1 cột</string>
+    <string name="chart_layout_grid">Bố cục lưới</string>
+    <string name="chart_log_title">Nhật ký</string>
+    <string name="chart_log_period_week">Tuần</string>
+    <string name="chart_log_period_month">Tháng</string>
+    <string name="chart_log_period_year">Năm</string>
+    <string name="hint_click_month_card_for_year">Nhấn để xem chi tiết</string>
+    <string name="hint_click_return">Nhấn để quay lại</string>
+    <string name="hint_return_to_month_chart">Nhấn bên dưới để quay lại thống kê tháng</string>
+    <string name="hint_return_to_routine_page">Nhấn lại bên dưới để quay lại trang thói quen</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>Tháng 1</item>
+        <item>Tháng 2</item>
+        <item>Tháng 3</item>
+        <item>Tháng 4</item>
+        <item>Tháng 5</item>
+        <item>Tháng 6</item>
+        <item>Tháng 7</item>
+        <item>Tháng 8</item>
+        <item>Tháng 9</item>
+        <item>Tháng 10</item>
+        <item>Tháng 11</item>
+        <item>Tháng 12</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>Th1</item>
+        <item>Th2</item>
+        <item>Th3</item>
+        <item>Th4</item>
+        <item>Th5</item>
+        <item>Th6</item>
+        <item>Th7</item>
+        <item>Th8</item>
+        <item>Th9</item>
+        <item>Th10</item>
+        <item>Th11</item>
+        <item>Th12</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>CN</item>
+        <item>T2</item>
+        <item>T3</item>
+        <item>T4</item>
+        <item>T5</item>
+        <item>T6</item>
+        <item>T7</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>Chủ Nhật</item>
+        <item>Thứ Hai</item>
+        <item>Thứ Ba</item>
+        <item>Thứ Tư</item>
+        <item>Thứ Năm</item>
+        <item>Thứ Sáu</item>
+        <item>Thứ Bảy</item>
+    </string-array>
+</resources>

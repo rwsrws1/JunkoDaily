@@ -76,7 +76,7 @@ import com.junko.junkodaily.core.model.RoutineDailyLog
 import com.junko.junkodaily.core.model.isTodo
 import com.junko.junkodaily.core.model.recordAnchor
 import com.junko.junkodaily.feature.routine.LocalHandler
-import com.junko.junkodaily.feature.routine.R
+import com.junko.junkodaily.core.designsystem.R as R
 import com.junko.junkodaily.feature.routine.RoutineContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

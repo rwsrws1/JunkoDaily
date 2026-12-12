@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">जुंको की दिनचर्या</string>
+    <string name="main_title">शीर्षक</string>
+    <string name="app_bar_title">जुंको की दिनचर्या</string>
+    <string name="routine">दिनचर्या</string>
+    <string name="chart">आंकड़े</string>
+    <string name="calendar">कैलेंडर</string>
+    <string name="confirm">पुष्टि करें</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="unknown_error">अज्ञात त्रुटि</string>
+    <string name="app_version_format">संस्करण v%1$s</string>
+    <string name="hint_open_monthly_chart">मासिक आंकड़े देखने के लिए टैप करें</string>
+    <string name="hint_open_calendar">चेक-इन कैलेंडर देखने के लिए टैप करें</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="export_routine_data">चेक-इन डेटा निर्यात करें</string>
+    <string name="import_routine_data">चेक-इन डेटा आयात करें</string>
+    <string name="export_data_success">डेटा सफलतापूर्वक निर्यात किया गया</string>
+    <string name="export_data_failed">निर्यात विफल: %1$s</string>
+    <string name="import_data_success">डेटा सफलतापूर्वक आयात किया गया</string>
+    <string name="import_data_failed">आयात विफल: अमान्य फ़ाइल स्वरूप या पढ़ने में त्रुटि</string>
+    <string name="checkin_time_title">समय चुनें</string>
+    <string name="setting_dynamic_color_title">डायनामिक रंग का उपयोग करें</string>
+    <string name="setting_dynamic_color_description">सक्षम होने पर, ऐप के रंग सिस्टम थीम का पालन करते हैं (Android 12 या बाद का संस्करण आवश्यक)</string>
+    <string name="setting_single_event_title">एकल रिकॉर्ड मोड सक्षम करें</string>
+    <string name="setting_single_event_description">सक्षम होने पर, कार्ड निर्माण ईवेंट या टू-डू जोड़ने में बदल जाता है</string>
+    <string name="setting_mute_sound_title">ध्वनि प्रभाव म्यूट करें</string>
+    <string name="setting_mute_sound_description">सक्षम होने पर, चेक-इन के दौरान सभी ध्वनियां बंद हो जाती हैं</string>
+    <string name="setting_disable_vibration_title">कंपन अक्षम करें</string>
+    <string name="setting_disable_vibration_description">सक्षम होने पर, सभी बटनों का कंपन बंद हो जाता है</string>
+    <string name="setting_image_default_expanded_title">डिफ़ॉल्ट रूप से चित्र बड़े करें</string>
+    <string name="setting_image_default_expanded_description">सक्षम होने पर, विवरण में चित्र डिफ़ॉल्ट रूप से बड़े दिखाई देते हैं</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">ब्रश करना</string>
+    <string name="preset_image_bicycle">साइकिल चलाना</string>
+    <string name="preset_image_run">दौड़ना</string>
+    <string name="preset_image_work">काम</string>
+    <string name="preset_image_bedmaking">बिस्तर लगाना</string>
+    <string name="preset_image_cat">बिल्ली का डिब्बा साफ़ करना</string>
+    <string name="preset_image_charge">बहीखाता</string>
+    <string name="preset_image_clean">सफ़ाई</string>
+    <string name="preset_image_cook">खाना पकाना</string>
+    <string name="preset_image_dance">नाचना</string>
+    <string name="preset_image_drink">पानी पीना</string>
+    <string name="preset_image_early">जल्दी उठना</string>
+    <string name="preset_image_fitness">व्यायाम</string>
+    <string name="preset_image_fruit">फल खाना</string>
+    <string name="preset_image_makeup">मेकअप</string>
+    <string name="preset_image_mediataion">ध्यान</string>
+    <string name="preset_image_neaten">व्यवस्थित करना</string>
+    <string name="preset_image_photograph">फ़ोटो लेना</string>
+    <string name="preset_image_skate">स्केटबोर्ड</string>
+    <string name="preset_image_skipping">रस्सी कूदना</string>
+    <string name="preset_image_shit">शौच</string>
+    <string name="preset_image_sleep">सोना</string>
+    <string name="preset_image_study">पढ़ाई</string>
+    <string name="preset_image_think">सोचना</string>
+    <string name="preset_image_vegetables">सब्जियां खाना</string>
+    <string name="preset_image_walk">कुत्ते को टहलाना</string>
+    <string name="preset_image_wash">बाल धोना</string>
+    <string name="preset_image_yoga">योग</string>
+    <string name="preset_image_badminton">बैडमिंटन</string>
+    <string name="preset_image_gaming">गेमिंग</string>
+    <string name="preset_image_guitar">गिटार बजाना</string>
+    <string name="preset_image_listen">संगीत सुनना</string>
+    <string name="preset_image_out">टहलना</string>
+    <string name="preset_image_sing">गाना</string>
+    <string name="preset_image_swim">तैराकी</string>
+    <string name="preset_image_category_daily">दैनिक</string>
+    <string name="preset_image_category_sport">खेल</string>
+    <string name="preset_image_category_more">अधिक</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">जुंको सीरीज़</string>
+    <string name="asset_icon_category_smileys">स्माइली</string>
+    <string name="asset_icon_category_people">लोग</string>
+    <string name="asset_icon_category_animals">जानवर</string>
+    <string name="asset_icon_category_food">भोजन</string>
+    <string name="asset_icon_category_activities">गतिविधियां</string>
+    <string name="asset_icon_category_travel">यात्रा</string>
+    <string name="asset_icon_category_objects">वस्तुएं</string>
+    <string name="asset_icon_category_symbols">प्रतीक</string>
+    <string name="asset_icon_category_flags">झंडे</string>
+    <string name="asset_icon_group_gestures">इशारे</string>
+    <string name="asset_icon_group_body">शरीर</string>
+    <string name="asset_icon_group_appearance">उपस्थिति</string>
+    <string name="asset_icon_group_actions">कार्रवाई</string>
+    <string name="asset_icon_group_sports">खेल</string>
+    <string name="asset_icon_group_jobs">नौकरियां</string>
+    <string name="asset_icon_group_fantasy">कल्पना</string>
+    <string name="asset_icon_empty">कोई आइकन उपलब्ध नहीं है</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">दिनचर्या</string>
+    <string name="reorder_cards_title">पुनः व्यवस्थित करने के लिए खींचें</string>
+    <string name="routine_empty_title">अभी तक कोई दिनचर्या कार्ड नहीं जोड़ा गया है</string>
+    <string name="edit_card">कार्ड संपादित करें</string>
+    <string name="delete_card">कार्ड हटाएं</string>
+    <string name="delete_card_title">कार्ड हटाएं</string>
+    <string name="delete_card_message">इस दिनचर्या के सभी रिकॉर्ड हटा दिए जाएंगे। क्या आप निश्चित हैं?</string>
+    <string name="edit_named_item">%1$s संपादित करें</string>
+    <string name="delete_named_item">%1$s हटाएं</string>
+    <string name="delete_named_item_message">यह %1$s हटा देगा। क्या आप निश्चित हैं?</string>
+    <string name="hide_card">कार्ड छिपाएं</string>
+    <string name="unhide_card">कार्ड दिखाएं</string>
+    <string name="filter_unhidden_only">केवल दृश्यमान</string>
+    <string name="filter_hidden_only">केवल छिपे हुए</string>
+    <string name="filter_show_all">सभी दिखाएं</string>
+    <string name="no_cards_for_current_filter">वर्तमान फ़िल्टर के लिए कोई कार्ड नहीं है</string>
+    <string name="cancel_check_in">चेक-इन रद्द करें</string>
+    <string name="card_note_placeholder">कुछ लिखें…</string>
+    <string name="card_note_add_image">छवि जोड़ें</string>
+    <string name="card_name_placeholder">नाम दें</string>
+    <string name="picker_random">रैंडम</string>
+    <string name="picker_complete">संपन्न</string>
+    <string name="picker_go_to_note">नोट जोड़ें</string>
+    <string name="single_event_kind_event">घटना</string>
+    <string name="single_event_kind_todo">कार्य</string>
+    <string name="todo_status_open"> (बाकी)</string>
+    <string name="todo_status_done"> (संपन्न)</string>
+    <string name="todo_moves_to_today">कार्य आज पर स्थानांतरित कर दिया जाएगा</string>
+    <string name="hint_swipe_previous_date">पिछली तिथियां देखने के लिए बाएं स्वाइप करें</string>
+    <string name="hint_click_card_to_check_in">चेक-इन करने के लिए टैप करें</string>
+    <string name="hint_click_again_to_add_note">नोट जोड़ने के लिए दोबारा टैप करें</string>
+    <string name="hint_note_tap_complete">पूरा करने के लिए टैप करें</string>
+    <string name="hint_tap_anywhere_to_close">बंद करने के लिए कहीं भी टैप करें</string>
+    <string name="hint_swipe_down_dates">तिथि विस्तार के लिए नीचे स्वाइप करें</string>
+    <string name="hint_top_left_date_button">तिथि बार के लिए ऊपर बाईं ओर टैप करें</string>
+    <string name="hint_top_title_backup_button">बैकअप/पुनर्प्राप्ति के लिए ऊपर दाईं ओर टैप करें</string>
+    <string name="hint_top_right_chart_button">आंकड़ों के लिए ऊपर दाईं ओर टैप करें</string>
+    <string name="hint_long_press_card">अनचेक/संपादित/हटाने के लिए दबाकर रखें</string>
+    <string name="hint_picker_click_image">छवि चुनने के लिए टैप करें</string>
+    <string name="hint_picker_tap_confirm">पुष्टि करें पर टैप करें</string>
+    <string name="hint_picker_confirm_image">छवि चुनने के लिए टैप करें</string>
+    <string name="hint_picker_select_shape">आकार चुनें</string>
+    <string name="hint_picker_select_color">रंग चुनें</string>
+    <string name="hint_picker_slide_shade">संतृप्ति समायोजित करें</string>
+    <string name="hint_picker_enter_name">नाम दर्ज करें</string>
+    <string name="hint_picker_confirm_card">पूरा करने के लिए टैप करें</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">कैलेंडर</string>
+    <string name="no_checkin_record">अभी तक कोई चेक-इन रिकॉर्ड नहीं है</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>रवि</item>
+        <item>सोम</item>
+        <item>मंगल</item>
+        <item>बुध</item>
+        <item>गुरु</item>
+        <item>शुक्र</item>
+        <item>शनि</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">आंकड़े</string>
+    <string name="chart_year_total_days">इस वर्ष: %1$d दिन</string>
+    <string name="chart_monthly_average">मासिक औसत: %1$s दिन</string>
+    <string name="chart_week_total_days">इस सप्ताह: %1$d दिन</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">इस महीने: %1$d दिन</string>
+    <string name="chart_stat_today">आज</string>
+    <string name="chart_layout_menu">लेआउट</string>
+    <string name="chart_layout_single_column">एकल कॉलम</string>
+    <string name="chart_layout_grid">ग्रिड</string>
+    <string name="chart_log_title">लॉग</string>
+    <string name="chart_log_period_week">सप्ताह</string>
+    <string name="chart_log_period_month">महीना</string>
+    <string name="chart_log_period_year">वर्ष</string>
+    <string name="hint_click_month_card_for_year">विवरण के लिए टैप करें</string>
+    <string name="hint_click_return">वापस जाने के लिए टैप करें</string>
+    <string name="hint_return_to_month_chart">मासिक आंकड़ों पर वापस जाने के लिए नीचे टैप करें</string>
+    <string name="hint_return_to_routine_page">दिनचर्या पृष्ठ पर वापस जाने के लिए पुनः नीचे टैप करें</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>जनवरी</item>
+        <item>फरवरी</item>
+        <item>मार्च</item>
+        <item>अप्रैल</item>
+        <item>मई</item>
+        <item>जून</item>
+        <item>जुलाई</item>
+        <item>अगस्त</item>
+        <item>सितंबर</item>
+        <item>अक्टूबर</item>
+        <item>नवंबर</item>
+        <item>दिसंबर</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>जन</item>
+        <item>फर</item>
+        <item>मार्च</item>
+        <item>अप्रैल</item>
+        <item>मई</item>
+        <item>जून</item>
+        <item>जुल</item>
+        <item>अग</item>
+        <item>सित</item>
+        <item>अक्तू</item>
+        <item>नव</item>
+        <item>दिस</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>र</item>
+        <item>सो</item>
+        <item>मं</item>
+        <item>बु</item>
+        <item>गु</item>
+        <item>शु</item>
+        <item>श</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>रविवार</item>
+        <item>सोमवार</item>
+        <item>मंगलवार</item>
+        <item>बुधवार</item>
+        <item>गुरुवार</item>
+        <item>शुक्रवार</item>
+        <item>शनिवार</item>
+    </string-array>
+</resources>

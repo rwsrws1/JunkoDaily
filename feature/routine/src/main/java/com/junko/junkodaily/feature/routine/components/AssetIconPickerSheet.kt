@@ -65,7 +65,6 @@ import com.junko.junkodaily.core.designsystem.R
 import com.junko.junkodaily.core.designsystem.components.ButtonPrimary
 import com.junko.junkodaily.core.designsystem.components.OnboardingBubble
 import com.junko.junkodaily.core.designsystem.isLandscapeMedium
-import com.junko.junkodaily.feature.routine.R as RoutineR
 import com.junko.junkodaily.core.designsystem.property.AssetIconGroup
 import com.junko.junkodaily.core.designsystem.property.AssetIconImage
 import com.junko.junkodaily.core.designsystem.property.AssetIconSection
@@ -346,7 +345,7 @@ private fun AssetIconPickerContent(
         if (showGuide) {
             OnboardingBubble(
                 visible = true,
-                text = stringResource(RoutineR.string.hint_picker_tap_confirm),
+                text = stringResource(R.string.hint_picker_tap_confirm),
                 targetBounds = confirmButtonBounds,
                 containerBounds = containerBounds,
                 modifier = Modifier.zIndex(1f),

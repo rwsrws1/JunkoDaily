@@ -1,5 +1,7 @@
 package com.junko.junkodaily.feature.chart.components
 
+import com.junko.junkodaily.core.designsystem.R as R
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -71,7 +73,6 @@ import com.junko.junkodaily.core.designsystem.OnSurface
 import com.junko.junkodaily.core.designsystem.fadedOneLevel
 import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.theme.AppTheme
-import com.junko.junkodaily.feature.chart.R
 import kotlinx.coroutines.flow.drop
 import java.time.LocalDate
 import java.time.YearMonth

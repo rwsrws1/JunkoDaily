@@ -63,7 +63,7 @@ import com.junko.junkodaily.core.designsystem.property.PresetShape
 import com.junko.junkodaily.core.designsystem.property.rememberPresetImagePainter
 import com.junko.junkodaily.core.designsystem.toComposeColor
 import com.junko.junkodaily.core.model.RoutineCardsAndLogs
-import com.junko.junkodaily.feature.chart.R
+import com.junko.junkodaily.core.designsystem.R as R
 
 /**
  * 页面级共享的日历文字预测量缓存，避免列表中的每张卡片重复测量 7 个星期标题和 31 个日期数字。

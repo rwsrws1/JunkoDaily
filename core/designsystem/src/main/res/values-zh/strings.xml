@@ -1,31 +1,39 @@
 <resources>
-    <string name="app_name">学习Compose</string>
+    <!-- App & General -->
+    <string name="app_name">纯子的日常</string>
     <string name="main_title">标题</string>
-    <string name="app_bar_title">Junko\'s Daily</string>
+    <string name="app_bar_title">纯子的日常</string>
+    <string name="routine">日常</string>
+    <string name="chart">统计</string>
+    <string name="calendar">日历</string>
+    <string name="confirm">确定</string>
+    <string name="cancel">取消</string>
+    <string name="unknown_error">未知错误</string>
+    <string name="app_version_format">当前版本 v%1$s</string>
+    <string name="hint_open_monthly_chart">点击查看月度统计情况</string>
+    <string name="hint_open_calendar">点击查看打卡汇总日历</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">设置</string>
     <string name="export_routine_data">导出打卡数据</string>
     <string name="import_routine_data">导入打卡数据</string>
     <string name="export_data_success">导出打卡数据成功</string>
     <string name="export_data_failed">导出失败: %1$s</string>
-    <string name="unknown_error">未知错误</string>
     <string name="import_data_success">导入打卡数据成功</string>
     <string name="import_data_failed">导入失败: 文件格式错误或读取异常</string>
-    <string name="delete_card_title">删除卡片</string>
-    <string name="delete_card_message">这将删除这个习惯的所有记录，确定吗？</string>
-    <string name="confirm">确定</string>
-    <string name="cancel">取消</string>
     <string name="checkin_time_title">选择时分</string>
-    <string name="app_version_format">当前版本 v%1$s</string>
-    <string name="settings_title">设置</string>
     <string name="setting_dynamic_color_title">使用动态配色</string>
     <string name="setting_dynamic_color_description">启用后，界面颜色会跟随系统设置的主题色，需要 Android 12 及以上</string>
     <string name="setting_single_event_title">启用单次记录模式</string>
-    <string name="setting_single_event_description">启用后，添加卡片的功能变为添加事件或代办，推荐在日常卡片添加完毕后启用</string>
+    <string name="setting_single_event_description">启用后，添加卡片的功能变为添加事件或待办，推荐在日常卡片添加完毕后启用</string>
     <string name="setting_mute_sound_title">关闭音效</string>
     <string name="setting_mute_sound_description">开启后，将关闭打卡过程中的全部音效</string>
     <string name="setting_disable_vibration_title">关闭震动</string>
     <string name="setting_disable_vibration_description">开启后，将关闭所有按钮的震动效果</string>
     <string name="setting_image_default_expanded_title">图片默认放大</string>
     <string name="setting_image_default_expanded_description">开启后，统计详情和日历详情中的图片默认显示为点击放大后的效果</string>
+
+    <!-- Preset Images -->
     <string name="preset_image_brush">刷牙</string>
     <string name="preset_image_bicycle">骑行</string>
     <string name="preset_image_run">跑步</string>
@@ -64,6 +72,8 @@
     <string name="preset_image_category_daily">日常</string>
     <string name="preset_image_category_sport">运动</string>
     <string name="preset_image_category_more">更多</string>
+
+    <!-- Asset Icons -->
     <string name="asset_icon_category_junko">纯子系列</string>
     <string name="asset_icon_category_smileys">表情</string>
     <string name="asset_icon_category_people">人物</string>
@@ -82,4 +92,134 @@
     <string name="asset_icon_group_jobs">职业</string>
     <string name="asset_icon_group_fantasy">幻想</string>
     <string name="asset_icon_empty">没有可用图标</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">日常</string>
+    <string name="reorder_cards_title">拖动卡片换位</string>
+    <string name="routine_empty_title">当前还没有添加日常记录</string>
+    <string name="edit_card">编辑卡片</string>
+    <string name="delete_card">删除卡片</string>
+    <string name="delete_card_title">删除卡片</string>
+    <string name="delete_card_message">这将删除这个习惯的所有记录，确定吗？</string>
+    <string name="edit_named_item">编辑%1$s</string>
+    <string name="delete_named_item">删除%1$s</string>
+    <string name="delete_named_item_message">这将删除这个%1$s，确定吗？</string>
+    <string name="hide_card">隐藏卡片</string>
+    <string name="unhide_card">取消隐藏</string>
+    <string name="filter_unhidden_only">仅未隐藏</string>
+    <string name="filter_hidden_only">仅隐藏</string>
+    <string name="filter_show_all">显示全部</string>
+    <string name="no_cards_for_current_filter">当前筛选下没有卡片</string>
+    <string name="cancel_check_in">取消打卡</string>
+    <string name="card_note_placeholder">写点什么…</string>
+    <string name="card_note_add_image">添加图片</string>
+    <string name="card_name_placeholder">起个名字吧</string>
+    <string name="picker_random">换一换</string>
+    <string name="picker_complete">完成</string>
+    <string name="picker_go_to_note">去备注</string>
+    <string name="single_event_kind_event">事件</string>
+    <string name="single_event_kind_todo">待办</string>
+    <string name="todo_status_open">（待办）</string>
+    <string name="todo_status_done">（已完成）</string>
+    <string name="todo_moves_to_today">待办会被移动到今天</string>
+    <string name="hint_swipe_previous_date">左滑查看之前的日期</string>
+    <string name="hint_click_card_to_check_in">点击完成打卡</string>
+    <string name="hint_click_again_to_add_note">再次点击添加备注</string>
+    <string name="hint_note_tap_complete">点击完成</string>
+    <string name="hint_tap_anywhere_to_close">点击任意位置关闭</string>
+    <string name="hint_swipe_down_dates">下滑展开日期</string>
+    <string name="hint_top_left_date_button">点击左上角展开日期栏</string>
+    <string name="hint_top_title_backup_button">点击右上角备份或恢复数据</string>
+    <string name="hint_top_right_chart_button">点击右上角查看统计图表</string>
+    <string name="hint_long_press_card">长按来取消/编辑/删除卡片</string>
+    <string name="hint_picker_click_image">点击选择打卡图片</string>
+    <string name="hint_picker_tap_confirm">点击确定</string>
+    <string name="hint_picker_confirm_image">点击选中打卡图片</string>
+    <string name="hint_picker_select_shape">选择打卡形状</string>
+    <string name="hint_picker_select_color">选择颜色</string>
+    <string name="hint_picker_slide_shade">修改颜色饱和度</string>
+    <string name="hint_picker_enter_name">起个打卡名字</string>
+    <string name="hint_picker_confirm_card">点击完成</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">日历</string>
+    <string name="no_checkin_record">还没有打卡记录</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d月</string>
+    <string-array name="calendar_weekday_headers">
+        <item>周日</item>
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">统计</string>
+    <string name="chart_year_total_days">今年：%1$d天</string>
+    <string name="chart_monthly_average">月平均：%1$s天</string>
+    <string name="chart_week_total_days">这周：%1$d天</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">这月：%1$d天</string>
+    <string name="chart_stat_today">今天</string>
+    <string name="chart_layout_menu">布局</string>
+    <string name="chart_layout_single_column">单列布局</string>
+    <string name="chart_layout_grid">网格布局</string>
+    <string name="chart_log_title">日志</string>
+    <string name="chart_log_period_week">周</string>
+    <string name="chart_log_period_month">月</string>
+    <string name="chart_log_period_year">年</string>
+    <string name="hint_click_month_card_for_year">点击查看详细记录</string>
+    <string name="hint_click_return">点击返回</string>
+    <string name="hint_return_to_month_chart">点击底部返回月度统计</string>
+    <string name="hint_return_to_routine_page">再次点击底部返回打卡页面</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>日</item>
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>周日</item>
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+    </string-array>
 </resources>

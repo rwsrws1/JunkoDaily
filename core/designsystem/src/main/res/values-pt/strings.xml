@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">Diário da Junko</string>
+    <string name="main_title">Título</string>
+    <string name="app_bar_title">Diário da Junko</string>
+    <string name="routine">Rotina</string>
+    <string name="chart">Estatísticas</string>
+    <string name="calendar">Calendário</string>
+    <string name="confirm">Confirmar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="unknown_error">Erro desconhecido</string>
+    <string name="app_version_format">Versão v%1$s</string>
+    <string name="hint_open_monthly_chart">Toque para ver estatísticas mensais</string>
+    <string name="hint_open_calendar">Toque para ver o calendário de registros</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">Configurações</string>
+    <string name="export_routine_data">Exportar dados de registro</string>
+    <string name="import_routine_data">Importar dados de registro</string>
+    <string name="export_data_success">Dados exportados com sucesso</string>
+    <string name="export_data_failed">Falha ao exportar: %1$s</string>
+    <string name="import_data_success">Dados importados com sucesso</string>
+    <string name="import_data_failed">Falha ao importar: Formato de arquivo inválido ou erro de leitura</string>
+    <string name="checkin_time_title">Selecionar horário</string>
+    <string name="setting_dynamic_color_title">Usar cor dinâmica</string>
+    <string name="setting_dynamic_color_description">Quando ativado, as cores do aplicativo seguem o tema do sistema (Requer Android 12 ou superior)</string>
+    <string name="setting_single_event_title">Ativar modo de registro único</string>
+    <string name="setting_single_event_description">Quando ativado, a criação de cartões muda para adicionar eventos ou tarefas</string>
+    <string name="setting_mute_sound_title">Silenciar efeitos sonoros</string>
+    <string name="setting_mute_sound_description">Quando ativado, todos os efeitos sonoros de registro são desativados</string>
+    <string name="setting_disable_vibration_title">Desativar vibração</string>
+    <string name="setting_disable_vibration_description">Quando ativado, a vibração de todos os botões é desativada</string>
+    <string name="setting_image_default_expanded_title">Ampliar imagens por padrão</string>
+    <string name="setting_image_default_expanded_description">Quando ativado, as imagens nos detalhes aparecem ampliadas por padrão</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">Escovar os dentes</string>
+    <string name="preset_image_bicycle">Ciclismo</string>
+    <string name="preset_image_run">Corrida</string>
+    <string name="preset_image_work">Trabalho</string>
+    <string name="preset_image_bedmaking">Arrumar a cama</string>
+    <string name="preset_image_cat">Limpar caixa de gato</string>
+    <string name="preset_image_charge">Contabilidade</string>
+    <string name="preset_image_clean">Limpeza</string>
+    <string name="preset_image_cook">Cozinhar</string>
+    <string name="preset_image_dance">Dançar</string>
+    <string name="preset_image_drink">Beber água</string>
+    <string name="preset_image_early">Acordar cedo</string>
+    <string name="preset_image_fitness">Exercício</string>
+    <string name="preset_image_fruit">Comer fruta</string>
+    <string name="preset_image_makeup">Maquiagem</string>
+    <string name="preset_image_mediataion">Meditação</string>
+    <string name="preset_image_neaten">Organizar</string>
+    <string name="preset_image_photograph">Tirar fotos</string>
+    <string name="preset_image_skate">Skate</string>
+    <string name="preset_image_skipping">Pular corda</string>
+    <string name="preset_image_shit">Evacuar</string>
+    <string name="preset_image_sleep">Dormir</string>
+    <string name="preset_image_study">Estudar</string>
+    <string name="preset_image_think">Pensar</string>
+    <string name="preset_image_vegetables">Comer vegetais</string>
+    <string name="preset_image_walk">Passear com o cachorro</string>
+    <string name="preset_image_wash">Lavar o cabelo</string>
+    <string name="preset_image_yoga">Yoga</string>
+    <string name="preset_image_badminton">Badminton</string>
+    <string name="preset_image_gaming">Jogar videogame</string>
+    <string name="preset_image_guitar">Tocar violão</string>
+    <string name="preset_image_listen">Ouvir música</string>
+    <string name="preset_image_out">Caminhar</string>
+    <string name="preset_image_sing">Cantar</string>
+    <string name="preset_image_swim">Natação</string>
+    <string name="preset_image_category_daily">Diário</string>
+    <string name="preset_image_category_sport">Esportes</string>
+    <string name="preset_image_category_more">Mais</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">Série Junko</string>
+    <string name="asset_icon_category_smileys">Emoticons</string>
+    <string name="asset_icon_category_people">Pessoas</string>
+    <string name="asset_icon_category_animals">Animais</string>
+    <string name="asset_icon_category_food">Comida</string>
+    <string name="asset_icon_category_activities">Atividades</string>
+    <string name="asset_icon_category_travel">Viagem</string>
+    <string name="asset_icon_category_objects">Objetos</string>
+    <string name="asset_icon_category_symbols">Símbolos</string>
+    <string name="asset_icon_category_flags">Bandeiras</string>
+    <string name="asset_icon_group_gestures">Gestos</string>
+    <string name="asset_icon_group_body">Corpo</string>
+    <string name="asset_icon_group_appearance">Aparência</string>
+    <string name="asset_icon_group_actions">Ações</string>
+    <string name="asset_icon_group_sports">Esportes</string>
+    <string name="asset_icon_group_jobs">Profissões</string>
+    <string name="asset_icon_group_fantasy">Fantasia</string>
+    <string name="asset_icon_empty">Nenhum ícone disponível</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">Rotina</string>
+    <string name="reorder_cards_title">Arraste os cartões para reordenar</string>
+    <string name="routine_empty_title">Nenhum cartão de rotina adicionado ainda</string>
+    <string name="edit_card">Editar cartão</string>
+    <string name="delete_card">Excluir cartão</string>
+    <string name="delete_card_title">Excluir cartão</string>
+    <string name="delete_card_message">Isso excluirá todos os registros desta rotina. Tem certeza?</string>
+    <string name="edit_named_item">Editar %1$s</string>
+    <string name="delete_named_item">Excluir %1$s</string>
+    <string name="delete_named_item_message">Isso excluirá este %1$s. Tem certeza?</string>
+    <string name="hide_card">Ocultar cartão</string>
+    <string name="unhide_card">Exibir cartão</string>
+    <string name="filter_unhidden_only">Apenas visíveis</string>
+    <string name="filter_hidden_only">Apenas ocultos</string>
+    <string name="filter_show_all">Mostrar tudo</string>
+    <string name="no_cards_for_current_filter">Nenhum cartão para o filtro atual</string>
+    <string name="cancel_check_in">Cancelar registro</string>
+    <string name="card_note_placeholder">Escreva algo…</string>
+    <string name="card_note_add_image">Adicionar imagem</string>
+    <string name="card_name_placeholder">Dê um nome</string>
+    <string name="picker_random">Aleatório</string>
+    <string name="picker_complete">Concluído</string>
+    <string name="picker_go_to_note">Adicionar nota</string>
+    <string name="single_event_kind_event">Evento</string>
+    <string name="single_event_kind_todo">Tarefa</string>
+    <string name="todo_status_open"> (Pendente)</string>
+    <string name="todo_status_done"> (Concluído)</string>
+    <string name="todo_moves_to_today">A tarefa será movida para hoje</string>
+    <string name="hint_swipe_previous_date">Deslize para a esquerda para ver datas anteriores</string>
+    <string name="hint_click_card_to_check_in">Toque para registrar</string>
+    <string name="hint_click_again_to_add_note">Toque novamente para adicionar nota</string>
+    <string name="hint_note_tap_complete">Toque para concluir</string>
+    <string name="hint_tap_anywhere_to_close">Toque em qualquer lugar para fechar</string>
+    <string name="hint_swipe_down_dates">Deslize para baixo para expandir datas</string>
+    <string name="hint_top_left_date_button">Toque no canto superior esquerdo para ver a barra de datas</string>
+    <string name="hint_top_title_backup_button">Toque no canto superior direito para backup/restauração</string>
+    <string name="hint_top_right_chart_button">Toque no canto superior direito para estatísticas</string>
+    <string name="hint_long_press_card">Mantenha pressionado para desmarcar, editar ou excluir</string>
+    <string name="hint_picker_click_image">Toque para selecionar imagem</string>
+    <string name="hint_picker_tap_confirm">Toque em Confirmar</string>
+    <string name="hint_picker_confirm_image">Toque para selecionar imagem</string>
+    <string name="hint_picker_select_shape">Escolha o formato</string>
+    <string name="hint_picker_select_color">Escolha a cor</string>
+    <string name="hint_picker_slide_shade">Ajuste a saturação</string>
+    <string name="hint_picker_enter_name">Digite um nome</string>
+    <string name="hint_picker_confirm_card">Toque para concluir</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">Calendário</string>
+    <string name="no_checkin_record">Nenhum registro ainda</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d</string>
+    <string-array name="calendar_weekday_headers">
+        <item>Dom</item>
+        <item>Seg</item>
+        <item>Ter</item>
+        <item>Qua</item>
+        <item>Qui</item>
+        <item>Sex</item>
+        <item>Sáb</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">Estatísticas</string>
+    <string name="chart_year_total_days">Este ano: %1$d dias</string>
+    <string name="chart_monthly_average">Média mensal: %1$s dias</string>
+    <string name="chart_week_total_days">Esta semana: %1$d dias</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">Este mês: %1$d dias</string>
+    <string name="chart_stat_today">Hoje</string>
+    <string name="chart_layout_menu">Layout</string>
+    <string name="chart_layout_single_column">Coluna única</string>
+    <string name="chart_layout_grid">Grade</string>
+    <string name="chart_log_title">Registro</string>
+    <string name="chart_log_period_week">Semana</string>
+    <string name="chart_log_period_month">Mês</string>
+    <string name="chart_log_period_year">Ano</string>
+    <string name="hint_click_month_card_for_year">Toque para ver detalhes</string>
+    <string name="hint_click_return">Toque para voltar</string>
+    <string name="hint_return_to_month_chart">Toque abaixo para voltar às estatísticas mensais</string>
+    <string name="hint_return_to_routine_page">Toque abaixo novamente para voltar à rotina</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>Janeiro</item>
+        <item>Fevereiro</item>
+        <item>Março</item>
+        <item>Abril</item>
+        <item>Maio</item>
+        <item>Junho</item>
+        <item>Julho</item>
+        <item>Agosto</item>
+        <item>Setembro</item>
+        <item>Outubro</item>
+        <item>Novembro</item>
+        <item>Dezembro</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>Jan</item>
+        <item>Fev</item>
+        <item>Mar</item>
+        <item>Abr</item>
+        <item>Mai</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ago</item>
+        <item>Set</item>
+        <item>Out</item>
+        <item>Nov</item>
+        <item>Dez</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>D</item>
+        <item>S</item>
+        <item>T</item>
+        <item>Q</item>
+        <item>Q</item>
+        <item>S</item>
+        <item>S</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>Domingo</item>
+        <item>Segunda-feira</item>
+        <item>Terça-feira</item>
+        <item>Quarta-feira</item>
+        <item>Quinta-feira</item>
+        <item>Sexta-feira</item>
+        <item>Sábado</item>
+    </string-array>
+</resources>

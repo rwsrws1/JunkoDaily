@@ -1,0 +1,225 @@
+<resources>
+    <!-- App & General -->
+    <string name="app_name">준코의 일상</string>
+    <string name="main_title">제목</string>
+    <string name="app_bar_title">준코의 일상</string>
+    <string name="routine">일상</string>
+    <string name="chart">통계</string>
+    <string name="calendar">달력</string>
+    <string name="confirm">확인</string>
+    <string name="cancel">취소</string>
+    <string name="unknown_error">알 수 없는 오류</string>
+    <string name="app_version_format">버전 v%1$s</string>
+    <string name="hint_open_monthly_chart">탭하여 월간 통계 보기</string>
+    <string name="hint_open_calendar">탭하여 체크인 달력 보기</string>
+
+    <!-- Settings & Data -->
+    <string name="settings_title">설정</string>
+    <string name="export_routine_data">체크인 데이터 내보내기</string>
+    <string name="import_routine_data">체크인 데이터 가져오기</string>
+    <string name="export_data_success">체크인 데이터를 성공적으로 내보냈습니다</string>
+    <string name="export_data_failed">내보내기 실패: %1$s</string>
+    <string name="import_data_success">체크인 데이터를 성공적으로 가져왔습니다</string>
+    <string name="import_data_failed">가져오기 실패: 파일 형식 오류 또는 읽기 실패</string>
+    <string name="checkin_time_title">시간 선택</string>
+    <string name="setting_dynamic_color_title">동적 색상 사용</string>
+    <string name="setting_dynamic_color_description">활성화하면 앱 색상이 시스템 테마 색상을 따릅니다 (Android 12 이상 필요)</string>
+    <string name="setting_single_event_title">단일 기록 모드 활성화</string>
+    <string name="setting_single_event_description">활성화하면 카드를 추가할 때 이벤트 또는 할 일을 추가하도록 변경됩니다</string>
+    <string name="setting_mute_sound_title">효과음 음소거</string>
+    <string name="setting_mute_sound_description">활성화하면 체크인 시 모든 효과음이 꺼집니다</string>
+    <string name="setting_disable_vibration_title">진동 비활성화</string>
+    <string name="setting_disable_vibration_description">활성화하면 모든 버튼의 진동이 꺼집니다</string>
+    <string name="setting_image_default_expanded_title">기본으로 이미지 확대</string>
+    <string name="setting_image_default_expanded_description">활성화하면 상세 화면의 이미지가 기본적으로 확대되어 표시됩니다</string>
+
+    <!-- Preset Images -->
+    <string name="preset_image_brush">양치하기</string>
+    <string name="preset_image_bicycle">자전거 타기</string>
+    <string name="preset_image_run">달리기</string>
+    <string name="preset_image_work">업무</string>
+    <string name="preset_image_bedmaking">이부자리 정리</string>
+    <string name="preset_image_cat">고양이 화장실 청소</string>
+    <string name="preset_image_charge">가계부 작성</string>
+    <string name="preset_image_clean">청소하기</string>
+    <string name="preset_image_cook">요리하기</string>
+    <string name="preset_image_dance">춤추기</string>
+    <string name="preset_image_drink">물 마시기</string>
+    <string name="preset_image_early">일찍 일어나기</string>
+    <string name="preset_image_fitness">운동하기</string>
+    <string name="preset_image_fruit">과일 먹기</string>
+    <string name="preset_image_makeup">화장하기</string>
+    <string name="preset_image_mediataion">명상하기</string>
+    <string name="preset_image_neaten">정리정돈</string>
+    <string name="preset_image_photograph">사진 찍기</string>
+    <string name="preset_image_skate">스케이트보드</string>
+    <string name="preset_image_skipping">줄넘기</string>
+    <string name="preset_image_shit">배변하기</string>
+    <string name="preset_image_sleep">잠자기</string>
+    <string name="preset_image_study">공부하기</string>
+    <string name="preset_image_think">생각하기</string>
+    <string name="preset_image_vegetables">채소 먹기</string>
+    <string name="preset_image_walk">강아지 산책</string>
+    <string name="preset_image_wash">머리 감기</string>
+    <string name="preset_image_yoga">요가하기</string>
+    <string name="preset_image_badminton">배드민턴</string>
+    <string name="preset_image_gaming">게임하기</string>
+    <string name="preset_image_guitar">기타 연주</string>
+    <string name="preset_image_listen">음악 듣기</string>
+    <string name="preset_image_out">산책하기</string>
+    <string name="preset_image_sing">노래하기</string>
+    <string name="preset_image_swim">수영하기</string>
+    <string name="preset_image_category_daily">일상</string>
+    <string name="preset_image_category_sport">운동</string>
+    <string name="preset_image_category_more">더보기</string>
+
+    <!-- Asset Icons -->
+    <string name="asset_icon_category_junko">준코 시리즈</string>
+    <string name="asset_icon_category_smileys">이모티콘</string>
+    <string name="asset_icon_category_people">사람</string>
+    <string name="asset_icon_category_animals">동물</string>
+    <string name="asset_icon_category_food">음식</string>
+    <string name="asset_icon_category_activities">활동</string>
+    <string name="asset_icon_category_travel">여행</string>
+    <string name="asset_icon_category_objects">사물</string>
+    <string name="asset_icon_category_symbols">기호</string>
+    <string name="asset_icon_category_flags">깃발</string>
+    <string name="asset_icon_group_gestures">제스처</string>
+    <string name="asset_icon_group_body">신체</string>
+    <string name="asset_icon_group_appearance">외모</string>
+    <string name="asset_icon_group_actions">동작</string>
+    <string name="asset_icon_group_sports">스포츠</string>
+    <string name="asset_icon_group_jobs">직업</string>
+    <string name="asset_icon_group_fantasy">판타지</string>
+    <string name="asset_icon_empty">사용 가능한 아이콘이 없습니다</string>
+
+    <!-- Routine & Card Management -->
+    <string name="routine_screen_title">일상</string>
+    <string name="reorder_cards_title">카드를 드래그하여 순서 변경</string>
+    <string name="routine_empty_title">아직 추가된 일상 카드가 없습니다</string>
+    <string name="edit_card">카드 수정</string>
+    <string name="delete_card">카드 삭제</string>
+    <string name="delete_card_title">카드 삭제</string>
+    <string name="delete_card_message">이 루틴의 모든 기록이 삭제됩니다. 계속하시겠습니까?</string>
+    <string name="edit_named_item">%1$s 수정</string>
+    <string name="delete_named_item">%1$s 삭제</string>
+    <string name="delete_named_item_message">%1$s을(를) 삭제하시겠습니까?</string>
+    <string name="hide_card">카드 숨기기</string>
+    <string name="unhide_card">숨기기 해제</string>
+    <string name="filter_unhidden_only">숨기지 않은 항목만</string>
+    <string name="filter_hidden_only">숨긴 항목만</string>
+    <string name="filter_show_all">전체 표시</string>
+    <string name="no_cards_for_current_filter">현재 필터에 해당하는 카드가 없습니다</string>
+    <string name="cancel_check_in">체크인 취소</string>
+    <string name="card_note_placeholder">메모 작성…</string>
+    <string name="card_note_add_image">이미지 추가</string>
+    <string name="card_name_placeholder">이름 입력</string>
+    <string name="picker_random">랜덤 변경</string>
+    <string name="picker_complete">완료</string>
+    <string name="picker_go_to_note">메모 추가</string>
+    <string name="single_event_kind_event">이벤트</string>
+    <string name="single_event_kind_todo">할 일</string>
+    <string name="todo_status_open"> (할 일)</string>
+    <string name="todo_status_done"> (완료)</string>
+    <string name="todo_moves_to_today">할 일이 오늘로 이동합니다</string>
+    <string name="hint_swipe_previous_date">왼쪽으로 스와이프하여 이전 날짜 보기</string>
+    <string name="hint_click_card_to_check_in">탭하여 체크인 완료</string>
+    <string name="hint_click_again_to_add_note">다시 탭하여 메모 추가</string>
+    <string name="hint_note_tap_complete">탭하여 완료</string>
+    <string name="hint_tap_anywhere_to_close">아무 데나 탭하여 닫기</string>
+    <string name="hint_swipe_down_dates">아래로 스와이프하여 날짜 펼치기</string>
+    <string name="hint_top_left_date_button">왼쪽 위를 탭하여 날짜 막대 펼치기</string>
+    <string name="hint_top_title_backup_button">오른쪽 위를 탭하여 백업/복원</string>
+    <string name="hint_top_right_chart_button">오른쪽 위를 탭하여 통계 보기</string>
+    <string name="hint_long_press_card">길게 눌러 취소/수정/삭제</string>
+    <string name="hint_picker_click_image">탭하여 이미지 선택</string>
+    <string name="hint_picker_tap_confirm">확인 탭</string>
+    <string name="hint_picker_confirm_image">탭하여 이미지 선택</string>
+    <string name="hint_picker_select_shape">모양 선택</string>
+    <string name="hint_picker_select_color">색상 선택</string>
+    <string name="hint_picker_slide_shade">채도 조절</string>
+    <string name="hint_picker_enter_name">이름 입력</string>
+    <string name="hint_picker_confirm_card">탭하여 완료</string>
+
+    <!-- Calendar -->
+    <string name="calendar_screen_title">달력</string>
+    <string name="no_checkin_record">아직 체크인 기록이 없습니다</string>
+    <string name="checkin_month_day_format">%1$02d-%2$02d</string>
+    <string name="month_tab_label">%1$d월</string>
+    <string-array name="calendar_weekday_headers">
+        <item>일</item>
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+    </string-array>
+
+    <!-- Chart & Statistics -->
+    <string name="chart_screen_title">통계</string>
+    <string name="chart_year_total_days">올해: %1$d일</string>
+    <string name="chart_monthly_average">월 평균: %1$s일</string>
+    <string name="chart_week_total_days">이번 주: %1$d일</string>
+    <string name="chart_week_range">%1$02d/%2$02d – %3$02d/%4$02d</string>
+    <string name="chart_month_checked_days">이번 달: %1$d일</string>
+    <string name="chart_stat_today">오늘</string>
+    <string name="chart_layout_menu">레이아웃</string>
+    <string name="chart_layout_single_column">1열 레이아웃</string>
+    <string name="chart_layout_grid">그리드 레이아웃</string>
+    <string name="chart_log_title">기록</string>
+    <string name="chart_log_period_week">주</string>
+    <string name="chart_log_period_month">월</string>
+    <string name="chart_log_period_year">년</string>
+    <string name="hint_click_month_card_for_year">탭하여 상세 기록 보기</string>
+    <string name="hint_click_return">탭하여 돌아가기</string>
+    <string name="hint_return_to_month_chart">하단을 탭하여 월간 통계로 돌아가기</string>
+    <string name="hint_return_to_routine_page">하단을 다시 탭하여 일상 화면으로 돌아가기</string>
+
+    <string-array name="chart_month_full_labels">
+        <item>1월</item>
+        <item>2월</item>
+        <item>3월</item>
+        <item>4월</item>
+        <item>5월</item>
+        <item>6월</item>
+        <item>7월</item>
+        <item>8월</item>
+        <item>9월</item>
+        <item>10월</item>
+        <item>11월</item>
+        <item>12월</item>
+    </string-array>
+    <string-array name="chart_month_labels">
+        <item>1월</item>
+        <item>2월</item>
+        <item>3월</item>
+        <item>4월</item>
+        <item>5월</item>
+        <item>6월</item>
+        <item>7월</item>
+        <item>8월</item>
+        <item>9월</item>
+        <item>10월</item>
+        <item>11월</item>
+        <item>12월</item>
+    </string-array>
+    <string-array name="weekday_headers">
+        <item>일</item>
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+    </string-array>
+    <string-array name="detail_weekday_headers">
+        <item>일요일</item>
+        <item>월요일</item>
+        <item>화요일</item>
+        <item>수요일</item>
+        <item>목요일</item>
+        <item>금요일</item>
+        <item>토요일</item>
+    </string-array>
+</resources>

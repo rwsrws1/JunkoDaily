@@ -1,5 +1,7 @@
 package com.junko.junkodaily.feature.routine.components
 
+import com.junko.junkodaily.core.designsystem.R as R
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -105,7 +107,6 @@ import com.junko.junkodaily.core.designsystem.isTabletLandscape
 import com.junko.junkodaily.core.designsystem.isTabletPortrait
 import com.junko.junkodaily.core.model.RoutineCardWithLog
 import com.junko.junkodaily.feature.routine.LocalHandler
-import com.junko.junkodaily.feature.routine.R
 import com.junko.junkodaily.feature.routine.RoutineContract
 import com.junko.junkodaily.feature.routine.composeColor
 import kotlinx.coroutines.Dispatchers

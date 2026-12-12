@@ -1,7 +1,7 @@
 package com.junko.junkodaily.navigation
 
 import androidx.annotation.StringRes
-import com.junko.junkodaily.R
+import com.junko.junkodaily.core.designsystem.R
 import com.junko.junkodaily.core.designsystem.icons.AppIcons
 
 data class TopLevelNavItem(

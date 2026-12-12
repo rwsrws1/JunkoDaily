@@ -54,7 +54,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
-import com.junko.junkodaily.R
+import com.junko.junkodaily.core.designsystem.R
 import com.junko.junkodaily.core.common.rememberClickHaptic
 import com.junko.junkodaily.core.designsystem.Container
 import com.junko.junkodaily.core.designsystem.components.LocalOverlayPortalState
