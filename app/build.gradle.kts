@@ -11,8 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.junko.junkodaily"
         targetSdk = 37
-        versionCode = 20261106
-        versionName = "1.1.06"
+        versionCode = 1
+        versionName = "1.1.1"
     }
 
     buildTypes {
